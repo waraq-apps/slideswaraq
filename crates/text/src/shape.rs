@@ -35,8 +35,17 @@ pub(crate) fn shape_para(
             rtl: false,
         };
     };
-    let props = resolve::para(ctx, shape, para);
-    let rtl = props.rtl.unwrap_or(false);
+    let mut props = resolve::para(ctx, shape, para);
+    // Waraq: a paragraph without a direction of its own follows its first strong character.
+    let rtl = props.rtl.unwrap_or_else(|| deckcraft_model::first_strong_is_rtl(&para.text()));
+    // Right-to-left Arabic with no alignment of its own sits on the right (centred stays centred).
+    if rtl
+        && para.props.align.is_none()
+        && matches!(props.align, None | Some(deckcraft_model::text::Align::Left))
+        && para.text().chars().any(deckcraft_model::text::is_arabic_script)
+    {
+        props.align = Some(deckcraft_model::text::Align::Right);
+    }
     let mut styles: Vec<Style> = vec![];
     let mut faces: Vec<Arc<FontFace>> = vec![];
     // The logical paragraph: its text and each character's style.
@@ -157,7 +166,10 @@ fn shape_cells(
     let char_at_byte: HashMap<usize, usize> = byte_of.iter().enumerate().map(|(i, b)| (*b, i)).collect();
     let style_rtl: Vec<bool> = styles.iter().map(|st| st.lang.as_deref().is_some_and(bidi::is_rtl_lang)).collect();
     let rtl_lang: Vec<bool> = char_style.iter().map(|&si| style_rtl.get(si).copied().unwrap_or(false)).collect();
-    let levels = bidi::levels_lang(text, &chars, rtl, &rtl_lang);
+    // Waraq: Arabic with no right-to-left language tag would get PowerPoint's left-to-right treatment of spaces
+    // and punctuation; use the plain Unicode algorithm for it.
+    let untagged_arabic = rtl && !rtl_lang.iter().any(|r| *r) && chars.iter().any(|c| deckcraft_model::text::is_arabic_script(*c));
+    let levels = if untagged_arabic { bidi::levels(text, &chars, rtl) } else { bidi::levels_lang(text, &chars, rtl, &rtl_lang) };
     let scripts = script::resolve(&chars);
     let mut boundary = vec![false; n];
     let mut graphemes: Vec<(usize, usize)> = Vec::new();

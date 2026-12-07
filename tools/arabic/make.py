@@ -20,5 +20,4 @@ box([40, 480, 880, 45], 'بدون ضبط اتجاه: مرحبا بكم في ور
 cmd('slide.new', {'layout': 'titleAndContent', 'title': 'عنوان الشريحة بالعربي', 'body': 'البند الأول\nالبند الثاني مع English words\nالبند الثالث 2026'})
 cmd('slide.new', {'layout': 'blank'})
 cmd('insert.chart', {'type': 'column', 'rect': [60, 40, 840, 440], 'categories': ['الرياض', 'جدة', 'الدمام'], 'series': [{'name': 'العقود', 'values': [12, 9, 5]}]})
-cmd('format.languageAll', {'lang': 'ar-SA'})
 open(out, 'w', encoding='utf-8').write('\n'.join(L) + '\n')

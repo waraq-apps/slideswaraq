@@ -738,7 +738,21 @@ pub struct TextBody {
 impl TextBody {
     pub fn from_text(text: &str) -> Self {
         let text = text.replace("\r\n", "\n").replace('\r', "\n");
-        TextBody { paragraphs: text.split('\n').map(Paragraph::new).collect(), ..Default::default() }
+        let paragraphs = text
+            .split('\n')
+            .map(|line| {
+                let mut p = Paragraph::new(line);
+                // Waraq: Arabic text starts right-to-left with an Arabic language tag.
+                if line.chars().any(is_arabic_script) && crate::bidi::first_strong_is_rtl(line) {
+                    p.props.rtl = Some(true);
+                    for run in &mut p.runs {
+                        run.props.lang = Some("ar-SA".into());
+                    }
+                }
+                p
+            })
+            .collect();
+        TextBody { paragraphs, ..Default::default() }
     }
     /// Plain text with `\n` between paragraphs.
     pub fn text(&self) -> String {
@@ -752,6 +766,11 @@ impl TextBody {
         let n: usize = self.paragraphs.iter().map(Paragraph::char_len).sum();
         n + self.paragraphs.len().saturating_sub(1)
     }
+}
+
+/// A character of the Arabic script (letters, marks and presentation forms).
+pub fn is_arabic_script(c: char) -> bool {
+    matches!(c, '\u{0600}'..='\u{06FF}' | '\u{0750}'..='\u{077F}' | '\u{0870}'..='\u{08FF}' | '\u{FB50}'..='\u{FDFF}' | '\u{FE70}'..='\u{FEFF}')
 }
 
 #[cfg(test)]

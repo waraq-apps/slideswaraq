@@ -590,6 +590,7 @@ impl Exporter<'_> {
             let font = self.font(&run.face)?;
             let n = run.glyphs.len();
             let ranges = glyph_text_ranges(&text, run.chars, &run.cells, n);
+            let text = reverse_arabic_clusters(&text, &ranges);
             let (x0, y0) = (run.glyphs[0].1, run.glyphs[0].2);
             let kg: Vec<KrillaGlyph> = run
                 .glyphs
@@ -745,6 +746,25 @@ impl Exporter<'_> {
         s.set_fill(None);
         Ok(())
     }
+}
+
+/// Waraq: PDF readers reverse the glyphs of right-to-left text, which also reverses the characters that one glyph
+/// stands for. Writing those characters reversed (same bytes, same ranges) makes search and copy read correctly.
+fn reverse_arabic_clusters(text: &str, ranges: &[std::ops::Range<usize>]) -> String {
+    let mut out = text.to_string();
+    let mut done: Vec<usize> = Vec::new();
+    for r in ranges {
+        if done.contains(&r.start) {
+            continue;
+        }
+        done.push(r.start);
+        let Some(part) = text.get(r.clone()) else { continue };
+        if part.chars().count() > 1 && part.chars().all(deckcraft_model::text::is_arabic_script) {
+            let rev: String = part.chars().rev().collect();
+            out.replace_range(r.clone(), &rev);
+        }
+    }
+    out
 }
 
 /// Byte range in `text` (the run's characters `chars`) of each of `n` glyphs, for the ToUnicode map.

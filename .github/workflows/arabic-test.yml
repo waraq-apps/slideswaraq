@@ -51,3 +51,14 @@ jobs:
         with:
           name: arabic-test
           path: out
+      - name: Tests of the changed crates
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --release -p deckcraft-model -p deckcraft-text -p deckcraft-pdf 2>&1 | tee test-log.txt | tail -60
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-log
+          path: test-log.txt
