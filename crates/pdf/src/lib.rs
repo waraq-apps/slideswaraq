@@ -759,7 +759,9 @@ fn reverse_arabic_clusters(text: &str, ranges: &[std::ops::Range<usize>]) -> Str
         }
         done.push(r.start);
         let Some(part) = text.get(r.clone()) else { continue };
-        if part.chars().count() > 1 && part.chars().all(deckcraft_model::text::is_arabic_script) {
+        // A letter with its marks (shadda, harakat) stays in order; ligatures such as lam-alef are reversed.
+        let marked = part.chars().any(|c| matches!(c, '\u{064B}'..='\u{065F}' | '\u{0670}'));
+        if !marked && part.chars().count() > 1 && part.chars().all(deckcraft_model::text::is_arabic_script) {
             let rev: String = part.chars().rev().collect();
             out.replace_range(r.clone(), &rev);
         }

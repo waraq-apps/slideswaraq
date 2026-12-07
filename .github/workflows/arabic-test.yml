@@ -56,7 +56,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          cargo test --release -p deckcraft-model -p deckcraft-text -p deckcraft-pdf 2>&1 | tee test-log.txt | tail -60
+          cargo test --release --no-fail-fast -p deckcraft-model -p deckcraft-text -p deckcraft-pdf -p deckcraft-engine 2>&1 | tee test-log.txt | tail -60
       - uses: actions/upload-artifact@v4
         if: always()
         with:

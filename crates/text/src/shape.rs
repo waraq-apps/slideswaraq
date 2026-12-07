@@ -166,10 +166,7 @@ fn shape_cells(
     let char_at_byte: HashMap<usize, usize> = byte_of.iter().enumerate().map(|(i, b)| (*b, i)).collect();
     let style_rtl: Vec<bool> = styles.iter().map(|st| st.lang.as_deref().is_some_and(bidi::is_rtl_lang)).collect();
     let rtl_lang: Vec<bool> = char_style.iter().map(|&si| style_rtl.get(si).copied().unwrap_or(false)).collect();
-    // Waraq: Arabic with no right-to-left language tag would get PowerPoint's left-to-right treatment of spaces
-    // and punctuation; use the plain Unicode algorithm for it.
-    let untagged_arabic = rtl && !rtl_lang.iter().any(|r| *r) && chars.iter().any(|c| deckcraft_model::text::is_arabic_script(*c));
-    let levels = if untagged_arabic { bidi::levels(text, &chars, rtl) } else { bidi::levels_lang(text, &chars, rtl, &rtl_lang) };
+    let levels = bidi::levels_lang(text, &chars, rtl, &rtl_lang);
     let scripts = script::resolve(&chars);
     let mut boundary = vec![false; n];
     let mut graphemes: Vec<(usize, usize)> = Vec::new();

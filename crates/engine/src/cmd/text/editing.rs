@@ -139,6 +139,12 @@ fn inherited_aligns_for_edit(s: &Session) -> [bool; 9] {
 pub(super) fn promote_rtl_if_needed(para: &mut deckcraft_model::text::Paragraph, inherited: &[bool; 9]) {
     if para.props.rtl.is_none() && deckcraft_model::bidi::first_strong_is_rtl(&para.text()) {
         para.props.rtl = Some(true);
+        // Waraq: typed Arabic is tagged Arabic, so spaces and punctuation order the Arabic way (here and in PowerPoint).
+        if para.text().chars().any(deckcraft_model::text::is_arabic_script) {
+            for run in &mut para.runs {
+                run.props.lang = Some("ar-SA".into());
+            }
+        }
         let inherits_align = inherited.get(usize::from(para.level)).copied().unwrap_or(false);
         if para.props.align.is_none() && !inherits_align {
             para.props.align = Some(Align::Right);
