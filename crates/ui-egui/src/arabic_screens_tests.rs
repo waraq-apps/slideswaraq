@@ -1,0 +1,56 @@
+//! Pictures of the Arabic interface, for a person to review before a release. Writes PNG files into
+//! `SLIDESWARAQ_ARABIC_SCREENS`; does nothing when it is unset.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use std::sync::Arc;
+
+use egui_kittest::Harness;
+use serde_json::json;
+use slideswaraq_engine::Session;
+
+use crate::test_harness::harness_with;
+use crate::{Services, SlideApp};
+
+fn arabic() -> Harness<'static, SlideApp> {
+    let mut session = Session::with_new();
+    session.execute("slide.layout", &json!({"layout": "blank"})).unwrap();
+    session
+        .execute("shape.insert", &json!({"preset": "rect", "rect": [80, 120, 800, 220], "text": "عروض ورق: مرحباً بالعالم ١٢٣ 2026\nSlidesWaraq (PPTX)"}))
+        .unwrap();
+    let mut h = harness_with(session, Services::default(), Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0), |platform| {
+        platform.host = waraq::host::Host::builder(waraq::host::AppInfo { id: "slideswaraq", name: "SlidesWaraq", version: env!("CARGO_PKG_VERSION") })
+            .files(Arc::new(waraq::host::ScriptedFiles::new()))
+            .i18n(crate::i18n::host_i18n())
+            .build();
+    });
+    h.run_steps(3);
+    h.state_mut().run("app.language", json!({"language": "ar"})).unwrap();
+    h.run_steps(4);
+    h
+}
+
+#[test]
+fn arabic_screens() {
+    let Some(dir) = std::env::var_os("SLIDESWARAQ_ARABIC_SCREENS").map(std::path::PathBuf::from) else { return };
+    let _gpu = crate::gpu_lock::gpu_lock();
+    assert!(crate::i18n::Lang::from_code("ar").is_some(), "no Arabic catalog embedded");
+    std::fs::create_dir_all(&dir).unwrap();
+    let shot = |name: &str, command: Option<(&str, serde_json::Value)>| {
+        let mut h = arabic();
+        if let Some((id, params)) = command {
+            if let Err(e) = h.state_mut().run(id, params) {
+                println!("{name}: {e}");
+                return;
+            }
+            h.run_steps(5);
+        }
+        h.render().unwrap().save(dir.join(format!("{name}.png"))).unwrap();
+    };
+    shot("01-home", None);
+    for (name, tab) in [("02-insert", "Insert"), ("03-design", "Design"), ("04-transitions", "Transitions"), ("05-animations", "Animations"), ("06-view", "View")] {
+        shot(name, Some(("view.tab", json!({"tab": tab}))));
+    }
+    shot("07-preferences", Some(("app.preferences", json!({}))));
+    shot("08-about", Some(("app.about", json!({}))));
+    shot("09-backstage", Some(("app.backstage", json!({}))));
+}

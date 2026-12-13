@@ -55,6 +55,49 @@ jobs:
         run: |
           cargo test --no-fail-fast -p slideswaraq-model -p slideswaraq-text -p slideswaraq-pdf -p slideswaraq-format -p slideswaraq-pptx -p slideswaraq-mcp -p slideswaraq-engine -p slideswaraq-cli
 
+  # Pictures of the Arabic interface (software Vulkan), reviewed before the release is uploaded.
+  screens:
+    name: Arabic screens
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read the translations revision
+        id: i18n
+        run: echo "ref=$(tr -d '\r\n' < waraq-i18n.rev)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: waraq-apps/waraq-i18n
+          ref: ${{ steps.i18n.outputs.ref }}
+          path: waraq-i18n
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.EXTRA_FONTS_REF }}
+          path: waraq-fonts
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: System libraries
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libasound2-dev libgtk-3-dev libxkbcommon-dev libwayland-dev libfontconfig1-dev mesa-vulkan-drivers
+      - name: Draw the Arabic screens
+        run: |
+          export WARAQ_I18N_DIR="$GITHUB_WORKSPACE/waraq-i18n"
+          export WARAQ_FONTS_DIR="$GITHUB_WORKSPACE/waraq-fonts"
+          export SLIDESWARAQ_ARABIC_SCREENS="$GITHUB_WORKSPACE/arabic-screens"
+          cargo test -p slideswaraq-ui-egui arabic_screens -- --nocapture
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arabic-screens
+          path: arabic-screens
+          if-no-files-found: error
+          retention-days: 7
+
   build:
     name: Windows x64 portable
     runs-on: windows-latest

@@ -266,6 +266,8 @@ pub struct SlideApp {
 #[cfg(test)]
 mod animpane_tests;
 #[cfg(test)]
+mod arabic_screens_tests;
+#[cfg(test)]
 mod browsetheme_tests;
 #[cfg(test)]
 mod collection_scroll_tests;
