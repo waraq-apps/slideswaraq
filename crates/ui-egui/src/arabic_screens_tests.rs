@@ -1,4 +1,4 @@
-//! Pictures of the Arabic interface, for a person to review before a release. Writes PNG files into
+//! Pictures of the Arabic interface (and one English for comparison), for a person to review before a release. Writes PNG files into
 //! `SLIDESWARAQ_ARABIC_SCREENS`; does nothing when it is unset.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -11,7 +11,7 @@ use slideswaraq_engine::Session;
 use crate::test_harness::harness_with;
 use crate::{Services, SlideApp};
 
-fn arabic() -> Harness<'static, SlideApp> {
+fn window(language: &str) -> Harness<'static, SlideApp> {
     let mut session = Session::with_new();
     session.execute("slide.layout", &json!({"layout": "blank"})).unwrap();
     session
@@ -24,7 +24,7 @@ fn arabic() -> Harness<'static, SlideApp> {
             .build();
     });
     h.run_steps(3);
-    h.state_mut().run("app.language", json!({"language": "ar"})).unwrap();
+    h.state_mut().run("app.language", json!({"language": language})).unwrap();
     h.run_steps(4);
     h
 }
@@ -36,7 +36,7 @@ fn arabic_screens() {
     assert!(crate::i18n::Lang::from_code("ar").is_some(), "no Arabic catalog embedded");
     std::fs::create_dir_all(&dir).unwrap();
     let shot = |name: &str, command: Option<(&str, serde_json::Value)>| {
-        let mut h = arabic();
+        let mut h = window(if name.ends_with("-en") { "en" } else { "ar" });
         if let Some((id, params)) = command {
             if let Err(e) = h.state_mut().run(id, params) {
                 println!("{name}: {e}");
@@ -46,6 +46,7 @@ fn arabic_screens() {
         }
         h.render().unwrap().save(dir.join(format!("{name}.png"))).unwrap();
     };
+    shot("00-home-en", None);
     shot("01-home", None);
     for (name, tab) in [("02-insert", "Insert"), ("03-design", "Design"), ("04-transitions", "Transitions"), ("05-animations", "Animations"), ("06-view", "View")] {
         shot(name, Some(("view.tab", json!({"tab": tab}))));
