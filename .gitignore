@@ -7,14 +7,14 @@ plan/
 /log
 .DS_Store
 /.claude/
-/craft-fonts/
+/waraq-fonts/
 packaging/env.sh
 /packaging/linux/flatpak/cargo-sources.json
 /build-flatpak/
 /.flatpak-builder/
 
-# Checked out inside the workspace by the shared nightly workflows (craft-common-actions).
+# Checked out inside the workspace by the shared nightly workflows (waraq-common-actions).
 /.nightly-tools
 /.nightly-input
-/craft-i18n
+/waraq-i18n
 __pycache__/

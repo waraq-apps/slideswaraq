@@ -1,55 +1,55 @@
-//! Bidirectional conversion between DeckCraft's document model (`deckcraft_model`) and the
-//! shared PresentationML/DrawingML model (`craft_pptx` / `craft_drawingml`).
+//! Bidirectional conversion between SlidesWaraq's document model (`slideswaraq_model`) and the
+//! shared PresentationML/DrawingML model (`waraq_pptx` / `waraq_drawingml`).
 
 use std::sync::Arc;
 
-use craft_drawingml::chart as cd_chart;
-use craft_drawingml::diagram as cd_dgm;
-use craft_drawingml::style as cd_style;
-use craft_drawingml::table as cd_table;
-use craft_drawingml::text as cd_text;
-use craft_drawingml::theme as cd_theme;
-use craft_pptx::anim as cp_anim;
-use deckcraft_model::anim as dm_anim;
-use deckcraft_model::chart as dm_chart;
-use deckcraft_model::style as dm_style;
-use deckcraft_model::table as dm_table;
-use deckcraft_model::text as dm_text;
-use deckcraft_model::theme as dm_theme;
+use waraq_drawingml::chart as cd_chart;
+use waraq_drawingml::diagram as cd_dgm;
+use waraq_drawingml::style as cd_style;
+use waraq_drawingml::table as cd_table;
+use waraq_drawingml::text as cd_text;
+use waraq_drawingml::theme as cd_theme;
+use waraq_pptx::anim as cp_anim;
+use slideswaraq_model::anim as dm_anim;
+use slideswaraq_model::chart as dm_chart;
+use slideswaraq_model::style as dm_style;
+use slideswaraq_model::table as dm_table;
+use slideswaraq_model::text as dm_text;
+use slideswaraq_model::theme as dm_theme;
 
 // ---------------------------------------------------------------------------
 // IDs
 // ---------------------------------------------------------------------------
 
-fn media_id_to(id: deckcraft_model::MediaId) -> craft_pptx::MediaId {
-    craft_pptx::MediaId(id.0)
+fn media_id_to(id: slideswaraq_model::MediaId) -> waraq_pptx::MediaId {
+    waraq_pptx::MediaId(id.0)
 }
-fn media_id_from(id: craft_pptx::MediaId) -> deckcraft_model::MediaId {
-    deckcraft_model::MediaId(id.0)
+fn media_id_from(id: waraq_pptx::MediaId) -> slideswaraq_model::MediaId {
+    slideswaraq_model::MediaId(id.0)
 }
-fn slide_id_to(id: deckcraft_model::SlideId) -> craft_pptx::SlideId {
-    craft_pptx::SlideId(id.0)
+fn slide_id_to(id: slideswaraq_model::SlideId) -> waraq_pptx::SlideId {
+    waraq_pptx::SlideId(id.0)
 }
-fn slide_id_from(id: craft_pptx::SlideId) -> deckcraft_model::SlideId {
-    deckcraft_model::SlideId(id.0)
+fn slide_id_from(id: waraq_pptx::SlideId) -> slideswaraq_model::SlideId {
+    slideswaraq_model::SlideId(id.0)
 }
-fn shape_id_to(id: deckcraft_model::ShapeId) -> craft_pptx::ShapeId {
-    craft_pptx::ShapeId(id.0)
+fn shape_id_to(id: slideswaraq_model::ShapeId) -> waraq_pptx::ShapeId {
+    waraq_pptx::ShapeId(id.0)
 }
-fn shape_id_from(id: craft_pptx::ShapeId) -> deckcraft_model::ShapeId {
-    deckcraft_model::ShapeId(id.0)
+fn shape_id_from(id: waraq_pptx::ShapeId) -> slideswaraq_model::ShapeId {
+    slideswaraq_model::ShapeId(id.0)
 }
-fn layout_id_to(id: deckcraft_model::LayoutId) -> craft_pptx::LayoutId {
-    craft_pptx::LayoutId(id.0)
+fn layout_id_to(id: slideswaraq_model::LayoutId) -> waraq_pptx::LayoutId {
+    waraq_pptx::LayoutId(id.0)
 }
-fn layout_id_from(id: craft_pptx::LayoutId) -> deckcraft_model::LayoutId {
-    deckcraft_model::LayoutId(id.0)
+fn layout_id_from(id: waraq_pptx::LayoutId) -> slideswaraq_model::LayoutId {
+    slideswaraq_model::LayoutId(id.0)
 }
-fn master_id_to(id: deckcraft_model::MasterId) -> craft_pptx::MasterId {
-    craft_pptx::MasterId(id.0)
+fn master_id_to(id: slideswaraq_model::MasterId) -> waraq_pptx::MasterId {
+    waraq_pptx::MasterId(id.0)
 }
-fn master_id_from(id: craft_pptx::MasterId) -> deckcraft_model::MasterId {
-    deckcraft_model::MasterId(id.0)
+fn master_id_from(id: waraq_pptx::MasterId) -> slideswaraq_model::MasterId {
+    slideswaraq_model::MasterId(id.0)
 }
 
 // ---------------------------------------------------------------------------
@@ -839,7 +839,7 @@ fn paragraph_from(p: cd_text::Paragraph) -> dm_text::Paragraph {
     }
 }
 
-pub(crate) fn list_style_to_craft(l: &dm_text::ListStyle) -> cd_text::ListStyle {
+pub(crate) fn list_style_to_waraq(l: &dm_text::ListStyle) -> cd_text::ListStyle {
     cd_text::ListStyle {
         levels: l
             .levels
@@ -863,7 +863,7 @@ fn list_style_from(l: cd_text::ListStyle) -> dm_text::ListStyle {
 fn text_body_to(t: &dm_text::TextBody) -> cd_text::TextBody {
     cd_text::TextBody {
         body: body_props_to(&t.body),
-        list_style: list_style_to_craft(&t.list_style),
+        list_style: list_style_to_waraq(&t.list_style),
         paragraphs: t.paragraphs.iter().map(paragraph_to).collect(),
     }
 }
@@ -1354,17 +1354,17 @@ fn chart_to(c: &dm_chart::Chart) -> cd_chart::Chart {
 }
 
 fn apply_series_dlbls_delete(raw: &str, series: &mut [dm_chart::Series]) {
-    let Ok(root) = craft_drawingml::xmlx::parse(raw.as_bytes()) else {
+    let Ok(root) = waraq_drawingml::xmlx::parse(raw.as_bytes()) else {
         return;
     };
-    let Some(pa) = root.path(&[craft_xml::Local("chart"), craft_xml::Local("plotArea")]) else {
+    let Some(pa) = root.path(&[waraq_xml::Local("chart"), waraq_xml::Local("plotArea")]) else {
         return;
     };
-    let sers = pa.elements().flat_map(|g| g.children(craft_xml::Local("ser")));
+    let sers = pa.elements().flat_map(|g| g.children(waraq_xml::Local("ser")));
     for (ser_el, dst) in sers.zip(series) {
         let deleted = ser_el
-            .path(&[craft_xml::Local("dLbls"), craft_xml::Local("delete")])
-            .map(|v| v.attr_local("val").and_then(craft_xml::value::to_bool).unwrap_or(true));
+            .path(&[waraq_xml::Local("dLbls"), waraq_xml::Local("delete")])
+            .map(|v| v.attr_local("val").and_then(waraq_xml::value::to_bool).unwrap_or(true));
         if deleted == Some(true) {
             dst.data_labels = Some(false);
         }
@@ -1453,7 +1453,7 @@ fn font_set_from(f: cd_theme::FontSet) -> dm_theme::FontSet {
     }
 }
 
-pub(crate) fn theme_to_craft(t: &dm_theme::Theme) -> cd_theme::Theme {
+pub(crate) fn theme_to_waraq(t: &dm_theme::Theme) -> cd_theme::Theme {
     cd_theme::Theme {
         name: t.name.clone(),
         colors: t.colors.clone(),
@@ -1470,7 +1470,7 @@ pub(crate) fn theme_to_craft(t: &dm_theme::Theme) -> cd_theme::Theme {
     }
 }
 
-pub(crate) fn theme_from_craft(t: cd_theme::Theme) -> dm_theme::Theme {
+pub(crate) fn theme_from_waraq(t: cd_theme::Theme) -> dm_theme::Theme {
     dm_theme::Theme {
         name: t.name,
         colors: t.colors,
@@ -1632,67 +1632,67 @@ fn animation_from(a: cp_anim::Animation) -> dm_anim::Animation {
 // Shapes, Slides, Masters, Presentation
 // ---------------------------------------------------------------------------
 
-fn ph_type_to(p: deckcraft_model::PhType) -> craft_pptx::PhType {
+fn ph_type_to(p: slideswaraq_model::PhType) -> waraq_pptx::PhType {
     match p {
-        deckcraft_model::PhType::Title => craft_pptx::PhType::Title,
-        deckcraft_model::PhType::CtrTitle => craft_pptx::PhType::CtrTitle,
-        deckcraft_model::PhType::SubTitle => craft_pptx::PhType::SubTitle,
-        deckcraft_model::PhType::Body => craft_pptx::PhType::Body,
-        deckcraft_model::PhType::Obj => craft_pptx::PhType::Obj,
-        deckcraft_model::PhType::Chart => craft_pptx::PhType::Chart,
-        deckcraft_model::PhType::Table => craft_pptx::PhType::Table,
-        deckcraft_model::PhType::ClipArt => craft_pptx::PhType::ClipArt,
-        deckcraft_model::PhType::Diagram => craft_pptx::PhType::Diagram,
-        deckcraft_model::PhType::Media => craft_pptx::PhType::Media,
-        deckcraft_model::PhType::Picture => craft_pptx::PhType::Picture,
-        deckcraft_model::PhType::Date => craft_pptx::PhType::Date,
-        deckcraft_model::PhType::Footer => craft_pptx::PhType::Footer,
-        deckcraft_model::PhType::SlideNum => craft_pptx::PhType::SlideNum,
-        deckcraft_model::PhType::Header => craft_pptx::PhType::Header,
-        deckcraft_model::PhType::SlideImage => craft_pptx::PhType::SlideImage,
+        slideswaraq_model::PhType::Title => waraq_pptx::PhType::Title,
+        slideswaraq_model::PhType::CtrTitle => waraq_pptx::PhType::CtrTitle,
+        slideswaraq_model::PhType::SubTitle => waraq_pptx::PhType::SubTitle,
+        slideswaraq_model::PhType::Body => waraq_pptx::PhType::Body,
+        slideswaraq_model::PhType::Obj => waraq_pptx::PhType::Obj,
+        slideswaraq_model::PhType::Chart => waraq_pptx::PhType::Chart,
+        slideswaraq_model::PhType::Table => waraq_pptx::PhType::Table,
+        slideswaraq_model::PhType::ClipArt => waraq_pptx::PhType::ClipArt,
+        slideswaraq_model::PhType::Diagram => waraq_pptx::PhType::Diagram,
+        slideswaraq_model::PhType::Media => waraq_pptx::PhType::Media,
+        slideswaraq_model::PhType::Picture => waraq_pptx::PhType::Picture,
+        slideswaraq_model::PhType::Date => waraq_pptx::PhType::Date,
+        slideswaraq_model::PhType::Footer => waraq_pptx::PhType::Footer,
+        slideswaraq_model::PhType::SlideNum => waraq_pptx::PhType::SlideNum,
+        slideswaraq_model::PhType::Header => waraq_pptx::PhType::Header,
+        slideswaraq_model::PhType::SlideImage => waraq_pptx::PhType::SlideImage,
     }
 }
 
-fn ph_type_from(p: craft_pptx::PhType) -> deckcraft_model::PhType {
+fn ph_type_from(p: waraq_pptx::PhType) -> slideswaraq_model::PhType {
     match p {
-        craft_pptx::PhType::Title => deckcraft_model::PhType::Title,
-        craft_pptx::PhType::CtrTitle => deckcraft_model::PhType::CtrTitle,
-        craft_pptx::PhType::SubTitle => deckcraft_model::PhType::SubTitle,
-        craft_pptx::PhType::Body => deckcraft_model::PhType::Body,
-        craft_pptx::PhType::Obj => deckcraft_model::PhType::Obj,
-        craft_pptx::PhType::Chart => deckcraft_model::PhType::Chart,
-        craft_pptx::PhType::Table => deckcraft_model::PhType::Table,
-        craft_pptx::PhType::ClipArt => deckcraft_model::PhType::ClipArt,
-        craft_pptx::PhType::Diagram => deckcraft_model::PhType::Diagram,
-        craft_pptx::PhType::Media => deckcraft_model::PhType::Media,
-        craft_pptx::PhType::Picture => deckcraft_model::PhType::Picture,
-        craft_pptx::PhType::Date => deckcraft_model::PhType::Date,
-        craft_pptx::PhType::Footer => deckcraft_model::PhType::Footer,
-        craft_pptx::PhType::SlideNum => deckcraft_model::PhType::SlideNum,
-        craft_pptx::PhType::Header => deckcraft_model::PhType::Header,
-        craft_pptx::PhType::SlideImage => deckcraft_model::PhType::SlideImage,
+        waraq_pptx::PhType::Title => slideswaraq_model::PhType::Title,
+        waraq_pptx::PhType::CtrTitle => slideswaraq_model::PhType::CtrTitle,
+        waraq_pptx::PhType::SubTitle => slideswaraq_model::PhType::SubTitle,
+        waraq_pptx::PhType::Body => slideswaraq_model::PhType::Body,
+        waraq_pptx::PhType::Obj => slideswaraq_model::PhType::Obj,
+        waraq_pptx::PhType::Chart => slideswaraq_model::PhType::Chart,
+        waraq_pptx::PhType::Table => slideswaraq_model::PhType::Table,
+        waraq_pptx::PhType::ClipArt => slideswaraq_model::PhType::ClipArt,
+        waraq_pptx::PhType::Diagram => slideswaraq_model::PhType::Diagram,
+        waraq_pptx::PhType::Media => slideswaraq_model::PhType::Media,
+        waraq_pptx::PhType::Picture => slideswaraq_model::PhType::Picture,
+        waraq_pptx::PhType::Date => slideswaraq_model::PhType::Date,
+        waraq_pptx::PhType::Footer => slideswaraq_model::PhType::Footer,
+        waraq_pptx::PhType::SlideNum => slideswaraq_model::PhType::SlideNum,
+        waraq_pptx::PhType::Header => slideswaraq_model::PhType::Header,
+        waraq_pptx::PhType::SlideImage => slideswaraq_model::PhType::SlideImage,
     }
 }
 
-fn geom_to(g: &deckcraft_model::Geom) -> craft_pptx::Geom {
+fn geom_to(g: &slideswaraq_model::Geom) -> waraq_pptx::Geom {
     match g {
-        deckcraft_model::Geom::Preset { name, adj } => craft_pptx::Geom::Preset { name: name.clone(), adj: adj.clone() },
-        deckcraft_model::Geom::Custom { paths } => craft_pptx::Geom::Custom {
-            paths: paths.iter().map(|p| craft_pptx::CustomPath { w: p.w, h: p.h, d: p.d.clone(), fill: p.fill, stroke: p.stroke }).collect(),
+        slideswaraq_model::Geom::Preset { name, adj } => waraq_pptx::Geom::Preset { name: name.clone(), adj: adj.clone() },
+        slideswaraq_model::Geom::Custom { paths } => waraq_pptx::Geom::Custom {
+            paths: paths.iter().map(|p| waraq_pptx::CustomPath { w: p.w, h: p.h, d: p.d.clone(), fill: p.fill, stroke: p.stroke }).collect(),
         },
     }
 }
 
-fn geom_from(g: craft_pptx::Geom) -> deckcraft_model::Geom {
+fn geom_from(g: waraq_pptx::Geom) -> slideswaraq_model::Geom {
     match g {
-        craft_pptx::Geom::Preset { name, adj } => deckcraft_model::Geom::Preset { name, adj },
-        craft_pptx::Geom::Custom { paths } => deckcraft_model::Geom::Custom {
-            paths: paths.into_iter().map(|p| deckcraft_model::CustomPath { w: p.w, h: p.h, d: p.d, fill: p.fill, stroke: p.stroke }).collect(),
+        waraq_pptx::Geom::Preset { name, adj } => slideswaraq_model::Geom::Preset { name, adj },
+        waraq_pptx::Geom::Custom { paths } => slideswaraq_model::Geom::Custom {
+            paths: paths.into_iter().map(|p| slideswaraq_model::CustomPath { w: p.w, h: p.h, d: p.d, fill: p.fill, stroke: p.stroke }).collect(),
         },
     }
 }
 
-fn diagram_to(d: &deckcraft_model::Diagram) -> cd_dgm::Diagram {
+fn diagram_to(d: &slideswaraq_model::Diagram) -> cd_dgm::Diagram {
     cd_dgm::Diagram {
         kind: d.kind.clone(),
         nodes: d
@@ -1716,13 +1716,13 @@ fn diagram_to(d: &deckcraft_model::Diagram) -> cd_dgm::Diagram {
     }
 }
 
-fn diagram_from(d: cd_dgm::Diagram) -> deckcraft_model::Diagram {
-    deckcraft_model::Diagram {
+fn diagram_from(d: cd_dgm::Diagram) -> slideswaraq_model::Diagram {
+    slideswaraq_model::Diagram {
         kind: d.kind,
         nodes: d
             .nodes
             .into_iter()
-            .map(|n| deckcraft_model::DiagramNode {
+            .map(|n| slideswaraq_model::DiagramNode {
                 text: n.text,
                 level: n.level,
                 picture: n.picture.map(media_id_from),
@@ -1740,8 +1740,8 @@ fn diagram_from(d: cd_dgm::Diagram) -> deckcraft_model::Diagram {
     }
 }
 
-fn media_clip_to(m: &deckcraft_model::MediaClip) -> craft_pptx::MediaClip {
-    craft_pptx::MediaClip {
+fn media_clip_to(m: &slideswaraq_model::MediaClip) -> waraq_pptx::MediaClip {
+    waraq_pptx::MediaClip {
         media: media_id_to(m.media),
         video: m.video,
         poster: m.poster.map(media_id_to),
@@ -1764,8 +1764,8 @@ fn media_clip_to(m: &deckcraft_model::MediaClip) -> craft_pptx::MediaClip {
     }
 }
 
-fn media_clip_from(m: craft_pptx::MediaClip) -> deckcraft_model::MediaClip {
-    deckcraft_model::MediaClip {
+fn media_clip_from(m: waraq_pptx::MediaClip) -> slideswaraq_model::MediaClip {
+    slideswaraq_model::MediaClip {
         media: media_id_from(m.media),
         video: m.video,
         poster: m.poster.map(media_id_from),
@@ -1788,30 +1788,30 @@ fn media_clip_from(m: craft_pptx::MediaClip) -> deckcraft_model::MediaClip {
     }
 }
 
-fn shape_kind_to(k: &deckcraft_model::ShapeKind) -> craft_pptx::ShapeKind {
+fn shape_kind_to(k: &slideswaraq_model::ShapeKind) -> waraq_pptx::ShapeKind {
     match k {
-        deckcraft_model::ShapeKind::Shape => craft_pptx::ShapeKind::Shape,
-        deckcraft_model::ShapeKind::Picture { fill } => craft_pptx::ShapeKind::Picture { fill: picture_fill_to(fill) },
-        deckcraft_model::ShapeKind::Group { children, child } => {
-            craft_pptx::ShapeKind::Group { children: children.iter().map(shape_to).collect(), child: *child }
+        slideswaraq_model::ShapeKind::Shape => waraq_pptx::ShapeKind::Shape,
+        slideswaraq_model::ShapeKind::Picture { fill } => waraq_pptx::ShapeKind::Picture { fill: picture_fill_to(fill) },
+        slideswaraq_model::ShapeKind::Group { children, child } => {
+            waraq_pptx::ShapeKind::Group { children: children.iter().map(shape_to).collect(), child: *child }
         }
-        deckcraft_model::ShapeKind::Connector { start, end } => craft_pptx::ShapeKind::Connector {
+        slideswaraq_model::ShapeKind::Connector { start, end } => waraq_pptx::ShapeKind::Connector {
             start: start.map(|(id, idx)| (shape_id_to(id), idx)),
             end: end.map(|(id, idx)| (shape_id_to(id), idx)),
         },
-        deckcraft_model::ShapeKind::Table(t) => craft_pptx::ShapeKind::Table(table_to(t)),
-        deckcraft_model::ShapeKind::Chart(c) => craft_pptx::ShapeKind::Chart(Box::new(chart_to(c))),
-        deckcraft_model::ShapeKind::Media(m) => craft_pptx::ShapeKind::Media(media_clip_to(m)),
-        deckcraft_model::ShapeKind::Ink { strokes } => craft_pptx::ShapeKind::Ink {
+        slideswaraq_model::ShapeKind::Table(t) => waraq_pptx::ShapeKind::Table(table_to(t)),
+        slideswaraq_model::ShapeKind::Chart(c) => waraq_pptx::ShapeKind::Chart(Box::new(chart_to(c))),
+        slideswaraq_model::ShapeKind::Media(m) => waraq_pptx::ShapeKind::Media(media_clip_to(m)),
+        slideswaraq_model::ShapeKind::Ink { strokes } => waraq_pptx::ShapeKind::Ink {
             strokes: strokes
                 .iter()
-                .map(|s| craft_pptx::InkStroke { points: s.points.clone(), color: s.color, width: s.width, highlighter: s.highlighter })
+                .map(|s| waraq_pptx::InkStroke { points: s.points.clone(), color: s.color, width: s.width, highlighter: s.highlighter })
                 .collect(),
         },
-        deckcraft_model::ShapeKind::Model3d { media, poster } => {
-            craft_pptx::ShapeKind::Model3d { media: media_id_to(*media), poster: poster.map(media_id_to) }
+        slideswaraq_model::ShapeKind::Model3d { media, poster } => {
+            waraq_pptx::ShapeKind::Model3d { media: media_id_to(*media), poster: poster.map(media_id_to) }
         }
-        deckcraft_model::ShapeKind::Opaque { xml, preview, label, parts } => craft_pptx::ShapeKind::Opaque {
+        slideswaraq_model::ShapeKind::Opaque { xml, preview, label, parts } => waraq_pptx::ShapeKind::Opaque {
             xml: xml.clone(),
             preview: preview.map(media_id_to),
             label: label.clone(),
@@ -1820,30 +1820,30 @@ fn shape_kind_to(k: &deckcraft_model::ShapeKind) -> craft_pptx::ShapeKind {
     }
 }
 
-fn shape_kind_from(k: craft_pptx::ShapeKind) -> deckcraft_model::ShapeKind {
+fn shape_kind_from(k: waraq_pptx::ShapeKind) -> slideswaraq_model::ShapeKind {
     match k {
-        craft_pptx::ShapeKind::Shape => deckcraft_model::ShapeKind::Shape,
-        craft_pptx::ShapeKind::Picture { fill } => deckcraft_model::ShapeKind::Picture { fill: picture_fill_from(fill) },
-        craft_pptx::ShapeKind::Group { children, child } => {
-            deckcraft_model::ShapeKind::Group { children: children.into_iter().map(shape_from).collect(), child }
+        waraq_pptx::ShapeKind::Shape => slideswaraq_model::ShapeKind::Shape,
+        waraq_pptx::ShapeKind::Picture { fill } => slideswaraq_model::ShapeKind::Picture { fill: picture_fill_from(fill) },
+        waraq_pptx::ShapeKind::Group { children, child } => {
+            slideswaraq_model::ShapeKind::Group { children: children.into_iter().map(shape_from).collect(), child }
         }
-        craft_pptx::ShapeKind::Connector { start, end } => deckcraft_model::ShapeKind::Connector {
+        waraq_pptx::ShapeKind::Connector { start, end } => slideswaraq_model::ShapeKind::Connector {
             start: start.map(|(id, idx)| (shape_id_from(id), idx)),
             end: end.map(|(id, idx)| (shape_id_from(id), idx)),
         },
-        craft_pptx::ShapeKind::Table(t) => deckcraft_model::ShapeKind::Table(table_from(t)),
-        craft_pptx::ShapeKind::Chart(c) => deckcraft_model::ShapeKind::Chart(Box::new(chart_from(*c))),
-        craft_pptx::ShapeKind::Media(m) => deckcraft_model::ShapeKind::Media(media_clip_from(m)),
-        craft_pptx::ShapeKind::Ink { strokes } => deckcraft_model::ShapeKind::Ink {
+        waraq_pptx::ShapeKind::Table(t) => slideswaraq_model::ShapeKind::Table(table_from(t)),
+        waraq_pptx::ShapeKind::Chart(c) => slideswaraq_model::ShapeKind::Chart(Box::new(chart_from(*c))),
+        waraq_pptx::ShapeKind::Media(m) => slideswaraq_model::ShapeKind::Media(media_clip_from(m)),
+        waraq_pptx::ShapeKind::Ink { strokes } => slideswaraq_model::ShapeKind::Ink {
             strokes: strokes
                 .into_iter()
-                .map(|s| deckcraft_model::InkStroke { points: s.points, color: s.color, width: s.width, highlighter: s.highlighter })
+                .map(|s| slideswaraq_model::InkStroke { points: s.points, color: s.color, width: s.width, highlighter: s.highlighter })
                 .collect(),
         },
-        craft_pptx::ShapeKind::Model3d { media, poster } => {
-            deckcraft_model::ShapeKind::Model3d { media: media_id_from(media), poster: poster.map(media_id_from) }
+        waraq_pptx::ShapeKind::Model3d { media, poster } => {
+            slideswaraq_model::ShapeKind::Model3d { media: media_id_from(media), poster: poster.map(media_id_from) }
         }
-        craft_pptx::ShapeKind::Opaque { xml, preview, label, parts } => deckcraft_model::ShapeKind::Opaque {
+        waraq_pptx::ShapeKind::Opaque { xml, preview, label, parts } => slideswaraq_model::ShapeKind::Opaque {
             xml,
             preview: preview.map(media_id_from),
             label,
@@ -1852,14 +1852,14 @@ fn shape_kind_from(k: craft_pptx::ShapeKind) -> deckcraft_model::ShapeKind {
     }
 }
 
-fn shape_to(s: &deckcraft_model::Shape) -> craft_pptx::Shape {
-    craft_pptx::Shape {
+fn shape_to(s: &slideswaraq_model::Shape) -> waraq_pptx::Shape {
+    waraq_pptx::Shape {
         id: shape_id_to(s.id),
         name: s.name.clone(),
         xfrm: s.xfrm,
         kind: shape_kind_to(&s.kind),
         geom: geom_to(&s.geom),
-        ph: s.ph.as_ref().map(|p| craft_pptx::Placeholder {
+        ph: s.ph.as_ref().map(|p| waraq_pptx::Placeholder {
             kind: ph_type_to(p.kind),
             idx: p.idx,
             vertical: p.vertical,
@@ -1885,14 +1885,14 @@ fn shape_to(s: &deckcraft_model::Shape) -> craft_pptx::Shape {
     }
 }
 
-fn shape_from(s: craft_pptx::Shape) -> deckcraft_model::Shape {
-    deckcraft_model::Shape {
+fn shape_from(s: waraq_pptx::Shape) -> slideswaraq_model::Shape {
+    slideswaraq_model::Shape {
         id: shape_id_from(s.id),
         name: s.name,
         xfrm: s.xfrm,
         kind: shape_kind_from(s.kind),
         geom: geom_from(s.geom),
-        ph: s.ph.map(|p| deckcraft_model::Placeholder {
+        ph: s.ph.map(|p| slideswaraq_model::Placeholder {
             kind: ph_type_from(p.kind),
             idx: p.idx,
             vertical: p.vertical,
@@ -1918,22 +1918,22 @@ fn shape_from(s: craft_pptx::Shape) -> deckcraft_model::Shape {
     }
 }
 
-fn background_to(b: &deckcraft_model::Background) -> craft_pptx::Background {
+fn background_to(b: &slideswaraq_model::Background) -> waraq_pptx::Background {
     match b {
-        deckcraft_model::Background::Fill { fill } => craft_pptx::Background::Fill { fill: fill_to(fill) },
-        deckcraft_model::Background::Ref { idx, color } => craft_pptx::Background::Ref { idx: *idx, color: color_ref_to(color) },
+        slideswaraq_model::Background::Fill { fill } => waraq_pptx::Background::Fill { fill: fill_to(fill) },
+        slideswaraq_model::Background::Ref { idx, color } => waraq_pptx::Background::Ref { idx: *idx, color: color_ref_to(color) },
     }
 }
 
-fn background_from(b: craft_pptx::Background) -> deckcraft_model::Background {
+fn background_from(b: waraq_pptx::Background) -> slideswaraq_model::Background {
     match b {
-        craft_pptx::Background::Fill { fill } => deckcraft_model::Background::Fill { fill: fill_from(fill) },
-        craft_pptx::Background::Ref { idx, color } => deckcraft_model::Background::Ref { idx, color: color_ref_from(color) },
+        waraq_pptx::Background::Fill { fill } => slideswaraq_model::Background::Fill { fill: fill_from(fill) },
+        waraq_pptx::Background::Ref { idx, color } => slideswaraq_model::Background::Ref { idx, color: color_ref_from(color) },
     }
 }
 
-fn comment_to(c: &deckcraft_model::Comment) -> craft_pptx::Comment {
-    craft_pptx::Comment {
+fn comment_to(c: &slideswaraq_model::Comment) -> waraq_pptx::Comment {
+    waraq_pptx::Comment {
         author: c.author.clone(),
         initials: c.initials.clone(),
         text: c.text.clone(),
@@ -1946,8 +1946,8 @@ fn comment_to(c: &deckcraft_model::Comment) -> craft_pptx::Comment {
     }
 }
 
-fn comment_from(c: craft_pptx::Comment) -> deckcraft_model::Comment {
-    deckcraft_model::Comment {
+fn comment_from(c: waraq_pptx::Comment) -> slideswaraq_model::Comment {
+    slideswaraq_model::Comment {
         author: c.author,
         initials: c.initials,
         text: c.text,
@@ -1960,8 +1960,8 @@ fn comment_from(c: craft_pptx::Comment) -> deckcraft_model::Comment {
     }
 }
 
-fn slide_to(s: &deckcraft_model::Slide) -> craft_pptx::Slide {
-    craft_pptx::Slide {
+fn slide_to(s: &slideswaraq_model::Slide) -> waraq_pptx::Slide {
+    waraq_pptx::Slide {
         id: slide_id_to(s.id),
         layout: layout_id_to(s.layout),
         name: s.name.clone(),
@@ -1980,8 +1980,8 @@ fn slide_to(s: &deckcraft_model::Slide) -> craft_pptx::Slide {
     }
 }
 
-fn slide_from(s: craft_pptx::Slide) -> deckcraft_model::Slide {
-    deckcraft_model::Slide {
+fn slide_from(s: waraq_pptx::Slide) -> slideswaraq_model::Slide {
+    slideswaraq_model::Slide {
         id: slide_id_from(s.id),
         layout: layout_id_from(s.layout),
         name: s.name,
@@ -2000,42 +2000,42 @@ fn slide_from(s: craft_pptx::Slide) -> deckcraft_model::Slide {
     }
 }
 
-fn layout_type_to(k: deckcraft_model::LayoutType) -> craft_pptx::LayoutType {
+fn layout_type_to(k: slideswaraq_model::LayoutType) -> waraq_pptx::LayoutType {
     match k {
-        deckcraft_model::LayoutType::Title => craft_pptx::LayoutType::Title,
-        deckcraft_model::LayoutType::TitleAndContent => craft_pptx::LayoutType::TitleAndContent,
-        deckcraft_model::LayoutType::SectionHeader => craft_pptx::LayoutType::SectionHeader,
-        deckcraft_model::LayoutType::TwoContent => craft_pptx::LayoutType::TwoContent,
-        deckcraft_model::LayoutType::Comparison => craft_pptx::LayoutType::Comparison,
-        deckcraft_model::LayoutType::TitleOnly => craft_pptx::LayoutType::TitleOnly,
-        deckcraft_model::LayoutType::Blank => craft_pptx::LayoutType::Blank,
-        deckcraft_model::LayoutType::ContentWithCaption => craft_pptx::LayoutType::ContentWithCaption,
-        deckcraft_model::LayoutType::PictureWithCaption => craft_pptx::LayoutType::PictureWithCaption,
-        deckcraft_model::LayoutType::TitleAndVerticalText => craft_pptx::LayoutType::TitleAndVerticalText,
-        deckcraft_model::LayoutType::VerticalTitleAndText => craft_pptx::LayoutType::VerticalTitleAndText,
-        deckcraft_model::LayoutType::Custom => craft_pptx::LayoutType::Custom,
+        slideswaraq_model::LayoutType::Title => waraq_pptx::LayoutType::Title,
+        slideswaraq_model::LayoutType::TitleAndContent => waraq_pptx::LayoutType::TitleAndContent,
+        slideswaraq_model::LayoutType::SectionHeader => waraq_pptx::LayoutType::SectionHeader,
+        slideswaraq_model::LayoutType::TwoContent => waraq_pptx::LayoutType::TwoContent,
+        slideswaraq_model::LayoutType::Comparison => waraq_pptx::LayoutType::Comparison,
+        slideswaraq_model::LayoutType::TitleOnly => waraq_pptx::LayoutType::TitleOnly,
+        slideswaraq_model::LayoutType::Blank => waraq_pptx::LayoutType::Blank,
+        slideswaraq_model::LayoutType::ContentWithCaption => waraq_pptx::LayoutType::ContentWithCaption,
+        slideswaraq_model::LayoutType::PictureWithCaption => waraq_pptx::LayoutType::PictureWithCaption,
+        slideswaraq_model::LayoutType::TitleAndVerticalText => waraq_pptx::LayoutType::TitleAndVerticalText,
+        slideswaraq_model::LayoutType::VerticalTitleAndText => waraq_pptx::LayoutType::VerticalTitleAndText,
+        slideswaraq_model::LayoutType::Custom => waraq_pptx::LayoutType::Custom,
     }
 }
 
-fn layout_type_from(k: craft_pptx::LayoutType) -> deckcraft_model::LayoutType {
+fn layout_type_from(k: waraq_pptx::LayoutType) -> slideswaraq_model::LayoutType {
     match k {
-        craft_pptx::LayoutType::Title => deckcraft_model::LayoutType::Title,
-        craft_pptx::LayoutType::TitleAndContent => deckcraft_model::LayoutType::TitleAndContent,
-        craft_pptx::LayoutType::SectionHeader => deckcraft_model::LayoutType::SectionHeader,
-        craft_pptx::LayoutType::TwoContent => deckcraft_model::LayoutType::TwoContent,
-        craft_pptx::LayoutType::Comparison => deckcraft_model::LayoutType::Comparison,
-        craft_pptx::LayoutType::TitleOnly => deckcraft_model::LayoutType::TitleOnly,
-        craft_pptx::LayoutType::Blank => deckcraft_model::LayoutType::Blank,
-        craft_pptx::LayoutType::ContentWithCaption => deckcraft_model::LayoutType::ContentWithCaption,
-        craft_pptx::LayoutType::PictureWithCaption => deckcraft_model::LayoutType::PictureWithCaption,
-        craft_pptx::LayoutType::TitleAndVerticalText => deckcraft_model::LayoutType::TitleAndVerticalText,
-        craft_pptx::LayoutType::VerticalTitleAndText => deckcraft_model::LayoutType::VerticalTitleAndText,
-        craft_pptx::LayoutType::Custom => deckcraft_model::LayoutType::Custom,
+        waraq_pptx::LayoutType::Title => slideswaraq_model::LayoutType::Title,
+        waraq_pptx::LayoutType::TitleAndContent => slideswaraq_model::LayoutType::TitleAndContent,
+        waraq_pptx::LayoutType::SectionHeader => slideswaraq_model::LayoutType::SectionHeader,
+        waraq_pptx::LayoutType::TwoContent => slideswaraq_model::LayoutType::TwoContent,
+        waraq_pptx::LayoutType::Comparison => slideswaraq_model::LayoutType::Comparison,
+        waraq_pptx::LayoutType::TitleOnly => slideswaraq_model::LayoutType::TitleOnly,
+        waraq_pptx::LayoutType::Blank => slideswaraq_model::LayoutType::Blank,
+        waraq_pptx::LayoutType::ContentWithCaption => slideswaraq_model::LayoutType::ContentWithCaption,
+        waraq_pptx::LayoutType::PictureWithCaption => slideswaraq_model::LayoutType::PictureWithCaption,
+        waraq_pptx::LayoutType::TitleAndVerticalText => slideswaraq_model::LayoutType::TitleAndVerticalText,
+        waraq_pptx::LayoutType::VerticalTitleAndText => slideswaraq_model::LayoutType::VerticalTitleAndText,
+        waraq_pptx::LayoutType::Custom => slideswaraq_model::LayoutType::Custom,
     }
 }
 
-fn layout_to(l: &deckcraft_model::Layout) -> craft_pptx::Layout {
-    craft_pptx::Layout {
+fn layout_to(l: &slideswaraq_model::Layout) -> waraq_pptx::Layout {
+    waraq_pptx::Layout {
         id: layout_id_to(l.id),
         name: l.name.clone(),
         kind: layout_type_to(l.kind),
@@ -2048,8 +2048,8 @@ fn layout_to(l: &deckcraft_model::Layout) -> craft_pptx::Layout {
     }
 }
 
-fn layout_from(l: craft_pptx::Layout) -> deckcraft_model::Layout {
-    deckcraft_model::Layout {
+fn layout_from(l: waraq_pptx::Layout) -> slideswaraq_model::Layout {
+    slideswaraq_model::Layout {
         id: layout_id_from(l.id),
         name: l.name,
         kind: layout_type_from(l.kind),
@@ -2062,16 +2062,16 @@ fn layout_from(l: craft_pptx::Layout) -> deckcraft_model::Layout {
     }
 }
 
-pub(crate) fn master_to_craft(m: &deckcraft_model::Master) -> craft_pptx::Master {
-    craft_pptx::Master {
+pub(crate) fn master_to_waraq(m: &slideswaraq_model::Master) -> waraq_pptx::Master {
+    waraq_pptx::Master {
         id: master_id_to(m.id),
         name: m.name.clone(),
-        theme: theme_to_craft(&m.theme),
+        theme: theme_to_waraq(&m.theme),
         shapes: m.shapes.iter().map(shape_to).collect(),
         background: m.background.as_ref().map(background_to),
-        title_style: list_style_to_craft(&m.title_style),
-        body_style: list_style_to_craft(&m.body_style),
-        other_style: list_style_to_craft(&m.other_style),
+        title_style: list_style_to_waraq(&m.title_style),
+        body_style: list_style_to_waraq(&m.body_style),
+        other_style: list_style_to_waraq(&m.other_style),
         layouts: m.layouts.iter().map(layout_to).collect(),
         color_map: m.color_map.clone(),
         preserve: m.preserve,
@@ -2079,11 +2079,11 @@ pub(crate) fn master_to_craft(m: &deckcraft_model::Master) -> craft_pptx::Master
     }
 }
 
-fn master_from(m: craft_pptx::Master) -> deckcraft_model::Master {
-    deckcraft_model::Master {
+fn master_from(m: waraq_pptx::Master) -> slideswaraq_model::Master {
+    slideswaraq_model::Master {
         id: master_id_from(m.id),
         name: m.name,
-        theme: theme_from_craft(m.theme),
+        theme: theme_from_waraq(m.theme),
         shapes: m.shapes.into_iter().map(shape_from).collect(),
         background: m.background.map(background_from),
         title_style: list_style_from(m.title_style),
@@ -2096,12 +2096,12 @@ fn master_from(m: craft_pptx::Master) -> deckcraft_model::Master {
     }
 }
 
-pub(crate) fn media_item_from_craft(m: craft_pptx::MediaItem) -> deckcraft_model::MediaItem {
-    deckcraft_model::MediaItem { id: media_id_from(m.id), name: m.name, content_type: m.content_type, data: m.data, link: m.link }
+pub(crate) fn media_item_from_waraq(m: waraq_pptx::MediaItem) -> slideswaraq_model::MediaItem {
+    slideswaraq_model::MediaItem { id: media_id_from(m.id), name: m.name, content_type: m.content_type, data: m.data, link: m.link }
 }
 
-fn media_item_to(m: &deckcraft_model::MediaItem) -> craft_pptx::MediaItem {
-    craft_pptx::MediaItem {
+fn media_item_to(m: &slideswaraq_model::MediaItem) -> waraq_pptx::MediaItem {
+    waraq_pptx::MediaItem {
         id: media_id_to(m.id),
         name: m.name.clone(),
         content_type: m.content_type.clone(),
@@ -2110,25 +2110,25 @@ fn media_item_to(m: &deckcraft_model::MediaItem) -> craft_pptx::MediaItem {
     }
 }
 
-pub(crate) fn pres_to_craft(p: &deckcraft_model::Presentation) -> craft_pptx::Presentation {
-    craft_pptx::Presentation {
+pub(crate) fn pres_to_waraq(p: &slideswaraq_model::Presentation) -> waraq_pptx::Presentation {
+    waraq_pptx::Presentation {
         slide_size: p.slide_size,
         notes_size: p.notes_size,
         slides: p.slides.iter().map(|s| Arc::new(slide_to(s))).collect(),
-        masters: p.masters.iter().map(|m| Arc::new(master_to_craft(m))).collect(),
-        notes_master: p.notes_master.as_ref().map(|m| Arc::new(master_to_craft(m))),
-        handout_master: p.handout_master.as_ref().map(|m| Arc::new(master_to_craft(m))),
+        masters: p.masters.iter().map(|m| Arc::new(master_to_waraq(m))).collect(),
+        notes_master: p.notes_master.as_ref().map(|m| Arc::new(master_to_waraq(m))),
+        handout_master: p.handout_master.as_ref().map(|m| Arc::new(master_to_waraq(m))),
         sections: p
             .sections
             .iter()
-            .map(|s| craft_pptx::Section { name: s.name.clone(), slides: s.slides.iter().copied().map(slide_id_to).collect() })
+            .map(|s| waraq_pptx::Section { name: s.name.clone(), slides: s.slides.iter().copied().map(slide_id_to).collect() })
             .collect(),
         custom_shows: p
             .custom_shows
             .iter()
-            .map(|c| craft_pptx::CustomShow { name: c.name.clone(), slides: c.slides.iter().copied().map(slide_id_to).collect() })
+            .map(|c| waraq_pptx::CustomShow { name: c.name.clone(), slides: c.slides.iter().copied().map(slide_id_to).collect() })
             .collect(),
-        show: craft_pptx::ShowSettings {
+        show: waraq_pptx::ShowSettings {
             show_type: p.show.show_type.clone(),
             loop_until_esc: p.show.loop_until_esc,
             without_narration: p.show.without_narration,
@@ -2140,7 +2140,7 @@ pub(crate) fn pres_to_craft(p: &deckcraft_model::Presentation) -> craft_pptx::Pr
             laser_color: p.show.laser_color,
             show_media_controls: p.show.show_media_controls,
         },
-        header_footer: craft_pptx::HeaderFooter {
+        header_footer: waraq_pptx::HeaderFooter {
             date: p.header_footer.date,
             slide_number: p.header_footer.slide_number,
             footer: p.header_footer.footer,
@@ -2150,7 +2150,7 @@ pub(crate) fn pres_to_craft(p: &deckcraft_model::Presentation) -> craft_pptx::Pr
             date_format: p.header_footer.date_format.clone(),
             hide_on_title: p.header_footer.hide_on_title,
         },
-        props: craft_pptx::Properties {
+        props: waraq_pptx::Properties {
             title: p.props.title.clone(),
             subject: p.props.subject.clone(),
             author: p.props.author.clone(),
@@ -2163,16 +2163,16 @@ pub(crate) fn pres_to_craft(p: &deckcraft_model::Presentation) -> craft_pptx::Pr
             last_modified_by: p.props.last_modified_by.clone(),
             revision: p.props.revision,
         },
-        default_text_style: list_style_to_craft(&p.default_text_style),
+        default_text_style: list_style_to_waraq(&p.default_text_style),
         media: p.media.iter().map(media_item_to).collect(),
         first_slide_number: p.first_slide_number,
         next_id: p.next_id,
-        // The model keeps no subset choice: a save writes whole embedded faces, as before craft-pptx read the flag.
+        // The model keeps no subset choice: a save writes whole embedded faces, as before waraq-pptx read the flag.
         save_subset_fonts: false,
         embedded_fonts: p
             .embedded_fonts
             .iter()
-            .map(|f| craft_pptx::EmbeddedFont {
+            .map(|f| waraq_pptx::EmbeddedFont {
                 typeface: f.typeface.clone(),
                 panose: f.panose.clone(),
                 pitch_family: f.pitch_family,
@@ -2188,7 +2188,7 @@ pub(crate) fn pres_to_craft(p: &deckcraft_model::Presentation) -> craft_pptx::Pr
         kept_parts: p
             .kept_parts
             .iter()
-            .map(|k| craft_pptx::KeptPart {
+            .map(|k| waraq_pptx::KeptPart {
                 name: k.name.clone(),
                 content_type: k.content_type.clone(),
                 xml: k.xml.clone(),
@@ -2196,7 +2196,7 @@ pub(crate) fn pres_to_craft(p: &deckcraft_model::Presentation) -> craft_pptx::Pr
                 from_root: k.from_root,
             })
             .collect(),
-        guides: p.guides.iter().map(|g| craft_pptx::DrawGuide { vertical: g.vertical, pos: g.pos }).collect(),
+        guides: p.guides.iter().map(|g| waraq_pptx::DrawGuide { vertical: g.vertical, pos: g.pos }).collect(),
         raw_ext: p.raw_ext.clone(),
     }
 }
@@ -2217,10 +2217,10 @@ const DATE_KINDS: [&str; 13] = [
     "datetime13",
 ];
 
-fn infer_date_format(slides: &[Arc<deckcraft_model::Slide>]) -> String {
+fn infer_date_format(slides: &[Arc<slideswaraq_model::Slide>]) -> String {
     for s in slides {
         for sh in &s.shapes {
-            if sh.ph_type() != Some(deckcraft_model::PhType::Date) {
+            if sh.ph_type() != Some(slideswaraq_model::PhType::Date) {
                 continue;
             }
             if let Some(kind) = sh.text.iter().flat_map(|t| t.paragraphs.iter()).flat_map(|p| p.runs.iter()).find_map(|r| match &r.kind {
@@ -2234,9 +2234,9 @@ fn infer_date_format(slides: &[Arc<deckcraft_model::Slide>]) -> String {
     String::new()
 }
 
-pub(crate) fn pres_from_craft(p: craft_pptx::Presentation) -> deckcraft_model::Presentation {
-    let slides: Vec<Arc<deckcraft_model::Slide>> = p.slides.into_iter().map(|s| Arc::new(slide_from((*s).clone()))).collect();
-    let mut header_footer = deckcraft_model::HeaderFooter {
+pub(crate) fn pres_from_waraq(p: waraq_pptx::Presentation) -> slideswaraq_model::Presentation {
+    let slides: Vec<Arc<slideswaraq_model::Slide>> = p.slides.into_iter().map(|s| Arc::new(slide_from((*s).clone()))).collect();
+    let mut header_footer = slideswaraq_model::HeaderFooter {
         date: p.header_footer.date,
         slide_number: p.header_footer.slide_number,
         footer: p.header_footer.footer,
@@ -2249,7 +2249,7 @@ pub(crate) fn pres_from_craft(p: craft_pptx::Presentation) -> deckcraft_model::P
     if header_footer.date && header_footer.date_format.is_empty() && header_footer.date_text.is_empty() {
         header_footer.date_format = infer_date_format(&slides);
     }
-    deckcraft_model::Presentation {
+    slideswaraq_model::Presentation {
         slide_size: p.slide_size,
         notes_size: p.notes_size,
         slides,
@@ -2259,14 +2259,14 @@ pub(crate) fn pres_from_craft(p: craft_pptx::Presentation) -> deckcraft_model::P
         sections: p
             .sections
             .into_iter()
-            .map(|s| deckcraft_model::Section { name: s.name, slides: s.slides.into_iter().map(slide_id_from).collect() })
+            .map(|s| slideswaraq_model::Section { name: s.name, slides: s.slides.into_iter().map(slide_id_from).collect() })
             .collect(),
         custom_shows: p
             .custom_shows
             .into_iter()
-            .map(|c| deckcraft_model::CustomShow { name: c.name, slides: c.slides.into_iter().map(slide_id_from).collect() })
+            .map(|c| slideswaraq_model::CustomShow { name: c.name, slides: c.slides.into_iter().map(slide_id_from).collect() })
             .collect(),
-        show: deckcraft_model::ShowSettings {
+        show: slideswaraq_model::ShowSettings {
             show_type: p.show.show_type,
             loop_until_esc: p.show.loop_until_esc,
             without_narration: p.show.without_narration,
@@ -2279,7 +2279,7 @@ pub(crate) fn pres_from_craft(p: craft_pptx::Presentation) -> deckcraft_model::P
             show_media_controls: p.show.show_media_controls,
         },
         header_footer,
-        props: deckcraft_model::Properties {
+        props: slideswaraq_model::Properties {
             title: p.props.title,
             subject: p.props.subject,
             author: p.props.author,
@@ -2293,13 +2293,13 @@ pub(crate) fn pres_from_craft(p: craft_pptx::Presentation) -> deckcraft_model::P
             revision: p.props.revision,
         },
         default_text_style: list_style_from(p.default_text_style),
-        media: p.media.into_iter().map(media_item_from_craft).collect(),
+        media: p.media.into_iter().map(media_item_from_waraq).collect(),
         first_slide_number: p.first_slide_number,
         next_id: p.next_id,
         embedded_fonts: p
             .embedded_fonts
             .into_iter()
-            .map(|f| deckcraft_model::EmbeddedFont {
+            .map(|f| slideswaraq_model::EmbeddedFont {
                 typeface: f.typeface,
                 panose: f.panose,
                 pitch_family: f.pitch_family,
@@ -2315,7 +2315,7 @@ pub(crate) fn pres_from_craft(p: craft_pptx::Presentation) -> deckcraft_model::P
         kept_parts: p
             .kept_parts
             .into_iter()
-            .map(|k| deckcraft_model::KeptPart {
+            .map(|k| slideswaraq_model::KeptPart {
                 name: k.name,
                 content_type: k.content_type,
                 xml: k.xml,
@@ -2323,7 +2323,7 @@ pub(crate) fn pres_from_craft(p: craft_pptx::Presentation) -> deckcraft_model::P
                 from_root: k.from_root,
             })
             .collect(),
-        guides: p.guides.into_iter().map(|g| deckcraft_model::DrawGuide { vertical: g.vertical, pos: g.pos }).collect(),
+        guides: p.guides.into_iter().map(|g| slideswaraq_model::DrawGuide { vertical: g.vertical, pos: g.pos }).collect(),
         raw_ext: p.raw_ext,
     }
 }

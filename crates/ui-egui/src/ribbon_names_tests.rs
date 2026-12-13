@@ -16,7 +16,7 @@ fn ribbon_controls_answer_to_their_spoken_names() {
         ("Animations", &["Effect Options", "Add Animation"][..]),
     ] {
         let mut session = Session::new();
-        deckcraft_engine::sample::open_sample(&mut session).unwrap();
+        slideswaraq_engine::sample::open_sample(&mut session).unwrap();
         let mut h = crate::test_harness::harness_with(
             session,
             Services::default(),

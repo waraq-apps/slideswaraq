@@ -1,17 +1,17 @@
 //! Background fills and picture placement, edited through engine commands.
 
-use craft::i18n::Word;
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::form::{Field, SliderField};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::sections::Section;
-use craft::ui::text::{NumberField, StepArrows};
-use deckcraft_model::Fill;
-use deckcraft_model::style::{PictureFill, PictureMode};
+use waraq::i18n::Word;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::form::{Field, SliderField};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::sections::Section;
+use waraq::ui::text::{NumberField, StepArrows};
+use slideswaraq_model::Fill;
+use slideswaraq_model::style::{PictureFill, PictureMode};
 
 use super::color_row::color_row_named;
 use super::{SlideApp, Ui, Value, cref_param, json, run};
@@ -20,7 +20,7 @@ use super::{SlideApp, Ui, Value, cref_param, json, run};
 pub(super) fn background(app: &mut SlideApp, ui: &mut Ui) {
     let bg = app.session.active().and_then(|d| d.current_slide().and_then(|s| s.background.clone()));
     let fill = match &bg {
-        Some(deckcraft_model::Background::Fill { fill }) => Some(fill.clone()),
+        Some(slideswaraq_model::Background::Fill { fill }) => Some(fill.clone()),
         _ => None,
     };
     let kind = match &fill {
@@ -50,7 +50,7 @@ pub(super) fn background(app: &mut SlideApp, ui: &mut Ui) {
             match *picked {
                 "solid" => commands.push(json!({"color": "bg1"})),
                 "gradient" => {
-                    let mut g = crate::fillui::default_gradient(deckcraft_model::ColorRef::scheme(deckcraft_color::SchemeSlot::Bg2), 90.0);
+                    let mut g = crate::fillui::default_gradient(slideswaraq_model::ColorRef::scheme(slideswaraq_color::SchemeSlot::Bg2), 90.0);
                     g.rotate_with_shape = false;
                     commands.push(json!({"gradient": crate::fillui::gradient_json(&g)}));
                 }

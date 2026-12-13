@@ -1,10 +1,10 @@
 //! Dialog requests, hosted forms and typed dialog lifecycles for the main window.
 
-use craft::automation::{dialogs as automation, protocol::Params};
-use craft::ui::dialog::{DialogHost, DialogId, DialogResult, StackDialog, UnsavedChangesDialog};
-use craft::ui::patterns::form_dialogs::{HostedAbout, HostedListManager, HostedParamDialog, ParamResult};
-use craft::ui::runtime::env::{Label, WindowKey};
-use craft::ui::shell::WindowDialogs;
+use waraq::automation::{dialogs as automation, protocol::Params};
+use waraq::ui::dialog::{DialogHost, DialogId, DialogResult, StackDialog, UnsavedChangesDialog};
+use waraq::ui::patterns::form_dialogs::{HostedAbout, HostedListManager, HostedParamDialog, ParamResult};
+use waraq::ui::runtime::env::{Label, WindowKey};
+use waraq::ui::shell::WindowDialogs;
 use egui::Context;
 use serde_json::{Value, json};
 
@@ -49,7 +49,7 @@ mod zoom;
 
 pub use about::version_line;
 #[cfg(test)]
-// PLAN: assumed hyperlink::current_link_of(Option<&deckcraft_engine::DocState>) -> craft::text::ui::hyperlink::CurrentLink (dialogs-w9)
+// PLAN: assumed hyperlink::current_link_of(Option<&slideswaraq_engine::DocState>) -> waraq::text::ui::hyperlink::CurrentLink (dialogs-w9)
 use hyperlink::{common_click, current_link_of, link_covering};
 pub use language::selected_language;
 
@@ -84,11 +84,11 @@ pub(crate) struct DialogState {
     /// Opens waiting for the main window's host.
     pub requests: Vec<DialogRequest>,
     /// Unapplied Paragraph values held during a Tabs round trip.
-    pub paragraph_draft: Option<craft::text::ui::character::ParagraphFormat>,
+    pub paragraph_draft: Option<waraq::text::ui::character::ParagraphFormat>,
     /// Document locations corresponding to the spelling dialog's items.
     pub spelling: Option<spelling::SpellingRun>,
     /// Photo Album's outstanding file picker ticket.
-    pub album_pick: Option<craft::host::PickId>,
+    pub album_pick: Option<waraq::host::PickId>,
     /// The current match and continuation position for Find.
     pub find: find::FindProgress,
     /// The document closing transaction.
@@ -97,7 +97,7 @@ pub(crate) struct DialogState {
     pub preferences_opening: Option<preferences::PrefDraft>,
     /// The agent settings restored when Preferences closes with Cancel.
     #[cfg(not(target_arch = "wasm32"))]
-    pub agents_opening: Option<craft::automation::agents::AgentSettings>,
+    pub agents_opening: Option<waraq::automation::agents::AgentSettings>,
 }
 
 /// An opener's dialog key and seed parameters.
@@ -185,12 +185,12 @@ fn typed_id<D: StackDialog>(host: &DialogHost) -> Option<DialogId> {
 // AutoCorrect belongs to Preferences; opening it must preserve the parent's transaction.
 fn matching_dialog(host: &DialogHost, key: &str) -> Option<DialogId> {
     match key {
-        "paragraph" => typed_id::<craft::text::ui::character::ParagraphDialog>(host),
-        "tabs" => typed_id::<craft::text::ui::tabs_dialog::TabStopsDialog>(host),
-        "hyperlink" => typed_id::<craft::text::ui::hyperlink::HyperlinkDialog>(host),
+        "paragraph" => typed_id::<waraq::text::ui::character::ParagraphDialog>(host),
+        "tabs" => typed_id::<waraq::text::ui::tabs_dialog::TabStopsDialog>(host),
+        "hyperlink" => typed_id::<waraq::text::ui::hyperlink::HyperlinkDialog>(host),
         "customShow" => typed_id::<HostedListManager>(host),
-        "spelling" => typed_id::<craft::text::ui::spelling::CheckSpellingDialog>(host),
-        "find" => typed_id::<craft::text::ui::find::FindReplaceDialog>(host),
+        "spelling" => typed_id::<waraq::text::ui::spelling::CheckSpellingDialog>(host),
+        "find" => typed_id::<waraq::text::ui::find::FindReplaceDialog>(host),
         "quit" | "close" => typed_id::<UnsavedChangesDialog>(host),
         "about" => typed_id::<HostedAbout>(host),
         _ => host.open_dialogs().into_iter().find(|dialog| dialog.key.as_deref() == Some(key)).map(|dialog| dialog.id),
@@ -232,8 +232,8 @@ pub(crate) fn open_now(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost,
         "spelling" => spelling::open(app, ctx, host, params),
         "accessibility" => accessibility::open(app, ctx, host, params),
         "find" => find::open(app, ctx, host, params),
-        "quit" => closing::open(app, ctx, host, craft::quit::CloseScope::Quit),
-        "close" => closing::open(app, ctx, host, craft::quit::CloseScope::Close),
+        "quit" => closing::open(app, ctx, host, waraq::quit::CloseScope::Quit),
+        "close" => closing::open(app, ctx, host, waraq::quit::CloseScope::Close),
         "about" => about::open(app, ctx, host, params),
         "preferences" => preferences::open(app, ctx, host, params),
         "autocorrect" => preferences::open_autocorrect(app, ctx, host, params),

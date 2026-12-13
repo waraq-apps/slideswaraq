@@ -35,8 +35,8 @@ impl Default for ShapeState {
     }
 }
 
-impl From<deckcraft_anim::AnimState> for ShapeState {
-    fn from(state: deckcraft_anim::AnimState) -> Self {
+impl From<slideswaraq_anim::AnimState> for ShapeState {
+    fn from(state: slideswaraq_anim::AnimState) -> Self {
         ShapeState {
             visible: state.visible,
             opacity: state.opacity,
@@ -67,8 +67,8 @@ impl Default for ParaState {
     }
 }
 
-impl From<deckcraft_anim::AnimState> for ParaState {
-    fn from(state: deckcraft_anim::AnimState) -> Self {
+impl From<slideswaraq_anim::AnimState> for ParaState {
+    fn from(state: slideswaraq_anim::AnimState) -> Self {
         ParaState {
             visible: state.visible,
             opacity: state.opacity,

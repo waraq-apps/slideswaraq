@@ -1,11 +1,11 @@
 use super::{Click, HitShape, Hyperlink, PlacedShape, Presentation, Rect, ShapeId, Show, SlideApp, pos2, vec2};
-use craft::behavior::kurbo::Point;
-use craft::behavior::{CanvasView, Proposal};
-use craft::timeline::ui::transport::MediaControls;
-use craft::ui::contract::ShowContainer as _;
-use craft::ui::layout_components::Stack;
-use craft::ui::runtime::env::{Env, Word};
-use deckcraft_anim::AnimState;
+use waraq::behavior::kurbo::Point;
+use waraq::behavior::{CanvasView, Proposal};
+use waraq::timeline::ui::transport::MediaControls;
+use waraq::ui::contract::ShowContainer as _;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::runtime::env::{Env, Word};
+use slideswaraq_anim::AnimState;
 
 /// The media-host voice for slide transition sounds (no shape has this id).
 pub(crate) const TRANSITION_SOUND: ShapeId = ShapeId(u32::MAX);
@@ -41,7 +41,7 @@ pub(super) fn show_media(app: &mut SlideApp, show: &mut Show, doc_uid: u64, doc:
     }
     if let Some(media) = sound {
         // Loop Until Next Sound: it repeats until another slide's sound or Stop Previous Sound.
-        let clip = deckcraft_model::MediaClip { media, volume: 1.0, loop_play: sound_loop, ..Default::default() };
+        let clip = slideswaraq_model::MediaClip { media, volume: 1.0, loop_play: sound_loop, ..Default::default() };
         app.media.play(doc_uid, doc, TRANSITION_SOUND, &clip, None, crate::media::Owner::Show);
     }
     if let Some(i) = cur {
@@ -100,7 +100,7 @@ pub(super) fn slide_media_bars(
     slide: usize,
     bar_height: f32,
     hidden: &[ShapeId],
-) -> Vec<(ShapeId, deckcraft_model::MediaClip, Rect, Rect)> {
+) -> Vec<(ShapeId, slideswaraq_model::MediaClip, Rect, Rect)> {
     crate::media::slide_media(doc, slide)
         .into_iter()
         .filter(|(id, _, _)| !hidden.contains(id))
@@ -119,7 +119,7 @@ pub(super) fn media_bar_target(
     view: CanvasView,
     at: Point,
     bar_height: f32,
-) -> Option<(ShapeId, deckcraft_model::MediaClip, Rect)> {
+) -> Option<(ShapeId, slideswaraq_model::MediaClip, Rect)> {
     if !doc.show.show_media_controls || show.pen || show.ended || show.blank.is_some() {
         return None;
     }
@@ -134,7 +134,7 @@ pub(super) fn media_bar_target(
 }
 
 /// The visible media shape at the slide-space point.
-pub(super) fn media_hit(doc: &Presentation, show: &Show, at: Point) -> Option<(ShapeId, deckcraft_model::MediaClip)> {
+pub(super) fn media_hit(doc: &Presentation, show: &Show, at: Point) -> Option<(ShapeId, slideswaraq_model::MediaClip)> {
     let hidden = current_hidden(show, doc, show.state.slide);
     crate::media::slide_media(doc, show.state.slide)
         .into_iter()
@@ -191,7 +191,7 @@ pub(super) fn shapes_under_pointer(show: &mut Show, doc: &Presentation, at: Poin
     let (x, y) = (at.x, at.y);
     let i = show.state.slide;
     if show.links.as_ref().is_none_or(|(s, ..)| *s != i) {
-        let placed = deckcraft_render::place_slide(doc, i);
+        let placed = slideswaraq_render::place_slide(doc, i);
         show.links = Some((i, placed.links, placed.shapes));
     }
     show.timeline(doc);
@@ -261,13 +261,13 @@ impl Show {
 mod hit_tests {
     use super::*;
 
-    fn shape(id: u32, parent: Option<usize>, rect: deckcraft_geom::Rect) -> PlacedShape {
+    fn shape(id: u32, parent: Option<usize>, rect: slideswaraq_geom::Rect) -> PlacedShape {
         PlacedShape { id: ShapeId(id), parent, is_group: parent.is_none(), rect, link: None }
     }
 
     #[test]
     fn motion_path_moves_the_hit_box() {
-        let shapes = [shape(1, None, deckcraft_geom::Rect::new(10.0, 10.0, 30.0, 30.0))];
+        let shapes = [shape(1, None, slideswaraq_geom::Rect::new(10.0, 10.0, 30.0, 30.0))];
         let states = [AnimState { offset_x: 50.0, scale_x: 2.0, ..Default::default() }];
 
         let moved = hit_point((65.0, 20.0), &shapes, &states, 0);
@@ -278,7 +278,7 @@ mod hit_tests {
 
     #[test]
     fn scale_and_rotation_move_the_hit_box() {
-        let shapes = [shape(1, None, deckcraft_geom::Rect::new(10.0, 10.0, 30.0, 30.0))];
+        let shapes = [shape(1, None, slideswaraq_geom::Rect::new(10.0, 10.0, 30.0, 30.0))];
         let states = [AnimState { scale_x: 2.0, scale_y: 1.0, rotate: 90.0, ..Default::default() }];
 
         // The shape center is (20, 20); local (25, 25) scales and rotates to (15, 30).
@@ -289,7 +289,7 @@ mod hit_tests {
     #[test]
     fn parent_animation_does_not_move_child_hit_box() {
         let shapes =
-            [shape(1, None, deckcraft_geom::Rect::new(0.0, 0.0, 100.0, 100.0)), shape(2, Some(0), deckcraft_geom::Rect::new(10.0, 10.0, 30.0, 30.0))];
+            [shape(1, None, slideswaraq_geom::Rect::new(0.0, 0.0, 100.0, 100.0)), shape(2, Some(0), slideswaraq_geom::Rect::new(10.0, 10.0, 30.0, 30.0))];
         let states = [AnimState { offset_x: 40.0, ..Default::default() }, AnimState::default()];
 
         let unchanged = hit_point((15.0, 20.0), &shapes, &states, 1);

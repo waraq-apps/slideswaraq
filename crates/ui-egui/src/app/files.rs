@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use craft::host::{PickId, PickRequest, Picked, WriteIntent};
-use deckcraft_engine::cmd::file::{WRITABLE_EXTENSIONS, format_for_path, mark_saved_snapshot, save_bytes, writable_format_for_path};
-use deckcraft_model::Presentation;
+use waraq::host::{PickId, PickRequest, Picked, WriteIntent};
+use slideswaraq_engine::cmd::file::{WRITABLE_EXTENSIONS, format_for_path, mark_saved_snapshot, save_bytes, writable_format_for_path};
+use slideswaraq_model::Presentation;
 
 use super::{FilePlace, FilePurpose, FileTarget, LocatedPlace, RECENT_MAX, SlideApp, Target, UiRequest, Value, ViewMode, json, media};
 use crate::PendingFile;
@@ -83,8 +83,8 @@ fn open_request(purpose: &str) -> PickRequest {
         "video" => request.filter("Video", &["mp4", "m4v", "mov", "webm", "mkv", "wmv"]),
         "theme" => request.filter("Themes and presentations", &["thmx", "pptx", "potx", "ppsx"]).filter("Office Theme", &["thmx"]),
         _ => request
-            .filter("Presentations", &["deckcraft", "pptx", "potx", "ppsx", "ppt", "pot", "pps"])
-            .filter("DeckCraft", &["deckcraft"])
+            .filter("Presentations", &["slideswaraq", "pptx", "potx", "ppsx", "ppt", "pot", "pps"])
+            .filter("SlidesWaraq", &["slideswaraq"])
             .filter("PowerPoint", &["pptx", "potx", "ppsx"])
             .filter("PowerPoint 97-2003", &["ppt", "pot", "pps"])
             .filter("Outline", &["txt", "md", "rtf"]),
@@ -101,8 +101,8 @@ fn purpose_of(purpose: &str) -> FilePurpose {
 }
 
 fn is_presentation_name(lower: &str) -> bool {
-    lower.ends_with(".deckcraft")
-        || lower.ends_with(".slidecraft")
+    lower.ends_with(".slideswaraq")
+        || lower.ends_with(".slidewaraq")
         || lower.ends_with(".pptx")
         || lower.ends_with(".potx")
         || lower.ends_with(".ppsx")
@@ -130,7 +130,7 @@ fn infer_command(name: &str, bytes: &[u8]) -> Option<&'static str> {
     if is_presentation_name(&lower) {
         return Some("file.openBytes");
     }
-    let ct = deckcraft_engine::cmd::insert::content_type(name, bytes);
+    let ct = slideswaraq_engine::cmd::insert::content_type(name, bytes);
     if ct.starts_with("image/") {
         Some("insert.picture")
     } else if ct.starts_with("audio/") {
@@ -149,11 +149,11 @@ fn command_for(purpose: FilePurpose, name: &str, bytes: &[u8]) -> Result<&'stati
         FilePurpose::Picture => Some("insert.picture"),
         FilePurpose::Audio => Some("insert.audio"),
         FilePurpose::Video => Some("insert.video"),
-        FilePurpose::ChangePicture => deckcraft_engine::cmd::insert::content_type(name, bytes).starts_with("image/").then_some("picture.change"),
+        FilePurpose::ChangePicture => slideswaraq_engine::cmd::insert::content_type(name, bytes).starts_with("image/").then_some("picture.change"),
         FilePurpose::Open => open_command(name),
         FilePurpose::Infer => infer_command(name, bytes),
     };
-    cmd.ok_or_else(|| format!("{name}: DeckCraft can't open this kind of file"))
+    cmd.ok_or_else(|| format!("{name}: SlidesWaraq can't open this kind of file"))
 }
 
 impl SlideApp {
@@ -199,7 +199,7 @@ impl SlideApp {
     pub fn close_presentation(&mut self) {
         match self.session.active() {
             None => {}
-            Some(d) if d.is_dirty() => self.start_closing(craft::quit::CloseScope::Close, vec![d.uid]),
+            Some(d) if d.is_dirty() => self.start_closing(waraq::quit::CloseScope::Close, vec![d.uid]),
             Some(_) => {
                 let _ = self.run("file.close", json!({}));
             }
@@ -213,7 +213,7 @@ impl SlideApp {
     }
 
     /// Exports the active presentation as `fmt` (`pdf`, `png`, `pngAll`, `jpeg`, `jpegAll`, `pptx`,
-    /// `deckcraft`, `outline`) through the installed file service. `extra` supplies export options.
+    /// `slideswaraq`, `outline`) through the installed file service. `extra` supplies export options.
     /// The presentation keeps its own file; a pending ticket returns false until it settles.
     pub fn export_as(&mut self, fmt: &str, extra: Value) -> bool {
         succeeded(&self.export_copies(fmt, extra, None))
@@ -232,9 +232,9 @@ impl SlideApp {
             "pptx" => ("pptx", "pptx", false),
             "outline" | "txt" => ("txt", "outline", false),
             "rtf" => ("rtf", "rtf", false),
-            "deckcraft" => ("deckcraft", "deckcraft", false),
+            "slideswaraq" => ("slideswaraq", "slideswaraq", false),
             "gif" => ("gif", "gif", false),
-            other => return self.file_failure(format!("DeckCraft can't export “{other}”")),
+            other => return self.file_failure(format!("SlidesWaraq can't export “{other}”")),
         };
         let suggested = self.suggested_name(ext);
         let files = match format {
@@ -244,8 +244,8 @@ impl SlideApp {
             }
             _ => {
                 let bytes = match format {
-                    "pdf" => deckcraft_engine::cmd::file::pdf_bytes(&doc, &extra),
-                    "gif" => deckcraft_engine::cmd::file::gif_bytes(&doc, &extra),
+                    "pdf" => slideswaraq_engine::cmd::file::pdf_bytes(&doc, &extra),
+                    "gif" => slideswaraq_engine::cmd::file::gif_bytes(&doc, &extra),
                     other => save_bytes(&doc, other),
                 };
                 match bytes {
@@ -257,7 +257,7 @@ impl SlideApp {
         self.submit_save(uid, None, files, &suggested, false, instance)
     }
 
-    /// File › Print: DeckCraft prints through a PDF. On the desktop the PDF (with the Print page's
+    /// File › Print: SlidesWaraq prints through a PDF. On the desktop the PDF (with the Print page's
     /// layout, slides and options) is written to the temporary folder and opened in the system's
     /// PDF viewer, which has the printers; on the web it downloads.
     pub fn print_pdf(&mut self, params: Value) -> bool {
@@ -279,7 +279,7 @@ impl SlideApp {
             return false;
         };
         let title: String = title.chars().map(|c| if c.is_alphanumeric() || matches!(c, ' ' | '-') { c } else { '_' }).collect();
-        let preview_path = match self.print_previews.create("deckcraft-print", &format!("{title} (print).pdf")) {
+        let preview_path = match self.print_previews.create("slideswaraq-print", &format!("{title} (print).pdf")) {
             Ok(path) => path,
             Err(e) => {
                 self.set_status(format!("Couldn't create a private print preview: {e}"));
@@ -314,7 +314,7 @@ impl SlideApp {
             return Ok(());
         }
         let files = self.host.files();
-        let loaded = deckcraft_engine::cmd::file::read_presentation_file_with(
+        let loaded = slideswaraq_engine::cmd::file::read_presentation_file_with(
             path,
             |path| files.read_metadata(Path::new(path)).map_err(|e| e.to_string()),
             |path| files.read(Path::new(path)).map_err(|e| e.to_string()),
@@ -384,7 +384,7 @@ impl SlideApp {
     fn begin_reuse_bytes(&mut self, path: &str, bytes: &[u8], keep: bool, target: FileTarget) {
         // Browser Contents have no native path to reopen, so reuse consumes the supplied bytes.
         let name = Path::new(path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        let source = json!({"name": name, "data": deckcraft_engine::cmd::base64_encode(bytes)});
+        let source = json!({"name": name, "data": slideswaraq_engine::cmd::base64_encode(bytes)});
         match self.session.execute("slide.reuseList", &source) {
             Ok(list) => {
                 self.reuse_target = Some(target);
@@ -449,7 +449,7 @@ impl SlideApp {
         if self.document_save_pending(uid) {
             return self.file_failure("A save of this presentation is still waiting".into());
         }
-        let ext = if format == "pptx" { "pptx" } else { "deckcraft" };
+        let ext = if format == "pptx" { "pptx" } else { "slideswaraq" };
         let name = self.suggested_name(ext);
         let bytes = match save_bytes(&snapshot, ext) {
             Ok(bytes) => bytes,
@@ -481,8 +481,8 @@ impl SlideApp {
     /// It opens as File › Open opens it on the desktop: a presentation as itself, an outline
     /// (.txt, .md, .rtf) as a new untitled presentation. The name is the presentation's file only
     /// when the page sent one with a presentation extension and the file is an intact
-    /// presentation, so Save hands it back under that name and format (except a type DeckCraft
-    /// can't write, such as a legacy .slidecraft, which Save writes as a new .deckcraft); anything
+    /// presentation, so Save hands it back under that name and format (except a type SlidesWaraq
+    /// can't write, such as a legacy .slidewaraq, which Save writes as a new .slideswaraq); anything
     /// else (no name, an outline, a damaged file opened as a repaired copy) is untitled, and its
     /// first Save is a new file. The first presentation that opens takes the place of the empty one host mode started
     /// with ([`Self::start_for_host`]), if that one is still open, untitled and unchanged; later
@@ -492,7 +492,7 @@ impl SlideApp {
         let before = self.session.documents().len();
         let shown = name.unwrap_or("Presentation");
         let named = name.is_some_and(|n| is_presentation_name(&n.to_ascii_lowercase()));
-        let opened = deckcraft_engine::cmd::file::loaded_file(shown, bytes).and_then(|mut f| {
+        let opened = slideswaraq_engine::cmd::file::loaded_file(shown, bytes).and_then(|mut f| {
             // `file.adopt` keeps the path only for a native file; a name the page didn't send
             // for a presentation must not become one.
             f.native &= named;
@@ -535,7 +535,7 @@ impl SlideApp {
                 UiRequest::Message { text } => self.set_status(text),
                 UiRequest::PickFile { purpose } => {
                     if purpose == "saveAs" {
-                        self.save_as_dialog("deckcraft");
+                        self.save_as_dialog("slideswaraq");
                     }
                 }
                 UiRequest::Media { action, shape, ms } => {
@@ -616,7 +616,7 @@ impl SlideApp {
                     }
                 };
                 let params = if cmd == "slide.fromOutline" {
-                    json!({"text": deckcraft_engine::cmd::file::outline_text(bytes), "markdown": name.to_ascii_lowercase().ends_with(".md")})
+                    json!({"text": slideswaraq_engine::cmd::file::outline_text(bytes), "markdown": name.to_ascii_lowercase().ends_with(".md")})
                 } else {
                     json!({})
                 };
@@ -636,7 +636,7 @@ impl SlideApp {
             return;
         }
         params["name"] = json!(name);
-        params["data"] = json!(deckcraft_engine::cmd::base64_encode(bytes));
+        params["data"] = json!(slideswaraq_engine::cmd::base64_encode(bytes));
         if picture {
             params["picture"] = params["data"].clone();
         }
@@ -698,7 +698,7 @@ impl SlideApp {
             let single = params.get("id").map(std::slice::from_ref);
             for id in ids.or(single).unwrap_or_default() {
                 if let Some(id) = id.as_u64().and_then(|id| u32::try_from(id).ok())
-                    && d.shape(deckcraft_model::ShapeId(id)).is_none()
+                    && d.shape(slideswaraq_model::ShapeId(id)).is_none()
                 {
                     return Err("the shape it was chosen for was deleted".into());
                 }
@@ -748,7 +748,7 @@ impl SlideApp {
 /// `<name>2.png`... like the native export) when `all`. `transparent` leaves the slide
 /// background out (PNG only, #784).
 pub(crate) fn web_image_files(
-    doc: &deckcraft_model::Presentation,
+    doc: &slideswaraq_model::Presentation,
     current: usize,
     all: bool,
     name: &str,
@@ -758,13 +758,13 @@ pub(crate) fn web_image_files(
     let slides: Vec<usize> = if all { (0..doc.slides.len()).collect() } else { vec![current] };
     let single = slides.len() == 1;
     let scale = 2.0;
-    let dpi = deckcraft_render::dpi_for_scale(scale);
+    let dpi = slideswaraq_render::dpi_for_scale(scale);
     slides
         .into_iter()
         .enumerate()
         .map(|(k, i)| {
-            let opts = deckcraft_render::RenderOpts { scale, transparent_background: transparent && ext == "png", ..Default::default() };
-            let img = deckcraft_render::render_slide(doc, i, &opts);
+            let opts = slideswaraq_render::RenderOpts { scale, transparent_background: transparent && ext == "png", ..Default::default() };
+            let img = slideswaraq_render::render_slide(doc, i, &opts);
             let bytes = if ext == "png" { img.to_png_at(dpi) } else { img.to_jpeg_at(92, Some(dpi)) };
             let file = image_file_name(name, ext, k, single);
             (file, bytes)
@@ -833,10 +833,10 @@ impl SlideApp {
         let title = d.title();
         let (name, format, refused) = save_target(own.as_deref(), &title);
         if let Some(original) = refused {
-            // A file DeckCraft can't write (.pptm, a legacy .slidecraft …) is never written in
+            // A file SlidesWaraq can't write (.pptm, a legacy .slidewaraq …) is never written in
             // place: Save asks for a new file instead, as an untitled document's Save does.
             let ext = Path::new(&name).extension().unwrap_or_default().to_string_lossy();
-            self.set_status(format!("DeckCraft can't save {original} in its file type; choose a name to save a copy as .{ext}"));
+            self.set_status(format!("SlidesWaraq can't save {original} in its file type; choose a name to save a copy as .{ext}"));
             own = None;
         }
         let bytes = match save_bytes(&snapshot, format) {
@@ -909,7 +909,7 @@ impl SlideApp {
         }));
         let target = FileTarget::Document { doc: uid, place: FilePlace::Unspecified };
         let request = |name: &str| {
-            let ext = Path::new(name).extension().and_then(|s| s.to_str()).unwrap_or("deckcraft");
+            let ext = Path::new(name).extension().and_then(|s| s.to_str()).unwrap_or("slideswaraq");
             PickRequest::save("document").file_name(name).suggested_extension(ext).filter(ext, &[ext]).save_as(save_as)
         };
         let mut tickets = Vec::new();
@@ -1022,10 +1022,10 @@ impl SlideApp {
             let encoded;
             let bytes = match &transfer.snapshot {
                 Some(snapshot) => {
-                    // A document is never written under a name whose type DeckCraft can't write
+                    // A document is never written under a name whose type SlidesWaraq can't write
                     // (a Save As typed back to .pptm): its bytes would not be that type.
                     let format = writable_format_for_path(&out.to_string_lossy()).ok_or_else(|| {
-                        format!("DeckCraft can't save the file type of {}; it saves as .{}", out.display(), WRITABLE_EXTENSIONS.join(", ."))
+                        format!("SlidesWaraq can't save the file type of {}; it saves as .{}", out.display(), WRITABLE_EXTENSIONS.join(", ."))
                     })?;
                     if format == format_for_path(name) {
                         bytes
@@ -1044,19 +1044,19 @@ impl SlideApp {
 }
 
 /// The file name Save writes or suggests for a document at `path` titled `title`, the format it
-/// is written in, and, when the file at `path` is of a type DeckCraft can't write, that file's
-/// name: Save never writes it in place but asks for `<title>.pptx` (`<title>.deckcraft` for a
-/// legacy `.slidecraft`) instead. An untitled document is suggested `<title>.deckcraft`.
+/// is written in, and, when the file at `path` is of a type SlidesWaraq can't write, that file's
+/// name: Save never writes it in place but asks for `<title>.pptx` (`<title>.slideswaraq` for a
+/// legacy `.slidewaraq`) instead. An untitled document is suggested `<title>.slideswaraq`.
 pub(crate) fn save_target(path: Option<&str>, title: &str) -> (String, &'static str, Option<String>) {
     let Some(current) = path.and_then(|p| Path::new(p).file_name()).map(|n| n.to_string_lossy().into_owned()) else {
-        let name = format!("{title}.deckcraft");
+        let name = format!("{title}.slideswaraq");
         let format = format_for_path(&name);
         return (name, format, None);
     };
     match writable_format_for_path(&current) {
         Some(format) => (current, format, None),
         None => {
-            let ext = if current.to_ascii_lowercase().ends_with(".slidecraft") { "deckcraft" } else { "pptx" };
+            let ext = if current.to_ascii_lowercase().ends_with(".slidewaraq") { "slideswaraq" } else { "pptx" };
             let name = format!("{title}.{ext}");
             let format = format_for_path(&name);
             (name, format, Some(current))

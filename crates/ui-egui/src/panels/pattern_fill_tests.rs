@@ -1,9 +1,9 @@
 //! Pattern edits preserve colour references in both fill hosts.
 
-use deckcraft_color::Rgba;
-use deckcraft_engine::Session;
-use deckcraft_model::style::PatternFill;
-use deckcraft_model::{Background, ColorBase, ColorRef, Fill, ShapeId};
+use slideswaraq_color::Rgba;
+use slideswaraq_engine::Session;
+use slideswaraq_model::style::PatternFill;
+use slideswaraq_model::{Background, ColorBase, ColorRef, Fill, ShapeId};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers};
 use egui_kittest::Harness;

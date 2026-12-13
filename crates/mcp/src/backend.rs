@@ -4,11 +4,11 @@
 use std::net::ToSocketAddrs;
 
 #[cfg(not(target_arch = "wasm32"))]
-use craft::automation::client::{ConnectError, ControlClient};
+use waraq::automation::client::{ConnectError, ControlClient};
 use serde_json::Value;
 
 /// Something that answers control-channel methods (`engine.execute`, `document.inspect`,
-/// `ui.pointer`, `ui.render`, …). See `deckcraft_ui_egui::control` for the full list.
+/// `ui.pointer`, `ui.render`, …). See `slideswaraq_ui_egui::control` for the full list.
 pub trait Backend {
     /// Call one method. `Ok` carries the `result`, `Err` the error message.
     fn call(&mut self, method: &str, params: Value) -> Result<Value, String>;
@@ -19,7 +19,7 @@ pub trait Backend {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-/// A running DeckCraft app, reached through its authenticated loopback control port.
+/// A running SlidesWaraq app, reached through its authenticated loopback control port.
 pub struct Remote {
     addr: String,
     token: String,
@@ -67,16 +67,16 @@ impl Backend for Remote {
         if self.client.as_ref().is_none_or(|client| !client.is_usable()) {
             self.client = None;
             self.client = Some(
-                Self::connect_client(&self.addr, &self.token).map_err(|error| format!("DeckCraft app at {} is not reachable: {error}", self.addr))?,
+                Self::connect_client(&self.addr, &self.token).map_err(|error| format!("SlidesWaraq app at {} is not reachable: {error}", self.addr))?,
             );
         }
-        let client = self.client.as_mut().ok_or_else(|| format!("DeckCraft app at {} is not connected", self.addr))?;
+        let client = self.client.as_mut().ok_or_else(|| format!("SlidesWaraq app at {} is not connected", self.addr))?;
         match client.call(method, params) {
             Err(error) if client.is_broken() => {
                 // Once sent, a lost reply leaves the outcome unknown; replay could apply the edit twice.
                 self.client = None;
                 Err(format!(
-                    "lost the reply from the DeckCraft app at {} ({error}); the command may or may not have run, check the document before retrying",
+                    "lost the reply from the SlidesWaraq app at {} ({error}); the command may or may not have run, check the document before retrying",
                     self.addr
                 ))
             }
@@ -89,7 +89,7 @@ impl Backend for Remote {
     }
 
     fn describe(&self) -> String {
-        format!("connected to the DeckCraft app at {}", self.addr)
+        format!("connected to the SlidesWaraq app at {}", self.addr)
     }
 }
 

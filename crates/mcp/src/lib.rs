@@ -1,18 +1,18 @@
-//! DeckCraft's MCP server.
+//! SlidesWaraq's MCP server.
 //!
 //! [Model Context Protocol](https://modelcontextprotocol.io) over stdio: newline-delimited
-//! JSON-RPC 2.0, hand-written (no async runtime). The server exposes DeckCraft as a set of MCP
+//! JSON-RPC 2.0, hand-written (no async runtime). The server exposes SlidesWaraq as a set of MCP
 //! tools and resources and forwards everything to a [`Backend`]:
 //!
-//! - `agents::LiveBackend` (plain `deckcraft-cli mcp`) sends each call to the open window while the
-//!   ArtCraft Launcher's switch lets agents use DeckCraft, through the connection file the window
+//! - `agents::LiveBackend` (plain `slideswaraq-cli mcp`) sends each call to the open window while the
+//!   Waraq Hub's switch lets agents use SlidesWaraq, through the connection file the window
 //!   publishes (`agents::Window`), and otherwise to a [`Headless`] session.
 //! - `Remote` authenticates with a running desktop app's per-launch token through the framework's
-//!   JSON-lines control client (`deckcraft-cli mcp --connect`, deprecated). Start the app with
-//!   `deckcraft --control 7979 --control-token-file PATH` and pass that file to the client with
+//!   JSON-lines control client (`slideswaraq-cli mcp --connect`, deprecated). Start the app with
+//!   `slideswaraq --control 7979 --control-token-file PATH` and pass that file to the client with
 //!   `--control-token-file PATH` (see `docs/control-protocol.md`).
-//! - [`Headless`] hosts an in-process [`deckcraft_engine::Session`] and implements the
-//!   engine-level control-channel methods itself (rendering pages with `deckcraft-render`), so
+//! - [`Headless`] hosts an in-process [`slideswaraq_engine::Session`] and implements the
+//!   engine-level control-channel methods itself (rendering pages with `slideswaraq-render`), so
 //!   agents can build layouts and look at them without a window.
 //!
 //! Entry points: [`Server::serve`] (stdio loop) and [`Server::handle_line`] (one message).

@@ -1,8 +1,8 @@
 //! The font form applies all formatting in one undo step and preserves scheme colours.
 
-use craft::automation::control::ControlRequest;
-use deckcraft_engine::Session;
-use deckcraft_model::RunProps;
+use waraq::automation::control::ControlRequest;
+use slideswaraq_engine::Session;
+use slideswaraq_model::RunProps;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
@@ -51,9 +51,9 @@ fn font_button_applies_bold_from_the_dialog() {
     assert!(after.size.is_some_and(|size| size > 0.0));
     assert_eq!(after.italic, Some(false));
     assert_eq!(after.underline.as_deref(), Some("none"));
-    assert_eq!(after.strike, Some(deckcraft_model::text::Strike::None));
+    assert_eq!(after.strike, Some(slideswaraq_model::text::Strike::None));
     assert_eq!(after.baseline, Some(0.0));
-    assert_eq!(after.caps, Some(deckcraft_model::text::Caps::None));
+    assert_eq!(after.caps, Some(slideswaraq_model::text::Caps::None));
     assert_eq!(after.spacing, Some(0.0));
     assert_eq!(h.state().session.active().unwrap().history.undo.len(), n + 1);
     h.state_mut().session.execute("edit.undo", &json!({})).unwrap();
@@ -77,7 +77,7 @@ fn ok_keeps_a_scheme_colour_that_the_colour_box_still_shows_unchanged() {
     assert_eq!(after.fill, before.fill);
     assert!(matches!(
         after.fill,
-        Some(deckcraft_model::Fill::Solid { color: deckcraft_model::ColorRef { base: deckcraft_model::ColorBase::Scheme { .. }, .. } })
+        Some(slideswaraq_model::Fill::Solid { color: slideswaraq_model::ColorRef { base: slideswaraq_model::ColorBase::Scheme { .. }, .. } })
     ));
     assert_eq!(after.bold, Some(true));
     assert_ne!(after.italic, before.italic);
@@ -109,8 +109,8 @@ fn preset_and_system_colors_show_in_the_dialog_and_ok_keeps_them() {
 
 #[test]
 fn ok_with_color_untouched_keeps_a_color_the_dialog_cannot_send_back() {
-    use deckcraft_color::{ColorTransform, Rgba};
-    use deckcraft_model::{ColorBase, ColorRef, Fill};
+    use slideswaraq_color::{ColorTransform, Rgba};
+    use slideswaraq_model::{ColorBase, ColorRef, Fill};
     // Names that `color_value` does not know, as an opened file can hold, and more transforms than a
     // command's `mods` list may carry.
     let unknown_preset = ColorRef { base: ColorBase::Preset { name: "notAColor".into() }, mods: vec![ColorTransform::Inv; 257] };
@@ -201,7 +201,7 @@ fn font_fields(h: &Harness<'_, SlideApp>) -> serde_json::Value {
 }
 
 /// Sets the first run's fill directly, so the test can hold a color that a command would reject.
-fn set_fill(h: &mut Harness<'_, SlideApp>, fill: deckcraft_model::Fill) {
+fn set_fill(h: &mut Harness<'_, SlideApp>, fill: slideswaraq_model::Fill) {
     let st = h.state_mut().session.active_mut().unwrap();
     let id = st.selection.shapes[0];
     let slide = st.selection.slide;
@@ -212,7 +212,7 @@ fn set_fill(h: &mut Harness<'_, SlideApp>, fill: deckcraft_model::Fill) {
     run.props.fill = Some(fill);
 }
 
-fn fill_of(h: &Harness<'_, SlideApp>) -> Option<deckcraft_model::Fill> {
+fn fill_of(h: &Harness<'_, SlideApp>) -> Option<slideswaraq_model::Fill> {
     let st = h.state().session.active().unwrap();
     st.selected_shapes()
         .first()

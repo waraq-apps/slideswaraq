@@ -1,15 +1,15 @@
 use std::cell::RefCell;
 
-use craft::behavior::{ColumnKey, ColumnWidth, DisplayOrder, ItemSource, Mixed, Selection, SelectionChange};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::display::{Divider, Icon as DisplayIcon, Shade, Text};
-use craft::ui::list::{List, ListRow};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::value_drag::{RangeSlider, RangeSliderForm};
-use deckcraft_model::{AnimClass, AnimStart};
+use waraq::behavior::{ColumnKey, ColumnWidth, DisplayOrder, ItemSource, Mixed, Selection, SelectionChange};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::display::{Divider, Icon as DisplayIcon, Shade, Text};
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::value_drag::{RangeSlider, RangeSliderForm};
+use slideswaraq_model::{AnimClass, AnimStart};
 use egui::Ui;
 use serde_json::json;
 
@@ -56,7 +56,7 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
     let uid = st.uid;
     let slide_index = st.selection.slide;
     let anims = slide.animations.clone();
-    let tl = deckcraft_anim::Timeline::new(slide, st.doc.slide_size.width, st.doc.slide_size.height);
+    let tl = slideswaraq_anim::Timeline::new(slide, st.doc.slide_size.width, st.doc.slide_size.height);
     let bars = animtimeline::bars(anims.len(), &tl.effects());
     let selected: Vec<usize> = anims.iter().enumerate().filter(|(_, a)| st.selection.shapes.contains(&a.shape)).map(|(i, _)| i).collect();
     // Triggered effects have no position on the click sequence.
@@ -115,10 +115,10 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
     let every = (seconds / 6).max(1);
     // The name and the timeline share the row, so a long name elides and the timeline keeps its column.
     let columns = vec![
-        craft::ui::contract::ColumnSpec::new(CLICK, Label::Empty, ColumnWidth::Content),
-        craft::ui::contract::ColumnSpec::new(NAME, Label::Empty, ColumnWidth::fill(2.0)),
-        craft::ui::contract::ColumnSpec::new(TIMING, Label::Empty, ColumnWidth::fill(3.0)).at_least(Env::of(ui).tokens.size.length.track),
-        craft::ui::contract::ColumnSpec::new(REPEAT, Label::Empty, ColumnWidth::Controls(1.0)),
+        waraq::ui::contract::ColumnSpec::new(CLICK, Label::Empty, ColumnWidth::Content),
+        waraq::ui::contract::ColumnSpec::new(NAME, Label::Empty, ColumnWidth::fill(2.0)),
+        waraq::ui::contract::ColumnSpec::new(TIMING, Label::Empty, ColumnWidth::fill(3.0)).at_least(Env::of(ui).tokens.size.length.track),
+        waraq::ui::contract::ColumnSpec::new(REPEAT, Label::Empty, ColumnWidth::Controls(1.0)),
     ];
     let commits = RefCell::new(Vec::new());
     let out = List::<usize>::new("Animations")

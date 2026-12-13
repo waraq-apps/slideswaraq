@@ -1,7 +1,7 @@
 //! The Spelling dialog with a dictionary: suggestions change the word, Ignore All hides it.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use deckcraft_engine::Session;
+use slideswaraq_engine::Session;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
@@ -14,7 +14,7 @@ fn spelling_dialog_changes_and_ignores_words() {
     let _gpu = crate::gpu_lock::gpu_lock();
     let aff = "SET UTF-8\nTRY esianrtolcdugmphbyfvkwzxjq\nSFX S Y 1\nSFX S 0 s .\n";
     let dic = "6\nthe/S\nslide/S\nquarter/S\nplan/S\nour\nfor\n";
-    deckcraft_engine::spell::install("en-US", deckcraft_engine::spell::Dictionary::parse(aff.as_bytes(), dic.as_bytes()));
+    slideswaraq_engine::spell::install("en-US", slideswaraq_engine::spell::Dictionary::parse(aff.as_bytes(), dic.as_bytes()));
     let mut session = Session::with_new();
     session.execute("slide.layout", &json!({"layout": "blank"})).unwrap();
     let original = "our plan\n— Our plna for teh quarter";
@@ -23,7 +23,7 @@ fn spelling_dialog_changes_and_ignores_words() {
     let mut h = harness_with(session, Services::default(), Harness::builder().with_size(egui::vec2(1100.0, 700.0)), |_| {});
     h.state_mut().open_dialog("spelling", json!({}));
     h.run_steps(3);
-    let words = h.state().host.words().set::<craft::text::ui::spelling::CheckSpellingWords>();
+    let words = h.state().host.words().set::<waraq::text::ui::spelling::CheckSpellingWords>();
     let count = |h: &Harness<'_, SlideApp>| super::inspect(&h.ctx)[0]["fields"]["count"].as_u64().unwrap();
     let before = count(&h);
     let ctx = h.ctx.clone();
@@ -40,7 +40,7 @@ fn spelling_dialog_changes_and_ignores_words() {
     h.get_by_label(words.change.as_str()).click();
     h.run_steps(3);
     let text = |h: &Harness<'_, SlideApp>| {
-        h.state().session.active().unwrap().shape(deckcraft_model::ShapeId(id as u32)).unwrap().text.as_ref().unwrap().text()
+        h.state().session.active().unwrap().shape(slideswaraq_model::ShapeId(id as u32)).unwrap().text.as_ref().unwrap().text()
     };
     assert_eq!(text(&h), original.replacen("plna", "plan", 1));
     assert_eq!(count(&h), before - 1);
@@ -65,10 +65,10 @@ fn squiggles_mark_misspelt_words_in_the_background() {
     let _gpu = crate::gpu_lock::gpu_lock();
     let aff = "SET UTF-8\nTRY esianrtolcdugmphbyfvkwzxjq\nSFX S Y 1\nSFX S 0 s .\n";
     let dic = "7\nthe/S\nslide/S\nquarter/S\nplan/S\nour\nfor\nreview\n";
-    deckcraft_engine::spell::install("xx-SQ", deckcraft_engine::spell::Dictionary::parse(aff.as_bytes(), dic.as_bytes()));
-    let dir = std::env::temp_dir().join(format!("deckcraft-ui-userdic-{}", std::process::id()));
+    slideswaraq_engine::spell::install("xx-SQ", slideswaraq_engine::spell::Dictionary::parse(aff.as_bytes(), dic.as_bytes()));
+    let dir = std::env::temp_dir().join(format!("slideswaraq-ui-userdic-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    deckcraft_engine::spell::set_user_dictionary_path(dir.join("user.dic"));
+    slideswaraq_engine::spell::set_user_dictionary_path(dir.join("user.dic"));
     let mut session = Session::with_new();
     session.execute("slide.layout", &json!({"layout": "blank"})).ok();
     let original = "Our plna for teh quarter reveiw";
@@ -77,11 +77,11 @@ fn squiggles_mark_misspelt_words_in_the_background() {
         session.execute("shape.insert", &json!({"preset": "rect", "rect": [80, 120, 700, 160], "text": original})).unwrap()["id"].as_u64().unwrap();
     session.execute("format.size", &json!({"size": 40})).unwrap();
     // Mark the runs' language directly (what a PPTX run's `lang` gives).
-    let sid = deckcraft_model::ShapeId(id as u32);
+    let sid = slideswaraq_model::ShapeId(id as u32);
     session
         .edit(|doc, _| {
             let sl = std::sync::Arc::make_mut(&mut doc.slides[0]);
-            let sh = deckcraft_model::find_shape_mut(&mut sl.shapes, sid).unwrap();
+            let sh = slideswaraq_model::find_shape_mut(&mut sl.shapes, sid).unwrap();
             for r in sh.text.as_mut().unwrap().paragraphs.iter_mut().flat_map(|p| p.runs.iter_mut()) {
                 r.props.lang = Some("xx-SQ".into());
             }
@@ -91,7 +91,7 @@ fn squiggles_mark_misspelt_words_in_the_background() {
     session.execute("edit.select", &json!({"ids": []})).unwrap();
     let mut h = harness_with(session, Services::default(), Harness::builder().with_size(egui::vec2(1100.0, 700.0)), |_| {});
     h.run_steps(4);
-    if let (Ok(path), Ok(img)) = (std::env::var("DECKCRAFT_PNG_OUT_SQUIGGLES"), h.render()) {
+    if let (Ok(path), Ok(img)) = (std::env::var("SLIDESWARAQ_PNG_OUT_SQUIGGLES"), h.render()) {
         let _ = img.save(path);
     }
     // The context menu's word under the first squiggle, and its correction.
@@ -99,7 +99,7 @@ fn squiggles_mark_misspelt_words_in_the_background() {
     let lines = h.state_mut().squiggles.settle(&st);
     assert_eq!(lines.len(), 3, "{lines:?}");
     let (a, _) = lines[0];
-    let w = h.state().squiggles.word_at(&st, deckcraft_geom::Point::new(a.x + 5.0, a.y - 5.0), 2.0).unwrap();
+    let w = h.state().squiggles.word_at(&st, slideswaraq_geom::Point::new(a.x + 5.0, a.y - 5.0), 2.0).unwrap();
     assert_eq!(w.word, original.split_whitespace().nth(1).unwrap());
     assert_eq!(w.suggestions.first().map(String::as_str), Some(correction));
     h.state_mut()
@@ -129,30 +129,30 @@ fn squiggles_in_table_cells_and_notes_and_on_the_ui_thread() {
     let _gpu = crate::gpu_lock::gpu_lock();
     let aff = "SET UTF-8\nTRY esianrtolcdugmphbyfvkwzxjq\nSFX S Y 1\nSFX S 0 s .\n";
     let dic = "10\nthe/S\nplan/S\nsales\nregion/S\ntotal/S\nnorth\nsouth\nremember\nto\nshow\n";
-    deckcraft_engine::spell::install("xx-TB", deckcraft_engine::spell::Dictionary::parse(aff.as_bytes(), dic.as_bytes()));
+    slideswaraq_engine::spell::install("xx-TB", slideswaraq_engine::spell::Dictionary::parse(aff.as_bytes(), dic.as_bytes()));
     let mut session = Session::with_new();
     session.execute("slide.layout", &json!({"layout": "blank"})).ok();
     let id = session.execute("insert.table", &json!({"rows": 2, "cols": 2, "rect": [80, 80, 600, 160]})).unwrap()["id"].as_u64().unwrap();
-    let sid = deckcraft_model::ShapeId(id as u32);
+    let sid = slideswaraq_model::ShapeId(id as u32);
     let cell_word = "Regoin";
     let correction = "Region";
     let note_source = "Remmeber to show the totl";
-    let lang = deckcraft_model::RunProps { lang: Some("xx-TB".into()), size: Some(28.0), ..Default::default() };
+    let lang = slideswaraq_model::RunProps { lang: Some("xx-TB".into()), size: Some(28.0), ..Default::default() };
     session
         .edit(|doc, _| {
             let sl = std::sync::Arc::make_mut(&mut doc.slides[0]);
-            sl.notes = deckcraft_model::TextBody {
-                paragraphs: vec![deckcraft_model::Paragraph {
-                    runs: vec![deckcraft_model::Run::with(note_source, lang.clone())],
+            sl.notes = slideswaraq_model::TextBody {
+                paragraphs: vec![slideswaraq_model::Paragraph {
+                    runs: vec![slideswaraq_model::Run::with(note_source, lang.clone())],
                     ..Default::default()
                 }],
                 ..Default::default()
             };
-            let sh = deckcraft_model::find_shape_mut(&mut sl.shapes, sid).unwrap();
-            let deckcraft_model::ShapeKind::Table(tb) = &mut sh.kind else { panic!("not a table") };
+            let sh = slideswaraq_model::find_shape_mut(&mut sl.shapes, sid).unwrap();
+            let slideswaraq_model::ShapeKind::Table(tb) = &mut sh.kind else { panic!("not a table") };
             for (r, c, t) in [(0, 0, cell_word), (0, 1, "Sales"), (1, 0, "North"), (1, 1, "Soth totals")] {
                 tb.cell_mut(r, c).unwrap().text.paragraphs =
-                    vec![deckcraft_model::Paragraph { runs: vec![deckcraft_model::Run::with(t, lang.clone())], ..Default::default() }];
+                    vec![slideswaraq_model::Paragraph { runs: vec![slideswaraq_model::Run::with(t, lang.clone())], ..Default::default() }];
             }
             Ok(())
         })
@@ -173,7 +173,7 @@ fn squiggles_in_table_cells_and_notes_and_on_the_ui_thread() {
     assert_eq!(flags, vec![(0, first_end), (last_start, end)]);
     let flagged: Vec<String> = flags.iter().map(|&(start, end)| note_source.chars().skip(start).take(end - start).collect()).collect();
     assert_eq!(flagged, vec![note_source.split_whitespace().next().unwrap(), note_source.split_whitespace().last().unwrap()]);
-    if let (Ok(path), Ok(img)) = (std::env::var("DECKCRAFT_PNG_OUT_TABLE"), h.render()) {
+    if let (Ok(path), Ok(img)) = (std::env::var("SLIDESWARAQ_PNG_OUT_TABLE"), h.render()) {
         let _ = img.save(path);
     }
     // Correcting a cell's word through the context menu's command (settled again: frames may
@@ -181,7 +181,7 @@ fn squiggles_in_table_cells_and_notes_and_on_the_ui_thread() {
     let st = h.state().session.active().unwrap().clone();
     let lines = h.state_mut().squiggles.settle(&st);
     let (a, _) = lines[0];
-    let w = h.state().squiggles.word_at(&st, deckcraft_geom::Point::new(a.x + 3.0, a.y - 5.0), 2.0).unwrap();
+    let w = h.state().squiggles.word_at(&st, slideswaraq_geom::Point::new(a.x + 3.0, a.y - 5.0), 2.0).unwrap();
     assert_eq!((w.word.as_str(), w.suggestions.first().map(String::as_str)), (cell_word, Some(correction)));
     h.state_mut()
         .session
@@ -214,7 +214,7 @@ fn notes_menu_language_dialog_and_repeated_words() {
     use egui::accesskit::Role;
     let aff = "SET UTF-8\nTRY esianrtolcdugmphbyfvkwzxjq\n";
     let dic = "6\nthe\nplan\nremember\nis\ngood\nwork\n";
-    deckcraft_engine::spell::install("xx-NM", deckcraft_engine::spell::Dictionary::parse(aff.as_bytes(), dic.as_bytes()));
+    slideswaraq_engine::spell::install("xx-NM", slideswaraq_engine::spell::Dictionary::parse(aff.as_bytes(), dic.as_bytes()));
     let mut session = Session::with_new();
     session.execute("slide.layout", &json!({"layout": "blank"})).ok();
     let id =
@@ -224,12 +224,12 @@ fn notes_menu_language_dialog_and_repeated_words() {
     session.execute("format.size", &json!({"size": 40})).unwrap();
     session.execute("format.language", &json!({"lang": "xx-NM"})).unwrap();
     let note_source = "Remmeber the the plan";
-    let lang = deckcraft_model::RunProps { lang: Some("xx-NM".into()), ..Default::default() };
+    let lang = slideswaraq_model::RunProps { lang: Some("xx-NM".into()), ..Default::default() };
     session
         .edit(|doc, _| {
-            std::sync::Arc::make_mut(&mut doc.slides[0]).notes = deckcraft_model::TextBody {
-                paragraphs: vec![deckcraft_model::Paragraph {
-                    runs: vec![deckcraft_model::Run::with(note_source, lang.clone())],
+            std::sync::Arc::make_mut(&mut doc.slides[0]).notes = slideswaraq_model::TextBody {
+                paragraphs: vec![slideswaraq_model::Paragraph {
+                    runs: vec![slideswaraq_model::Run::with(note_source, lang.clone())],
                     ..Default::default()
                 }],
                 ..Default::default()
@@ -243,7 +243,7 @@ fn notes_menu_language_dialog_and_repeated_words() {
     let st = h.state().session.active().unwrap().clone();
     // "is is" is flagged as repeated, "wrok" as misspelt.
     assert_eq!(h.state_mut().squiggles.settle(&st).len(), 2);
-    if let (Ok(path), Ok(img)) = (std::env::var("DECKCRAFT_PNG_OUT_NOTES"), h.render()) {
+    if let (Ok(path), Ok(img)) = (std::env::var("SLIDESWARAQ_PNG_OUT_NOTES"), h.render()) {
         let _ = img.save(path);
     }
     // Right-click the notes' first word, once the (background) notes check is in.
@@ -257,7 +257,7 @@ fn notes_menu_language_dialog_and_repeated_words() {
     h.run_steps(2);
     let notes = h.query_all_by_role(Role::MultilineTextInput).next().map(|n| n.rect()).unwrap();
     right_click(&mut h, egui::pos2(notes.left() + 14.0, notes.top() + 8.0));
-    if let (Ok(path), Ok(img)) = (std::env::var("DECKCRAFT_PNG_OUT_NOTES_MENU"), h.render()) {
+    if let (Ok(path), Ok(img)) = (std::env::var("SLIDESWARAQ_PNG_OUT_NOTES_MENU"), h.render()) {
         let _ = img.save(path);
     }
     let menu_word = h.state().squiggles.notes_menu.as_ref().unwrap();
@@ -283,7 +283,7 @@ fn notes_menu_language_dialog_and_repeated_words() {
     }
     assert!(found, "no repeated word menu in the notes");
     let words = h.state().host.words();
-    let delete = words.get(craft::ui::runtime::env::Word::plain("Delete Repeated Word"));
+    let delete = words.get(waraq::ui::runtime::env::Word::plain("Delete Repeated Word"));
     h.get_by_label(delete.as_ref()).click();
     h.run_steps(3);
     let mut expected: Vec<&str> = corrected.split_whitespace().collect();
@@ -293,14 +293,14 @@ fn notes_menu_language_dialog_and_repeated_words() {
     h.state_mut().session.execute("edit.select", &json!({"ids": [id]})).unwrap();
     h.state_mut().open_dialog("language", json!({}));
     h.run_steps(4);
-    if let (Ok(path), Ok(img)) = (std::env::var("DECKCRAFT_PNG_OUT_LANG"), h.render()) {
+    if let (Ok(path), Ok(img)) = (std::env::var("SLIDESWARAQ_PNG_OUT_LANG"), h.render()) {
         let _ = img.save(path);
     }
     assert_eq!(crate::dialogs::selected_language(h.state()).0, "xx-NM");
-    let no_proof = words.get(craft::ui::runtime::env::Word::plain("Do not check spelling or grammar"));
+    let no_proof = words.get(waraq::ui::runtime::env::Word::plain("Do not check spelling or grammar"));
     h.get_by_label(no_proof.as_ref()).click();
     h.run_steps(2);
-    let common = words.set::<craft::ui::runtime::words::CommonWords>();
+    let common = words.set::<waraq::ui::runtime::words::CommonWords>();
     h.get_by_label(common.ok.as_str()).click();
     h.run_steps(3);
     assert_eq!(crate::dialogs::selected_language(h.state()), ("xx-NM".to_string(), true));

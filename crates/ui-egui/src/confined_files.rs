@@ -1,6 +1,6 @@
 //! The window's file service, held to the automation roots in force.
 //!
-//! The engine checks the paths its commands open and save ([`deckcraft_engine::file_access`]), but
+//! The engine checks the paths its commands open and save ([`slideswaraq_engine::file_access`]), but
 //! the window also reads and writes through the host's file service itself: opening a presentation,
 //! a file a pick answered, `ui.render` and screenshots with a `path`, saving to a document's own
 //! path. [`ConfinedFiles`] puts every such read and write through the same check, so a request from
@@ -10,8 +10,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use craft::host::{FileError, Files, PendingPick, PickId, PickRequest, Picked, WriteIntent};
-use deckcraft_engine::file_access::{self, Access};
+use waraq::host::{FileError, Files, PendingPick, PickId, PickRequest, Picked, WriteIntent};
+use slideswaraq_engine::file_access::{self, Access};
 
 /// `inner`, with every path checked against the automation roots in force on the calling thread.
 pub struct ConfinedFiles {
@@ -106,8 +106,8 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
 
     use super::*;
-    use craft::host::NoPickFiles;
-    use deckcraft_engine::file_access::AutomationRoots;
+    use waraq::host::NoPickFiles;
+    use slideswaraq_engine::file_access::AutomationRoots;
 
     fn temp(tag: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!("dc-confined-files-{tag}-{}", std::process::id()));

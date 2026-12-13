@@ -1,9 +1,9 @@
 //! The app's list policy for the framework command palette.
 
 use crate::app::catalog::UI_COMMANDS;
-use craft::keymap::CommandRef;
-use craft::ui::menu::HelpEntry;
-use deckcraft_engine::cmd::needs_arguments;
+use waraq::keymap::CommandRef;
+use waraq::ui::menu::HelpEntry;
+use slideswaraq_engine::cmd::needs_arguments;
 
 /// UI commands the palette leaves out: run with `{}` they only report a setting. Interface
 /// Language is picked in Preferences…, which the palette lists.
@@ -35,7 +35,7 @@ mod tests {
 
     #[test]
     fn palette_has_one_export_entry_that_opens_the_dialog() {
-        let session = deckcraft_engine::Session::with_new();
+        let session = slideswaraq_engine::Session::with_new();
         let entries = palette_entries(&session);
         let export = UI_COMMANDS.iter().find(|row| row.id == "app.exportDialog").unwrap();
         let exports: Vec<_> = entries.iter().filter(|entry| entry.label().as_str() == export.label).collect();
@@ -62,7 +62,7 @@ mod tests {
     /// nothing; the language is picked in Preferences….
     #[test]
     fn palette_offers_preferences_rather_than_the_language_query() {
-        let session = deckcraft_engine::Session::with_new();
+        let session = slideswaraq_engine::Session::with_new();
         let entries = palette_entries(&session);
         assert!(entries.iter().all(|entry| entry.command().id != "app.language"));
         assert!(entries.iter().any(|entry| entry.command().id == "app.preferences"));

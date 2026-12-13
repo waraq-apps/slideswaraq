@@ -4,9 +4,9 @@ use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use deckcraft_model::anim::{BuildRole, TextBuild, paragraph_build_roles};
-use deckcraft_model::style::Fill;
-use deckcraft_model::{AnimClass, AnimStart, Animation, ColorScheme, Rgba, SchemeSlot, Shape, ShapeId, Slide, Xfrm};
+use slideswaraq_model::anim::{BuildRole, TextBuild, paragraph_build_roles};
+use slideswaraq_model::style::Fill;
+use slideswaraq_model::{AnimClass, AnimStart, Animation, ColorScheme, Rgba, SchemeSlot, Shape, ShapeId, Slide, Xfrm};
 
 use crate::AnimState;
 use crate::effects::{EffectSpec, exit_base, motion_path};
@@ -177,7 +177,7 @@ fn sanitize_xfrm(x: Xfrm, sw: f64, sh: f64) -> Xfrm {
 }
 
 fn default_scheme() -> Option<ColorScheme> {
-    deckcraft_model::theme::builtin_color_schemes().into_iter().next()
+    slideswaraq_model::theme::builtin_color_schemes().into_iter().next()
 }
 
 impl Timeline {
@@ -200,11 +200,11 @@ impl Timeline {
                 owned.as_ref()
             }
         };
-        let resolve = |c: &deckcraft_model::ColorRef| -> Rgba {
+        let resolve = |c: &slideswaraq_model::ColorRef| -> Rgba {
             match scheme {
                 Some(s) => c.resolve(s, None),
                 None => match &c.base {
-                    deckcraft_model::ColorBase::Rgb { rgb } => *rgb,
+                    slideswaraq_model::ColorBase::Rgb { rgb } => *rgb,
                     _ => Rgba::rgb(0x15, 0x60, 0x82),
                 },
             }
@@ -628,7 +628,7 @@ fn build_spec(
     sh: f64,
     has_text: bool,
     grays_own_fill: bool,
-    resolve: &dyn Fn(&deckcraft_model::ColorRef) -> Rgba,
+    resolve: &dyn Fn(&slideswaraq_model::ColorRef) -> Rgba,
 ) -> EffectSpec {
     let effect = if a.class == AnimClass::Exit { exit_base(&a.effect).to_string() } else { a.effect.clone() };
     let path = if a.class == AnimClass::Path { Some(motion_path(&a.effect, &a.option, a.path.as_deref())) } else { None };

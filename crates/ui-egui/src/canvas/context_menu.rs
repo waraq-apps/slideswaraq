@@ -1,9 +1,9 @@
-use craft::ui::contract::overlay::Anchor;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::Divider;
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::runtime::commands::{self, CommandRef, FireSource};
-use deckcraft_engine::tools::Hit;
+use waraq::ui::contract::overlay::Anchor;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::Divider;
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::runtime::commands::{self, CommandRef, FireSource};
+use slideswaraq_engine::tools::Hit;
 use egui::{Pos2, Response, Ui};
 use serde_json::{Value, json};
 
@@ -56,9 +56,9 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut Ui, canvas: &Response, ask: Opti
     }
 }
 
-fn edit_points_menu(app: &SlideApp, ui: &mut Ui, shape: &deckcraft_model::Shape) {
+fn edit_points_menu(app: &SlideApp, ui: &mut Ui, shape: &slideswaraq_model::Shape) {
     if let Some((path, index)) = app.session.tool.edit_segment {
-        let current = deckcraft_engine::cmd::points::segment_kind_of(shape, path, index);
+        let current = slideswaraq_engine::cmd::points::segment_kind_of(shape, path, index);
         for (label, kind) in [("Straight Segment", "straight"), ("Curved Segment", "curved")] {
             MenuItem::command(CommandRef::with_params("shape.segmentType", json!({"path": path, "segment": index, "type": kind})))
                 .label(tl!(label))
@@ -69,7 +69,7 @@ fn edit_points_menu(app: &SlideApp, ui: &mut Ui, shape: &deckcraft_model::Shape)
         MenuItem::command(CommandRef::with_params("shape.addPoint", json!({"path": path, "segment": index, "t": t})))
             .label(tl!("Add Point"))
             .show(ui);
-        let closed = deckcraft_engine::cmd::points::closed_at(shape, path, index);
+        let closed = slideswaraq_engine::cmd::points::closed_at(shape, path, index);
         MenuItem::command(CommandRef::with_params("shape.deleteSegment", json!({"path": path, "segment": index})))
             .label(tl!("Delete Segment"))
             .enabled(closed == Some(true))
@@ -77,12 +77,12 @@ fn edit_points_menu(app: &SlideApp, ui: &mut Ui, shape: &deckcraft_model::Shape)
         // Segments are indexed by their end vertex; opening cuts at the other end.
         let (label, id, at) = match closed {
             Some(false) => ("Close Path", "shape.closePath", index),
-            _ => ("Open Path", "shape.openPath", deckcraft_engine::cmd::points::segment_start_of(shape, path, index).unwrap_or(index)),
+            _ => ("Open Path", "shape.openPath", slideswaraq_engine::cmd::points::segment_start_of(shape, path, index).unwrap_or(index)),
         };
         MenuItem::command(CommandRef::with_params(id, json!({"path": path, "index": at}))).label(tl!(label)).show(ui);
         Divider::horizontal().show(ui);
     } else if let Some((path, index)) = app.session.tool.edit_vertex {
-        let current = deckcraft_engine::cmd::points::kind_of(shape, path, index);
+        let current = slideswaraq_engine::cmd::points::kind_of(shape, path, index);
         for (label, kind) in [("Smooth Point", "smooth"), ("Straight Point", "straight"), ("Corner Point", "corner")] {
             MenuItem::command(CommandRef::with_params("shape.pointType", json!({"path": path, "index": index, "type": kind})))
                 .label(tl!(label))
@@ -90,7 +90,7 @@ fn edit_points_menu(app: &SlideApp, ui: &mut Ui, shape: &deckcraft_model::Shape)
                 .show(ui);
         }
         MenuItem::command(CommandRef::with_params("shape.deletePoint", json!({"path": path, "index": index}))).label(tl!("Delete Point")).show(ui);
-        let (label, id) = match deckcraft_engine::cmd::points::closed_at(shape, path, index) {
+        let (label, id) = match slideswaraq_engine::cmd::points::closed_at(shape, path, index) {
             Some(false) => ("Close Path", "shape.closePath"),
             _ => ("Open Path", "shape.openPath"),
         };
@@ -110,7 +110,7 @@ fn spelling_menu(app: &mut SlideApp, ui: &mut Ui, word: &MenuWord) {
             .and_then(|st| match word.tag {
                 Tag::Shape { id, para } => st.shape(id)?.text.as_ref()?.paragraphs.get(para).map(|p| p.text()),
                 Tag::Cell { id, row, col, para } => match &st.shape(id)?.kind {
-                    deckcraft_model::ShapeKind::Table(table) => table.cell(row, col)?.text.paragraphs.get(para).map(|p| p.text()),
+                    slideswaraq_model::ShapeKind::Table(table) => table.cell(row, col)?.text.paragraphs.get(para).map(|p| p.text()),
                     _ => None,
                 },
                 Tag::Notes { .. } => None,
@@ -180,7 +180,7 @@ fn shape_items(app: &mut SlideApp, ui: &mut Ui) {
     let picture = app
         .session
         .active()
-        .is_some_and(|st| st.selected_shapes().iter().any(|shape| matches!(shape.kind, deckcraft_model::ShapeKind::Picture { .. })));
+        .is_some_and(|st| st.selected_shapes().iter().any(|shape| matches!(shape.kind, slideswaraq_model::ShapeKind::Picture { .. })));
     if picture {
         MenuItem::command("app.changePictureDialog").label(tl!("Change Picture…")).show(ui);
     }

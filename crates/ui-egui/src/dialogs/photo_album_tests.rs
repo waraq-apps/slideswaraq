@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use craft::host::{PickRequest, Picked, ScriptedFiles};
-use deckcraft_engine::Session;
-use deckcraft_model::ShapeKind;
+use waraq::host::{PickRequest, Picked, ScriptedFiles};
+use slideswaraq_engine::Session;
+use slideswaraq_model::ShapeKind;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};
@@ -67,7 +67,7 @@ fn create_inserts_the_album_in_one_step() {
     assert_eq!(files.requests(), [PickRequest::open_many("picture")]);
     let mut items = fields(&h)["items"].as_array().unwrap().clone();
     assert_eq!(items.len(), 1);
-    assert_eq!(items[0]["data"], deckcraft_engine::cmd::base64_encode(&png()));
+    assert_eq!(items[0]["data"], slideswaraq_engine::cmd::base64_encode(&png()));
     let text = "Text Box";
     items.push(json!({"text": text}));
     control(&mut h, "ui.dialog.set", json!({"dialog": "top", "field": "items", "value": items}));
@@ -107,7 +107,7 @@ fn items_set_as_json_text_list_and_insert() {
 
 #[test]
 fn update_reflows_the_open_album() {
-    let data = deckcraft_engine::cmd::base64_encode(&png());
+    let data = slideswaraq_engine::cmd::base64_encode(&png());
     let pictures = json!([{"name": "hill.png", "data": data}, {"name": "lake.png", "data": data}]);
     let mut h = harness_with(
         Session::with_new(),
@@ -155,7 +155,7 @@ fn update_reflows_the_open_album() {
 /// second album and left the first in place.
 #[test]
 fn update_reflows_an_album_without_an_id() {
-    let data = deckcraft_engine::cmd::base64_encode(&png());
+    let data = slideswaraq_engine::cmd::base64_encode(&png());
     let pictures = json!([{"name": "hill.png", "data": data}, {"name": "lake.png", "data": data}]);
     let mut h = harness_with(
         Session::with_new(),

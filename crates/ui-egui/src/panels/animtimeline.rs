@@ -1,7 +1,7 @@
 //! Animation Pane schedule rows and committed timing edits. Times come from
-//! [`deckcraft_anim::Timeline`], the same schedule the slide show plays.
+//! [`slideswaraq_anim::Timeline`], the same schedule the slide show plays.
 
-use deckcraft_anim::{EffectTiming, Sequence};
+use slideswaraq_anim::{EffectTiming, Sequence};
 
 /// The timing slider's step in milliseconds.
 pub const SNAP_MS: u32 = 50;
@@ -63,7 +63,7 @@ pub enum Retime {
 /// Moving the whole span changes delay relative to its scheduled start. Moving only its end
 /// changes one iteration's duration, preserving repeats and auto-reverse. An unchanged span,
 /// including a click without a drag, produces no edit.
-pub fn timing_of(bar: &Bar, anim: &deckcraft_model::Animation, new: (f64, f64)) -> Option<Retime> {
+pub fn timing_of(bar: &Bar, anim: &slideswaraq_model::Animation, new: (f64, f64)) -> Option<Retime> {
     if !new.0.is_finite() || !new.1.is_finite() || new == (bar.start, bar.start + bar.span) {
         return None;
     }
@@ -82,7 +82,7 @@ pub fn timing_of(bar: &Bar, anim: &deckcraft_model::Animation, new: (f64, f64)) 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use deckcraft_model::{AnimClass, ShapeId};
+    use slideswaraq_model::{AnimClass, ShapeId};
 
     fn eff(anim: usize, step: usize, start: f64, span: f64) -> EffectTiming {
         EffectTiming {
@@ -112,7 +112,7 @@ mod tests {
 
     #[test]
     fn drags_snap_and_clamp() {
-        let anim = deckcraft_model::Animation { delay_ms: 500, duration_ms: 500, ..Default::default() };
+        let anim = slideswaraq_model::Animation { delay_ms: 500, duration_ms: 500, ..Default::default() };
         let bar = Bar { anim: 0, step: Some(0), start: 0.5, span: 0.5 };
         let end = bar.start + bar.span;
         assert_eq!(timing_of(&bar, &anim, (-1.0, -0.5)), Some(Retime::Delay(0)), "a span moved before the step starts with no delay");

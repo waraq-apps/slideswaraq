@@ -6,16 +6,16 @@
 use std::borrow::Cow;
 use std::collections::HashSet;
 
-use craft::behavior::{ColumnKey, DisplayOrder, ItemSource, Selection, SelectionChange};
-use craft::ui::bars::{Bar, BarKind};
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::contract::{
+use waraq::behavior::{ColumnKey, DisplayOrder, ItemSource, Selection, SelectionChange};
+use waraq::ui::bars::{Bar, BarKind};
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::contract::{
     Bind, CollectionEvent, ColumnSpec, DragScope, DragSelection, Entry, Props as _, ReorderRule, Show as _, ShowCollection as _, ShowContainer as _,
     ToggleColumn,
 };
-use craft::ui::list::{List, ListRow, RowInk, ToggleCell};
-use craft::ui::menu::Menu;
-use deckcraft_model::Shape;
+use waraq::ui::list::{List, ListRow, RowInk, ToggleCell};
+use waraq::ui::menu::Menu;
+use slideswaraq_model::Shape;
 use egui::Ui;
 use serde_json::json;
 
@@ -182,7 +182,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
         .header(false)
         .natural_height(true)
         .columns(vec![
-            ColumnSpec::new(NAME, "", craft::behavior::ColumnWidth::fill(1.0)),
+            ColumnSpec::new(NAME, "", waraq::behavior::ColumnWidth::fill(1.0)),
             ColumnSpec::toggle(EYE, "", ToggleColumn::default()).icon(Icon::Eye.id()),
             ColumnSpec::toggle(LOCK, "", ToggleColumn::default()).icon(Icon::Lock.id()),
         ])
@@ -300,7 +300,7 @@ fn context_menu(ui: &mut Ui, response: &egui::Response, uid: u64, row: &Row, com
     ];
     if let Some(command) = Menu::context("Selection object", response).pick(ui, &entries).picked {
         match command {
-            "rename" => craft::ui::contract::request_rename(ui.ctx(), list_id(uid), &row.id),
+            "rename" => waraq::ui::contract::request_rename(ui.ctx(), list_id(uid), &row.id),
             "shape.visible" => commands.push((command, json!({"id": row.id, "visible": row.hidden}))),
             "shape.lock" => commands.push((command, json!({"id": row.id}))),
             _ => commands.push((command, json!({"ids": [row.id]}))),

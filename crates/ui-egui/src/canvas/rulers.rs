@@ -1,11 +1,11 @@
-use craft::behavior::kurbo::Point;
-use craft::behavior::{EditEvent, RulerUnits, TickLabels, Ticks};
-use craft::text::ui::DocUnit;
-use craft::text::ui::ruler::{ParagraphModel, RulerNumbers, RulerValues, TabAlign, TabLeader, TabStop, TextRuler};
-use craft::ui::canvas::{CENTIMETRE_LABEL_STEP_MIN, CanvasSpace, RulerText, Rulers};
-use craft::ui::contract::{Bind, Show as _};
-use craft::ui::runtime::env::UnitKind;
-use deckcraft_geom::Unit;
+use waraq::behavior::kurbo::Point;
+use waraq::behavior::{EditEvent, RulerUnits, TickLabels, Ticks};
+use waraq::text::ui::DocUnit;
+use waraq::text::ui::ruler::{ParagraphModel, RulerNumbers, RulerValues, TabAlign, TabLeader, TabStop, TextRuler};
+use waraq::ui::canvas::{CENTIMETRE_LABEL_STEP_MIN, CanvasSpace, RulerText, Rulers};
+use waraq::ui::contract::{Bind, Show as _};
+use waraq::ui::runtime::env::UnitKind;
+use slideswaraq_geom::Unit;
 use serde_json::json;
 
 use crate::SlideApp;

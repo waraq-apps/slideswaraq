@@ -1,10 +1,10 @@
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
-use craft::ui::runtime::env::{LengthUnits, UnitKind, Word};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
+use waraq::ui::runtime::env::{LengthUnits, UnitKind, Word};
 use serde_json::{Value, json};
 
-// PLAN: assumed deckcraft_engine::cmd::format::{COLUMN_COUNT_RANGE, PARAGRAPH_PT_RANGE} re-exports (ribbon-w3)
-use deckcraft_engine::cmd::format::{COLUMN_COUNT_RANGE, PARAGRAPH_PT_RANGE};
+// PLAN: assumed slideswaraq_engine::cmd::format::{COLUMN_COUNT_RANGE, PARAGRAPH_PT_RANGE} re-exports (ribbon-w3)
+use slideswaraq_engine::cmd::format::{COLUMN_COUNT_RANGE, PARAGRAPH_PT_RANGE};
 
 /// Opens Columns with hidden opening values so untouched fields preserve mixed selections.
 pub(crate) fn open(_app: &crate::SlideApp, ctx: &egui::Context, params: &Value) -> HostedParamDialog {
@@ -27,7 +27,7 @@ pub(crate) fn open(_app: &crate::SlideApp, ctx: &egui::Context, params: &Value) 
 }
 
 /// Applies only edited column properties in one command, leaving untouched boxes' values intact.
-pub(crate) fn finish(app: &mut crate::SlideApp, result: &ParamResult, _host: &mut craft::ui::dialog::DialogHost) -> Result<(), String> {
+pub(crate) fn finish(app: &mut crate::SlideApp, result: &ParamResult, _host: &mut waraq::ui::dialog::DialogHost) -> Result<(), String> {
     let fields = &result.fields;
     let mut params = serde_json::Map::new();
     if fields.int("count") != fields.int("shownCount") {

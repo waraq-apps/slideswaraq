@@ -1,14 +1,14 @@
-//! Media playback in the UI host: the [`deckcraft_media::Player`] (audio out + clocks), video
+//! Media playback in the UI host: the [`slideswaraq_media::Player`] (audio out + clocks), video
 //! feeds and their textures, the editor's media control bar, and the engine's `media.*` requests.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use craft::ui::primitives::{CachedTexture, Revision, Serials, TextureStore, TextureStoreOptions};
-use deckcraft_engine::{MediaStatus, Session};
-use deckcraft_geom::Xfrm;
-use deckcraft_media::{AudioOut, ClipParams, Frame, PlayState, Player, VideoFeed, VoiceSpec, VoiceStatus};
-use deckcraft_model::{MediaClip, Presentation, Shape, ShapeId, ShapeKind};
+use waraq::ui::primitives::{CachedTexture, Revision, Serials, TextureStore, TextureStoreOptions};
+use slideswaraq_engine::{MediaStatus, Session};
+use slideswaraq_geom::Xfrm;
+use slideswaraq_media::{AudioOut, ClipParams, Frame, PlayState, Player, VideoFeed, VoiceSpec, VoiceStatus};
+use slideswaraq_model::{MediaClip, Presentation, Shape, ShapeId, ShapeKind};
 use egui::{Color32, CornerRadius, Rect, pos2, vec2};
 
 /// Video shapes that get a decoder at once; more play their sound without a picture.
@@ -60,7 +60,7 @@ pub struct MediaHost {
 /// An animated GIF picture on a slide: its box, play time, frame and seconds to the next frame.
 pub struct Gif {
     pub id: ShapeId,
-    pub rect: deckcraft_geom::Xfrm,
+    pub rect: slideswaraq_geom::Xfrm,
     pub t: f64,
     pub frame: usize,
     pub next: f64,
@@ -76,7 +76,7 @@ fn collect_pictures<'a>(shapes: &'a [Shape], group: Option<(Xfrm, Xfrm)>, depth:
     for sh in shapes {
         let Some(x) = sh.xfrm else { continue };
         let x = match group {
-            Some((gx, ch)) => deckcraft_engine::cmd::arrange::child_to_parent(&gx, &ch, &x),
+            Some((gx, ch)) => slideswaraq_engine::cmd::arrange::child_to_parent(&gx, &ch, &x),
             None => x,
         };
         match &sh.kind {
@@ -152,7 +152,7 @@ impl MediaHost {
                 self.durations.remove(&k);
             }
         }
-        let duration = deckcraft_media::probe(bytes).map(|i| i.duration()).unwrap_or(0.0);
+        let duration = slideswaraq_media::probe(bytes).map(|i| i.duration()).unwrap_or(0.0);
         self.durations.insert(media_key, Probed { source: Arc::clone(bytes), duration });
         duration
     }
@@ -177,7 +177,7 @@ impl MediaHost {
                 c.0 = now - held;
             }
             let t = c.1.unwrap_or(now - c.0);
-            if let Some((frame, next)) = deckcraft_render::gif_frame(&item.data, &fill.adjust, t) {
+            if let Some((frame, next)) = slideswaraq_render::gif_frame(&item.data, &fill.adjust, t) {
                 out.push(Gif { id: sh.id, rect, t, frame, next, paused: p });
             }
         }
@@ -367,7 +367,7 @@ impl MediaHost {
     /// Upload due video frames for the pass that is about to draw them. Called only from the real
     /// UI phase: a hidden window accumulates no texture uploads and catches up when it appears.
     pub fn sync_video_textures(&mut self, ctx: &egui::Context) {
-        let store = TextureStore::<u64>::in_context(ctx, "deckcraft.media-frames", TextureStoreOptions::frames());
+        let store = TextureStore::<u64>::in_context(ctx, "slideswaraq.media-frames", TextureStoreOptions::frames());
         for (id, v) in &mut self.videos {
             let Some(st) = self.player.status(key(*id)) else { continue };
             let Some(feed) = v.feed.as_mut() else { continue };
@@ -411,7 +411,7 @@ pub fn clip_on(doc: &Presentation, index: usize, id: ShapeId) -> Option<MediaCli
     doc.slides.get(index).and_then(|s| walk_clip(&s.shapes, id))
 }
 
-fn walk_clip(shapes: &[deckcraft_model::Shape], id: ShapeId) -> Option<MediaClip> {
+fn walk_clip(shapes: &[slideswaraq_model::Shape], id: ShapeId) -> Option<MediaClip> {
     shapes.iter().find_map(|s| match &s.kind {
         ShapeKind::Media(m) if s.id == id => Some(m.clone()),
         ShapeKind::Group { children, .. } => walk_clip(children, id),
@@ -440,7 +440,7 @@ fn collect_media(shapes: &[Shape], group: Option<(Xfrm, Xfrm)>, depth: usize, ou
     for sh in shapes {
         let Some(x) = sh.xfrm else { continue };
         let x = match group {
-            Some((gx, ch)) => deckcraft_engine::cmd::arrange::child_to_parent(&gx, &ch, &x),
+            Some((gx, ch)) => slideswaraq_engine::cmd::arrange::child_to_parent(&gx, &ch, &x),
             None => x,
         };
         match &sh.kind {
@@ -485,7 +485,7 @@ pub fn gif_key(gifs: &[Gif]) -> u64 {
 /// Come back when the next frame of a playing GIF is due.
 pub fn gif_repaint(ctx: &egui::Context, gifs: &[Gif]) {
     if let Some(next) = gifs.iter().filter(|g| !g.paused).map(|g| g.next).reduce(f64::min) {
-        craft::ui::runtime::frame::request_repaint_after(ctx, next.clamp(0.005, 1.0));
+        waraq::ui::runtime::frame::request_repaint_after(ctx, next.clamp(0.005, 1.0));
     }
 }
 
@@ -500,9 +500,9 @@ mod tests {
     use std::collections::HashSet;
     use std::sync::Arc;
 
-    use deckcraft_geom::Xfrm;
-    use deckcraft_model::style::PictureFill;
-    use deckcraft_model::{MediaClip, Presentation, Shape, ShapeId, ShapeKind};
+    use slideswaraq_geom::Xfrm;
+    use slideswaraq_model::style::PictureFill;
+    use slideswaraq_model::{MediaClip, Presentation, Shape, ShapeId, ShapeKind};
 
     use super::*;
 
@@ -665,12 +665,12 @@ mod tests {
     /// insert + play path: its audio track sounds, and the insert said the video won't show.
     #[test]
     fn a_webm_with_an_undecodable_video_codec_still_plays_its_audio() {
-        use deckcraft_engine::Session;
+        use slideswaraq_engine::Session;
         let bytes = include_bytes!("../../media/tests/fixtures/clip-vp8.webm");
         let mut s = Session::with_new();
         let _ = s.execute("slide.new", &serde_json::json!({"layout": "blank"}));
         let r = s
-            .execute("insert.video", &serde_json::json!({"name": "clip.webm", "data": deckcraft_engine::cmd::base64_encode(bytes)}))
+            .execute("insert.video", &serde_json::json!({"name": "clip.webm", "data": slideswaraq_engine::cmd::base64_encode(bytes)}))
             .expect("insert");
         assert_eq!(r["playable"], true, "the Vorbis track plays: {r}");
         let w = r["warning"].as_str().expect("the insert says the video won't show");

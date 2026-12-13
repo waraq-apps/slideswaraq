@@ -1,12 +1,12 @@
 //! Title bar, ribbon tabs and the ribbon card with every tab's groups.
 
-use craft::menu::ribbon::{RibbonBody, RibbonFit, RibbonLook};
-use craft::menu::{Ribbon, RibbonMenuRequest, RibbonTab};
-use craft::ui::contract::{Bind, BodyCx, Show as _};
-use craft::ui::menu::MenuItem;
-use craft::ui::runtime::commands;
-use deckcraft_engine::Target;
-use deckcraft_model::ShapeKind;
+use waraq::menu::ribbon::{RibbonBody, RibbonFit, RibbonLook};
+use waraq::menu::{Ribbon, RibbonMenuRequest, RibbonTab};
+use waraq::ui::contract::{Bind, BodyCx, Show as _};
+use waraq::ui::menu::MenuItem;
+use waraq::ui::runtime::commands;
+use slideswaraq_engine::Target;
+use slideswaraq_model::ShapeKind;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -83,7 +83,7 @@ fn contextual(app: &SlideApp) -> Vec<&'static str> {
         v.push("Table Design");
         v.push("Layout");
     }
-    if deckcraft_engine::cmd::smartart::selected(st).is_some() {
+    if slideswaraq_engine::cmd::smartart::selected(st).is_some() {
         v.push(DIAGRAM_TAB_ID);
     }
     if shapes.iter().any(|s| matches!(s.kind, ShapeKind::Chart(_))) {
@@ -151,7 +151,7 @@ pub(crate) fn tabs(app: &SlideApp) -> Vec<RibbonTab<TabKey>> {
 
 fn ribbon_id() -> egui::Id {
     // This host belongs to the root window; another window needs its own explicit owner.
-    egui::Id::unique((egui::ViewportId::ROOT, "deckcraft.ribbon"))
+    egui::Id::unique((egui::ViewportId::ROOT, "slideswaraq.ribbon"))
 }
 
 struct QatPick {
@@ -248,9 +248,9 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
 }
 
 /// Reads the shown root ribbon row's scroll authority, including pending jumps.
-pub(crate) fn scroll_position(app: &SlideApp, ctx: &egui::Context) -> craft::behavior::ScrollPos {
+pub(crate) fn scroll_position(app: &SlideApp, ctx: &egui::Context) -> waraq::behavior::ScrollPos {
     if app.show.is_some() || app.backstage.is_some() || app.session.active().is_none() {
-        return craft::behavior::ScrollPos::default();
+        return waraq::behavior::ScrollPos::default();
     }
     Ribbon::<TabKey>::scroll_position(ctx, ribbon_id(), &current_key(app))
 }
@@ -275,7 +275,7 @@ mod popup_tests;
 
 #[cfg(test)]
 mod height_tests {
-    use deckcraft_engine::Session;
+    use slideswaraq_engine::Session;
     use egui_kittest::kittest::{NodeT, Queryable};
     use serde_json::json;
 
@@ -323,7 +323,7 @@ mod height_tests {
 
 #[cfg(test)]
 mod feature_name_tests {
-    use deckcraft_engine::Session;
+    use slideswaraq_engine::Session;
     use egui_kittest::kittest::{NodeT, Queryable};
     use serde_json::json;
 
@@ -337,10 +337,10 @@ mod feature_name_tests {
             session,
             crate::Services::default(),
             egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)),
-            |p| p.control = Some(craft::automation::control::ControlChannel::new(rx)),
+            |p| p.control = Some(waraq::automation::control::ControlChannel::new(rx)),
         );
         let saved = "SmartArt Design";
-        let (request, reply) = craft::automation::control::ControlRequest::new("ui.set", json!({"tab": saved}));
+        let (request, reply) = waraq::automation::control::ControlRequest::new("ui.set", json!({"tab": saved}));
         tx.send(request).unwrap();
         h.run_steps(3);
         let response = reply.try_recv().expect("the tab request was answered");

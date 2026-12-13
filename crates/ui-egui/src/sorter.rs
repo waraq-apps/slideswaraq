@@ -2,32 +2,32 @@
 
 use std::collections::HashSet;
 
-use craft::behavior::{Selection, SelectionModel as _, keyed};
-use craft::text::ui::notes::NotesEditor;
-use craft::theme::ControlSize;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{
+use waraq::behavior::{Selection, SelectionModel as _, keyed};
+use waraq::text::ui::notes::NotesEditor;
+use waraq::theme::ControlSize;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{
     Bind, BodyCx, CollectionEvent, Lazy, Pad, Props as _, ReorderRule, Scroll, Show as _, ShowCollection as _, ShowContainer as _, Sizing,
     WordSetCx as _,
 };
-use craft::ui::display::{Picture, Shade, Text};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::ThumbAspect;
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::primitives::{ContentPainterCx, DocRun, DocText, PaintShape, StrokeWidth};
-use craft::ui::runtime::commands::{CommandRef, CommandScope, CommandState, Commands as _, EditCommands};
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::style::{DataColor, FieldLook, Ink, SurfaceKind, TypeRole};
-use craft::ui::text::TextField;
-use craft::ui::tile_grid::{CaptionPlace, GridEvent, GridZoom, GroupHeads, PictureEdge, Tile, TileGrid, TileGroup, TileZoom};
-use deckcraft_model::{Presentation, SlideId};
+use waraq::ui::display::{Picture, Shade, Text};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::primitives::{ContentPainterCx, DocRun, DocText, PaintShape, StrokeWidth};
+use waraq::ui::runtime::commands::{CommandRef, CommandScope, CommandState, Commands as _, EditCommands};
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::style::{DataColor, FieldLook, Ink, SurfaceKind, TypeRole};
+use waraq::ui::text::TextField;
+use waraq::ui::tile_grid::{CaptionPlace, GridEvent, GridZoom, GroupHeads, PictureEdge, Tile, TileGrid, TileGroup, TileZoom};
+use slideswaraq_model::{Presentation, SlideId};
 use egui::{Color32, CornerRadius, Rect, Ui, vec2};
 use serde_json::json;
 
 use crate::SlideApp;
 use crate::thumb_source::{self, DeckThumbs, ThumbKey};
 
-craft::ui::words! {
+waraq::ui::words! {
     /// Words shared by the Sorter, Outline and Notes Page.
     struct SorterWords {
         sorter: plain = "Slide Sorter";
@@ -39,8 +39,8 @@ craft::ui::words! {
         remove_slides: plain = "Remove Section && Slides";
         move_up: plain = "Move Section Up";
         move_down: plain = "Move Section Down";
-        slide: template "deckcraft.sorterSlide" = "Slide {number}";
-        transition: template "deckcraft.sorterTransition" = "★ {kind}";
+        slide: template "slideswaraq.sorterSlide" = "Slide {number}";
+        transition: template "slideswaraq.sorterTransition" = "★ {kind}";
         slide_title: plain = "Slide title";
         slide_text: plain = "Slide text";
         no_title: plain = "This slide has no title placeholder.";
@@ -180,7 +180,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
         app.ui.sorter_zoom = zoom as f32;
         let opener = &out.response.response;
         if let Some(index) = app.sorter.renaming.take() {
-            craft::ui::contract::request_rename(ui.ctx(), opener.id, &Key::Section(index));
+            waraq::ui::contract::request_rename(ui.ctx(), opener.id, &Key::Section(index));
         }
         // PLAN: plan error: panels-w2 must retain pointer GroupMenu requests in CollectionResponse::menu; grid.rs emits them outside the collection menu lifecycle.
         if let Some(request) = &out.response.menu {
@@ -299,10 +299,10 @@ pub fn notes_page(app: &mut SlideApp, ui: &mut Ui) {
     let page = Rect::from_center_size(avail.center(), vec2(height * 8.5 / 11.0, height));
     let k = page.width() / 612.0;
     let paper = (612.0, 792.0);
-    let to_screen = |rect: deckcraft_geom::Rect| {
+    let to_screen = |rect: slideswaraq_geom::Rect| {
         Rect::from_min_max(page.min + vec2(rect.x0 as f32 * k, rect.y0 as f32 * k), page.min + vec2(rect.x1 as f32 * k, rect.y1 as f32 * k))
     };
-    let (slide_box, notes_box) = deckcraft_engine::pdf::notes_frames(&doc, paper);
+    let (slide_box, notes_box) = slideswaraq_engine::pdf::notes_frames(&doc, paper);
     let painter = ContentPainterCx::new(ui.painter_at(avail), &env, Ink::OnPanel);
     painter.with_draw(|draw| {
         draw.fill(&PaintShape::Rect(avail, CornerRadius::ZERO), draw.role(|color| color.surface.canvas));
@@ -310,11 +310,11 @@ pub fn notes_page(app: &mut SlideApp, ui: &mut Ui) {
         draw.fill(&PaintShape::Rect(page.translate(vec2(x, y)), CornerRadius::ZERO), draw.role(|color| color.surface.shadow));
         draw.data_fill(&PaintShape::Rect(page, CornerRadius::ZERO), DataColor::new(Color32::WHITE));
         if let Some(master) = doc.notes_master.as_deref() {
-            for piece in deckcraft_engine::pdf::master_text_pieces(&doc, master, paper, index + 1) {
+            for piece in slideswaraq_engine::pdf::master_text_pieces(&doc, master, paper, index + 1) {
                 let size = piece.size as f32 * k;
                 let at = page.min + vec2(piece.at.0 as f32 * k, piece.at.1 as f32 * k - size * 0.8);
                 let color = DataColor::new(Color32::from_rgba_unmultiplied(piece.color.r, piece.color.g, piece.color.b, piece.color.a));
-                let runs = [DocRun::new(piece.text.as_str(), craft::ui::fonts::FontRef::proportional(), size, color)];
+                let runs = [DocRun::new(piece.text.as_str(), waraq::ui::fonts::FontRef::proportional(), size, color)];
                 draw.doc(Rect::from_min_max(at, page.max), &DocText::new(&runs));
             }
         }

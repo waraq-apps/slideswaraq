@@ -2,7 +2,7 @@
 //! pane or ribbon it sits on and had no outline, so only its label (or hint) was visible (#1204).
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use deckcraft_engine::Session;
+use slideswaraq_engine::Session;
 use egui::accesskit::Role;
 use egui::epaint::Shape;
 use egui::{Color32, Rect, Stroke};
@@ -19,7 +19,7 @@ fn harness() -> Harness<'static, SlideApp> {
     h
 }
 
-fn color(c: craft::theme::color::Rgba) -> Color32 {
+fn color(c: waraq::theme::color::Rgba) -> Color32 {
     let [r, g, b, a] = c.0;
     Color32::from_rgba_unmultiplied(r, g, b, a)
 }
@@ -128,7 +128,7 @@ fn light_text_fields_show_in_dialogs_panes_and_the_ribbon() {
     let mut h = harness();
     h.state_mut().run("app.find", json!({})).unwrap();
     h.run_steps(3);
-    let tokens = craft::ui::runtime::env::Env::of_root(&h.ctx).tokens.clone();
+    let tokens = waraq::ui::runtime::env::Env::of_root(&h.ctx).tokens.clone();
     let raised = color(tokens.color.surface.raised);
     assert_visible(&h, "Find and Replace", fields_on(&h, Some("Find and Replace"), &[]), raised);
     let field = h.get_by_role_and_label(Role::TextInput, "Find what:").rect();
@@ -141,13 +141,13 @@ fn light_text_fields_show_in_dialogs_panes_and_the_ribbon() {
     let mut h = harness();
     h.state_mut().ui.pane = Some("thesaurus".into());
     h.run_steps(3);
-    let tokens = craft::ui::runtime::env::Env::of_root(&h.ctx).tokens.clone();
+    let tokens = waraq::ui::runtime::env::Env::of_root(&h.ctx).tokens.clone();
     // The ribbon's and the status bar's fields sit on the window chrome, not on the pane.
     assert_visible(&h, "Thesaurus pane", fields_on(&h, None, &["Ribbon", "Status Bar"]), color(tokens.color.surface.panel));
 
     let mut h = harness();
     h.state_mut().ui.tab = "Transitions".into();
     h.run_steps(3);
-    let tokens = craft::ui::runtime::env::Env::of_root(&h.ctx).tokens.clone();
+    let tokens = waraq::ui::runtime::env::Env::of_root(&h.ctx).tokens.clone();
     assert_visible(&h, "Transitions ribbon", fields_on(&h, Some("Ribbon"), &[]), color(tokens.color.surface.chrome));
 }

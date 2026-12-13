@@ -5,9 +5,9 @@ use serde_json::json;
 
 use crate::Services;
 use crate::test_harness::{harness, harness_with};
-use craft::behavior::{Monitor, MonitorKey};
-use craft::window::system::FakeSystem;
-use deckcraft_engine::Session;
+use waraq::behavior::{Monitor, MonitorKey};
+use waraq::window::system::FakeSystem;
+use slideswaraq_engine::Session;
 use std::sync::Arc;
 
 #[test]

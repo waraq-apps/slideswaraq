@@ -2,12 +2,12 @@
 //! Cancelling drops the attempt's key, so an abandoned result cannot open a document.
 
 use crate::SlideApp;
-use craft::platform::clock::monotonic_ms;
-use craft::ui::contract::{Bind, Show as _, ShowContainer as _};
-use craft::ui::dialog::BlockingOverlay;
-use craft::ui::display::{Shade, Text};
+use waraq::platform::clock::monotonic_ms;
+use waraq::ui::contract::{Bind, Show as _, ShowContainer as _};
+use waraq::ui::dialog::BlockingOverlay;
+use waraq::ui::display::{Shade, Text};
 #[cfg(not(target_arch = "wasm32"))]
-use deckcraft_engine::cmd::file::LoadedFile;
+use slideswaraq_engine::cmd::file::LoadedFile;
 
 /// A presentation whose read has not yet been adopted.
 pub struct Opening {
@@ -141,26 +141,26 @@ impl SlideApp {
 /// The native open queue and its monotonic attempt-key allocator.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) struct OpeningJobs {
-    queue: craft::host::queue::JobQueue<u64, Result<LoadedFile, String>>,
+    queue: waraq::host::queue::JobQueue<u64, Result<LoadedFile, String>>,
     next_key: u64,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 impl OpeningJobs {
     /// Build the queue with the installed host's jobs and its window's repaint wake.
-    pub(crate) fn new(jobs: std::sync::Arc<dyn craft::host::Jobs>, wake: craft::host::Wake) -> Self {
-        Self { queue: craft::host::queue::JobQueue::new(jobs, wake, Default::default()), next_key: 0 }
+    pub(crate) fn new(jobs: std::sync::Arc<dyn waraq::host::Jobs>, wake: waraq::host::Wake) -> Self {
+        Self { queue: waraq::host::queue::JobQueue::new(jobs, wake, Default::default()), next_key: 0 }
     }
 
-    fn submit(&mut self, path: &str, host: &craft::host::Host) -> Result<u64, String> {
+    fn submit(&mut self, path: &str, host: &waraq::host::Host) -> Result<u64, String> {
         let key = self.next_key.checked_add(1).ok_or_else(|| "The opening attempt limit was reached".to_owned())?;
         self.next_key = key;
         let path = path.to_owned();
         let host = host.clone();
-        let roots = deckcraft_engine::file_access::current();
-        self.queue.submit(key, craft::host::queue::Priority::VISIBLE, move |_| {
-            deckcraft_engine::file_access::confine(roots.as_ref(), || {
-                deckcraft_engine::cmd::file::read_presentation_file_with(
+        let roots = slideswaraq_engine::file_access::current();
+        self.queue.submit(key, waraq::host::queue::Priority::VISIBLE, move |_| {
+            slideswaraq_engine::file_access::confine(roots.as_ref(), || {
+                slideswaraq_engine::cmd::file::read_presentation_file_with(
                     &path,
                     |path| host.files().read_metadata(std::path::Path::new(path)).map_err(|error| error.to_string()),
                     |path| host.files().read(std::path::Path::new(path)).map_err(|error| error.to_string()),
@@ -178,9 +178,9 @@ mod tests {
 
     use super::*;
     use crate::test_harness::{harness, harness_with};
-    use craft::host::ScriptedFiles;
-    use craft::host::queue::{JobQueue, QueueOptions};
-    use deckcraft_engine::Session;
+    use waraq::host::ScriptedFiles;
+    use waraq::host::queue::{JobQueue, QueueOptions};
+    use slideswaraq_engine::Session;
     use std::sync::Arc;
 
     fn scripted(session: Session, files: Arc<ScriptedFiles>) -> egui_kittest::Harness<'static, SlideApp> {
@@ -196,7 +196,7 @@ mod tests {
         let ctx = h.ctx.clone();
         let queue = JobQueue::new(
             h.state().host.jobs_shared().clone(),
-            craft::host::Wake::new(move || ctx.request_repaint()),
+            waraq::host::Wake::new(move || ctx.request_repaint()),
             QueueOptions { lanes: 0, ..Default::default() },
         );
         h.state_mut().opening_jobs = OpeningJobs { queue, next_key: 0 };
@@ -210,7 +210,7 @@ mod tests {
     #[test]
     fn opens_in_the_background_and_adds_the_document() {
         let slides = 3;
-        let (path, bytes) = saved_as("ok.deckcraft", slides);
+        let (path, bytes) = saved_as("ok.slideswaraq", slides);
         let files = Arc::new(ScriptedFiles::new().with_file(&path, bytes));
         let mut h = scripted(Session::new(), files);
         inline_jobs(&mut h);
@@ -237,7 +237,7 @@ mod tests {
     /// a fresh copy from disk.
     #[test]
     fn opening_an_open_file_shows_it_with_its_edits() {
-        let (path, bytes) = saved_as("reopen.deckcraft", 2);
+        let (path, bytes) = saved_as("reopen.slideswaraq", 2);
         let files = Arc::new(ScriptedFiles::new().with_file(&path, bytes));
         let mut h = scripted(Session::new(), files);
         inline_jobs(&mut h);
@@ -262,7 +262,7 @@ mod tests {
 
     #[test]
     fn cancel_drops_the_result() {
-        let (path, bytes) = saved_as("cancel.deckcraft", 2);
+        let (path, bytes) = saved_as("cancel.slideswaraq", 2);
         let files = Arc::new(ScriptedFiles::new().with_file(&path, bytes));
         let mut h = scripted(Session::with_new(), files);
         inline_jobs(&mut h);
@@ -304,7 +304,7 @@ mod tests {
         finish(&mut h);
         assert!(h.state().session.documents().is_empty());
         assert!(h.state().opening.is_none());
-        assert!(craft::ui::runtime::toast::snapshot(&h.ctx).iter().any(|(_, card)| {
+        assert!(waraq::ui::runtime::toast::snapshot(&h.ctx).iter().any(|(_, card)| {
             card.toast.message.as_str().contains(first) || card.toast.title.as_ref().is_some_and(|title| title.as_str().contains(first))
         }));
     }
@@ -315,9 +315,9 @@ mod tests {
         for _ in 1..slides {
             s.execute("slide.new", &serde_json::json!({})).unwrap();
         }
-        let path = std::env::temp_dir().join(format!("deckcraft-opening-{}", std::process::id())).join(file);
+        let path = std::env::temp_dir().join(format!("slideswaraq-opening-{}", std::process::id())).join(file);
         let format = path.extension().unwrap().to_string_lossy().to_ascii_lowercase();
-        let bytes = deckcraft_engine::cmd::file::save_bytes(&s.active().unwrap().doc, &format).unwrap();
+        let bytes = slideswaraq_engine::cmd::file::save_bytes(&s.active().unwrap().doc, &format).unwrap();
         (path.to_string_lossy().into_owned(), bytes)
     }
 

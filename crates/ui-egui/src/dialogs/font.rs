@@ -1,15 +1,15 @@
 use std::sync::Arc;
 
-use craft::font_manager::picker::{FontPicker, HostFontGroup};
-use craft::ui::contract::{Bind, Entry, Show as _};
-use craft::ui::dialog::DialogHost;
-use craft::ui::display::Text;
-use craft::ui::fonts::FontRef;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
-use craft::ui::primitives::DocRun;
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::style::DataColor;
-use craft::ui::text::{NumberField, NumberPick};
+use waraq::font_manager::picker::{FontPicker, HostFontGroup};
+use waraq::ui::contract::{Bind, Entry, Show as _};
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::display::Text;
+use waraq::ui::fonts::FontRef;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
+use waraq::ui::primitives::DocRun;
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::style::DataColor;
+use waraq::ui::text::{NumberField, NumberPick};
 use serde_json::{Value, json};
 
 use crate::SlideApp;

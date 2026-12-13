@@ -4,28 +4,28 @@ use super::media::{media_bar_height, media_bar_target, run_media_cues, shapes_un
 use super::presenter::{PresenterTimer, presenter_pass};
 use super::tool::{Out, ShowTool};
 use super::{Blank, PresenterStart, Show, ShowZoomInputs, SlideApp, bars, grid};
-use craft::behavior::canvas::zoom;
-use craft::behavior::kurbo::{Point, Rect as DocRect, Size};
-use craft::behavior::{CanvasView, IconId, PixelSize, Proposal, ZoomFloor, ZoomScheme};
-use craft::theme::{ControlSize, Mode};
-use craft::timeline::ui::transport::MediaControls;
-use craft::ui::bars::BarBackgroundPress;
-use craft::ui::buttons::IconButton;
-use craft::ui::canvas::{
+use waraq::behavior::canvas::zoom;
+use waraq::behavior::kurbo::{Point, Rect as DocRect, Size};
+use waraq::behavior::{CanvasView, IconId, PixelSize, Proposal, ZoomFloor, ZoomScheme};
+use waraq::theme::{ControlSize, Mode};
+use waraq::timeline::ui::transport::MediaControls;
+use waraq::ui::bars::BarBackgroundPress;
+use waraq::ui::buttons::IconButton;
+use waraq::ui::canvas::{
     AppPaint, Canvas, NavigationOptions, PageBorder, PageFrame, Pasteboard, PasteboardColor, RasterDisplay, ScrollBounds, ToolHost, ViewCommands,
     ViewFit, ViewTarget, WheelScheme, tool_pass, with_canvas_space,
 };
-use craft::ui::contract::{Bind, BodyCx, Pad, Props as _, Show as _, ShowContainer as _, ThemeScope, clicked};
-use craft::ui::display::{Shade, Text};
-use craft::ui::layout::RowAlign;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::primitives::texture_side;
-use craft::ui::runtime::commands::{CommandState, Commands as _};
-use craft::ui::runtime::env::{Word, with_env};
-use craft::ui::runtime::keys::{Intent, with_window_intents};
-use craft::ui::runtime::{frame, measure, pointer};
-use craft::ui::style::TypeRole;
-use deckcraft_model::Presentation;
+use waraq::ui::contract::{Bind, BodyCx, Pad, Props as _, Show as _, ShowContainer as _, ThemeScope, clicked};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::layout::RowAlign;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::primitives::texture_side;
+use waraq::ui::runtime::commands::{CommandState, Commands as _};
+use waraq::ui::runtime::env::{Word, with_env};
+use waraq::ui::runtime::keys::{Intent, with_window_intents};
+use waraq::ui::runtime::{frame, measure, pointer};
+use waraq::ui::style::TypeRole;
+use slideswaraq_model::Presentation;
 use egui::{Rect, Ui, UiBuilder};
 use serde_json::json;
 use std::sync::Arc;
@@ -301,7 +301,7 @@ fn wheel_lines(ctx: &egui::Context, show: &mut Show, doc: &Presentation, now: f6
             Some(target) if target != show.state.slide => out.actions.push(show.state.goto(doc, target)),
             Some(_) | None if forward => {
                 // A looping show wraps from its last visible slide to the first instead of ending.
-                if deckcraft_anim::looping(doc)
+                if slideswaraq_anim::looping(doc)
                     && let Some(first) = show.state.first_index(doc)
                 {
                     out.actions.push(show.state.goto(doc, first));
@@ -354,7 +354,7 @@ fn end_notice(ui: &mut Ui, rect: Rect) {
     });
 }
 
-fn run_tool(ui: &mut Ui, show: &mut Show, p: &PagePass<'_>, out: &mut Out, pass: &craft::ui::canvas::ToolPass) {
+fn run_tool(ui: &mut Ui, show: &mut Show, p: &PagePass<'_>, out: &mut Out, pass: &waraq::ui::canvas::ToolPass) {
     let at = pointer::frame(ui.ctx()).pos.filter(|at| pass.rect.contains(*at)).map(|at| show.view.to_doc(at));
     let under = if !show.grid
         && !show.pen
@@ -418,7 +418,7 @@ fn media_controls(app: &mut SlideApp, ui: &mut Ui, show: &Show, doc: &Presentati
     }
     let pointer = pointer::frame(ui.ctx()).pos;
     if let Some(at) = pointer.map(|p| view.to_doc(p)) {
-        let height = media_bar_height(ui.ctx(), &craft::ui::runtime::env::Env::of(ui));
+        let height = media_bar_height(ui.ctx(), &waraq::ui::runtime::env::Env::of(ui));
         if let Some((id, clip, rect)) = media_bar_target(doc, show, view, at, height) {
             media_bar(app, ui, doc, doc_uid, id, &clip, rect);
         }
@@ -452,14 +452,14 @@ fn media_bar(
     ui: &mut Ui,
     doc: &Presentation,
     doc_uid: u64,
-    id: deckcraft_model::ShapeId,
-    clip: &deckcraft_model::MediaClip,
+    id: slideswaraq_model::ShapeId,
+    clip: &slideswaraq_model::MediaClip,
     rect: Rect,
 ) {
     let status = app.media.status(id);
     let position = status.as_ref().map_or(clip.trim_start_ms as f64 / 1000.0, |s| s.position);
     let duration = status.as_ref().map(|s| s.duration).filter(|d| *d > 0.0).unwrap_or(clip.duration_ms as f64 / 1000.0);
-    let playing = status.as_ref().is_some_and(|s| matches!(s.state, deckcraft_media::PlayState::Playing | deckcraft_media::PlayState::Loading));
+    let playing = status.as_ref().is_some_and(|s| matches!(s.state, slideswaraq_media::PlayState::Playing | slideswaraq_media::PlayState::Loading));
     let mut controls = MediaControls::new(Word::plain("Media controls"), position, duration)
         .over_picture()
         .playing(playing)

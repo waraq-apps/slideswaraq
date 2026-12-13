@@ -1,10 +1,10 @@
 use super::{Icon, SlideApp, json};
-use craft::keymap::CommandRef;
-use craft::menu::ribbon::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button, ToggleButton};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, TooltipSpec};
-use craft::ui::layout_components::Stack;
+use waraq::keymap::CommandRef;
+use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button, ToggleButton};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, TooltipSpec};
+use waraq::ui::layout_components::Stack;
 
 /// Opens the slide show's start, setup, rehearsal and playback controls.
 pub(crate) fn slide_show(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
@@ -95,7 +95,7 @@ pub(crate) fn record(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
     });
     row.group(RibbonGroup::new("record.help", "Learn More", Icon::Help.id().into()), |ui| {
         if Button::new(crate::i18n::t_flat("Learn More")).icon(Icon::Help.id()).arrangement(Arrangement::Stacked).show(ui).clicked() {
-            app.open_url(deckcraft_engine::links::APP_PAGE);
+            app.open_url(slideswaraq_engine::links::APP_PAGE);
         }
     });
 }

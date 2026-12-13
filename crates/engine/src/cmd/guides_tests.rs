@@ -63,8 +63,8 @@ fn replacing_guides_validates_atomically_and_undoes_the_whole_vector() {
     }
     let before = s.doc().unwrap().doc.guides.clone();
     let replacement = vec![
-        deckcraft_model::DrawGuide { pos: before[2].pos + 25.0, ..before[2] },
-        deckcraft_model::DrawGuide { pos: before[0].pos + 15.0, ..before[0] },
+        slideswaraq_model::DrawGuide { pos: before[2].pos + 25.0, ..before[2] },
+        slideswaraq_model::DrawGuide { pos: before[0].pos + 15.0, ..before[0] },
     ];
     s.execute("guide.set", &json!({"guides": replacement})).unwrap();
     assert_eq!(s.doc().unwrap().doc.guides, replacement, "one commit preserves the final order, moves and deletion");
@@ -86,9 +86,9 @@ fn guides_round_trip_through_pptx() {
     let mut s = Session::with_new();
     s.execute("guide.add", &json!({"vertical": true, "pos": 123.5})).unwrap();
     s.execute("guide.add", &json!({"vertical": false, "pos": 400})).unwrap();
-    let bytes = deckcraft_pptx::export(&s.doc().unwrap().doc).unwrap();
-    let back = deckcraft_pptx::import(&bytes).unwrap();
+    let bytes = slideswaraq_pptx::export(&s.doc().unwrap().doc).unwrap();
+    let back = slideswaraq_pptx::import(&bytes).unwrap();
     assert_eq!(back.guides, s.doc().unwrap().doc.guides);
-    let none = deckcraft_pptx::import(&deckcraft_pptx::export(&deckcraft_model::Presentation::default()).unwrap()).unwrap();
+    let none = slideswaraq_pptx::import(&slideswaraq_pptx::export(&slideswaraq_model::Presentation::default()).unwrap()).unwrap();
     assert!(none.guides.is_empty());
 }

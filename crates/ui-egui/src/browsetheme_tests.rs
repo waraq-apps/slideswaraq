@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use craft::host::{Picked, ScriptedFiles};
+use waraq::host::{Picked, ScriptedFiles};
 
-use deckcraft_engine::Session;
+use slideswaraq_engine::Session;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
@@ -15,7 +15,7 @@ use crate::Services;
 fn browse_button_applies_the_picked_files_theme() {
     let mut brand = Session::with_new();
     brand.execute("design.fonts", &json!({"major": "Lato", "minor": "Lato"})).unwrap();
-    let bytes = deckcraft_engine::cmd::file::save_bytes(&brand.active().unwrap().doc, "pptx").unwrap();
+    let bytes = slideswaraq_engine::cmd::file::save_bytes(&brand.active().unwrap().doc, "pptx").unwrap();
     let files = Arc::new(ScriptedFiles::answering([Picked::Contents(vec![("Brand.pptx".into(), bytes)])]).hosted());
     let mut s = Session::with_new();
     s.execute("slide.new", &json!({"layout": "title", "title": "Hello"})).unwrap();

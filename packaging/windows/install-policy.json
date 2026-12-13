@@ -1,80 +1,80 @@
 {
-  "id": "deckcraft",
-  "name": "DeckCraft",
+  "id": "slideswaraq",
+  "name": "SlidesWaraq",
   "upgradeCode": "6F9C69E7-7825-40D2-BF26-C274DA676425",
   "sources": [
-    "deckcraft.wxs"
+    "slideswaraq.wxs"
   ],
-  "icon": "assets/app-icon/deckcraft.ico",
+  "icon": "assets/app-icon/slideswaraq.ico",
   "localization": [],
   "extensions": [
     "UI"
   ],
   "payloads": [
     "NOTICE",
-    "deckcraft-cli.exe",
-    "deckcraft.exe"
+    "slideswaraq-cli.exe",
+    "slideswaraq.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Classes\\Applications\\deckcraft.exe",
+      "Software\\Classes\\Applications\\slideswaraq.exe",
       "FriendlyAppName",
-      "DeckCraft"
+      "SlidesWaraq"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\deckcraft.exe\\shell\\open\\command",
+      "Software\\Classes\\Applications\\slideswaraq.exe\\shell\\open\\command",
       "",
-      "\"[#DeckcraftExe]\" \"%1\""
+      "\"[#SlideswaraqExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\deckcraft.exe\\SupportedTypes",
-      ".deckcraft",
+      "Software\\Classes\\Applications\\slideswaraq.exe\\SupportedTypes",
+      ".slideswaraq",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\deckcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\slideswaraq.exe\\SupportedTypes",
       ".pptx",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\deckcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\slideswaraq.exe\\SupportedTypes",
       ".potx",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\deckcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\slideswaraq.exe\\SupportedTypes",
       ".ppsx",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.pptx\\OpenWithProgids",
-      "DeckCraft.Presentation",
+      "SlidesWaraq.Presentation",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.potx\\OpenWithProgids",
-      "DeckCraft.Presentation",
+      "SlidesWaraq.Presentation",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.ppsx\\OpenWithProgids",
-      "DeckCraft.Presentation",
+      "SlidesWaraq.Presentation",
       ""
     ],
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\deckcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\slideswaraq.exe",
       "",
-      "[#DeckcraftExe]"
+      "[#SlideswaraqExe]"
     ]
   ],
   "mode": "dualScope"

@@ -1,13 +1,13 @@
 //! Selection decoration; engine pointer gestures own every document edit.
 
-use craft::behavior::geometry::quad::{BoxAllow, BoxRules, BoxState};
-use craft::behavior::kurbo::{Point, Rect};
-use craft::draw::ui::transform::TransformReach;
-use craft::draw::ui::{AdjustHandles, BoxLook, RotateZone, TransformBox};
-use craft::ui::canvas::CanvasSpace;
-use craft::ui::contract::{Bind, Props as _, Show as _};
-use craft::ui::primitives::{Draw, HandleShape, PaintShape, StrokeWidth};
-use craft::ui::style::{Flags, State, StateSet, StyleCx};
+use waraq::behavior::geometry::quad::{BoxAllow, BoxRules, BoxState};
+use waraq::behavior::kurbo::{Point, Rect};
+use waraq::draw::ui::transform::TransformReach;
+use waraq::draw::ui::{AdjustHandles, BoxLook, RotateZone, TransformBox};
+use waraq::ui::canvas::CanvasSpace;
+use waraq::ui::contract::{Bind, Props as _, Show as _};
+use waraq::ui::primitives::{Draw, HandleShape, PaintShape, StrokeWidth};
+use waraq::ui::style::{Flags, State, StateSet, StyleCx};
 
 use crate::SlideApp;
 
@@ -20,11 +20,11 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace) {
     let editing = st.selection.text.as_ref();
     for id in &st.selection.shapes {
         let Some(sh) = st.shape(*id) else { continue };
-        let x = deckcraft_engine::cmd::xfrm_of(&st.doc, &st.selection, sh);
+        let x = slideswaraq_engine::cmd::xfrm_of(&st.doc, &st.selection, sh);
         let a = x.affine();
         if sh.is_line() {
             let glued = match &sh.kind {
-                deckcraft_model::ShapeKind::Connector { start, end, .. } => [start.is_some(), end.is_some()],
+                slideswaraq_model::ShapeKind::Connector { start, end, .. } => [start.is_some(), end.is_some()],
                 _ => [false, false],
             };
             space.paint_overlay(ui, |draw, style| {
@@ -38,7 +38,7 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace) {
             space.paint_overlay(ui, |draw, style| {
                 let line = draw.role(|c| c.overlay.line);
                 if let Some((path, index)) = app.session.tool.edit_vertex
-                    && let Some((hin, hout, vertex)) = deckcraft_engine::cmd::points::slide_handles(&st.doc, &st.selection, sh, path, index)
+                    && let Some((hin, hout, vertex)) = slideswaraq_engine::cmd::points::slide_handles(&st.doc, &st.selection, sh, path, index)
                 {
                     for h in [hin, hout].into_iter().flatten() {
                         let at = space.view.to_screen(h);
@@ -46,7 +46,7 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace) {
                         paint_handle(draw, style, HandleShape::Square, at, false, sh.locked);
                     }
                 }
-                for (path, vertices) in deckcraft_engine::cmd::points::slide_vertices(&st.doc, &st.selection, sh).into_iter().enumerate() {
+                for (path, vertices) in slideswaraq_engine::cmd::points::slide_vertices(&st.doc, &st.selection, sh).into_iter().enumerate() {
                     for (index, point) in vertices.into_iter().enumerate() {
                         let selected = app.session.tool.edit_vertex == Some((path, index));
                         paint_handle(draw, style, HandleShape::Square, space.view.to_screen(point), selected, sh.locked);
@@ -58,16 +58,16 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace) {
         let Some((_, control)) = selection_box(st, sh) else { continue };
         control.id(ui.scope_id().with(("selection", *id))).show_at(ui, space.view.rect);
         if !sh.locked {
-            let geometry = deckcraft_render::shape_geometry(sh, x.w, x.h);
+            let geometry = slideswaraq_render::shape_geometry(sh, x.w, x.h);
             let mut points: Vec<Point> = geometry.handles.iter().map(|h| a * h.pos).collect();
-            points.extend(deckcraft_engine::tools::wordart_handles(&st.doc, &st.selection, sh, x.w, x.h).into_iter().map(|h| a * h.pos));
+            points.extend(slideswaraq_engine::tools::wordart_handles(&st.doc, &st.selection, sh, x.w, x.h).into_iter().map(|h| a * h.pos));
             AdjustHandles::new("Adjustment points", &points).id(ui.scope_id().with(("adjustment_points", *id))).show_at(ui, space.view.rect);
         }
     }
     space.paint_overlay(ui, |draw, _| {
         if let Some(ts) = editing
             && let (Some((row, column)), Some(sh)) = (ts.cell, st.shape(ts.shape))
-            && let Some(frame) = deckcraft_engine::cmd::table::table_frame(st, sh)
+            && let Some(frame) = slideswaraq_engine::cmd::table::table_frame(st, sh)
             && let Some(cell) = frame.cell_rect(row, column)
         {
             let points = BoxState::from_rect(cell).quad.map(|p| space.view.to_screen(frame.affine * p));
@@ -76,10 +76,10 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace) {
         if let Some((id, ..)) = st.selection.cells
             && editing.is_none()
             && let Some(sh) = st.shape(id)
-            && let deckcraft_model::ShapeKind::Table(table) = &sh.kind
-            && let Some(frame) = deckcraft_engine::cmd::table::table_frame(st, sh)
+            && let slideswaraq_model::ShapeKind::Table(table) = &sh.kind
+            && let Some(frame) = slideswaraq_engine::cmd::table::table_frame(st, sh)
         {
-            use deckcraft_engine::cmd::table::{in_range, selected_range};
+            use slideswaraq_engine::cmd::table::{in_range, selected_range};
             let range = selected_range(st.selection.cells, id, table);
             for (_, _, cell) in frame.cells.iter().filter(|(r, c, _)| range.is_some() && in_range(range, *r, *c)) {
                 let points = BoxState::from_rect(*cell).quad.map(|p| space.view.to_screen(frame.affine * p));
@@ -89,17 +89,17 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace) {
     });
 }
 
-fn editing_shape(st: &deckcraft_engine::DocState, sh: &deckcraft_model::Shape) -> bool {
+fn editing_shape(st: &slideswaraq_engine::DocState, sh: &slideswaraq_model::Shape) -> bool {
     st.selection.text.as_ref().is_some_and(|e| e.shape == sh.id && !e.notes)
 }
 
 /// Builds the displayed selection box and its state for canonical transform hit queries.
-pub(super) fn selection_box(st: &deckcraft_engine::DocState, sh: &deckcraft_model::Shape) -> Option<(BoxState, TransformBox<'static>)> {
+pub(super) fn selection_box(st: &slideswaraq_engine::DocState, sh: &slideswaraq_model::Shape) -> Option<(BoxState, TransformBox<'static>)> {
     let editing = editing_shape(st, sh);
     if sh.is_line() || (editing && st.selection.shapes.len() != 1) {
         return None;
     }
-    let x = deckcraft_engine::cmd::xfrm_of(&st.doc, &st.selection, sh);
+    let x = slideswaraq_engine::cmd::xfrm_of(&st.doc, &st.selection, sh);
     let a = x.affine();
     let start = Rect::new(0.0, 0.0, x.w, x.h);
     let state = BoxState::new(BoxState::from_rect(start).quad.map(|q| a * q), a * start.center());

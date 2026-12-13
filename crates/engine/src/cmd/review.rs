@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use deckcraft_model::Comment;
+use slideswaraq_model::Comment;
 use serde_json::{Value, json};
 
 use super::{
@@ -202,7 +202,7 @@ fn list(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// Flat `(slide, comment index)` list in deck order.
-fn comment_threads(doc: &deckcraft_model::Presentation) -> Vec<(usize, usize)> {
+fn comment_threads(doc: &slideswaraq_model::Presentation) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     for (si, sl) in doc.slides.iter().enumerate() {
         for ci in 0..sl.comments.len() {
@@ -357,10 +357,10 @@ fn is_name_part(word: &str) -> bool {
 }
 
 /// The name of the file a shape's picture or clip came from, if it has one.
-fn shape_file<'a>(doc: &'a deckcraft_model::Presentation, sh: &deckcraft_model::Shape) -> Option<&'a str> {
+fn shape_file<'a>(doc: &'a slideswaraq_model::Presentation, sh: &slideswaraq_model::Shape) -> Option<&'a str> {
     match &sh.kind {
-        deckcraft_model::ShapeKind::Picture { fill } => doc.media(fill.media).map(|m| m.name.as_str()),
-        deckcraft_model::ShapeKind::Media(clip) => doc.media(clip.media).map(|m| m.name.as_str()),
+        slideswaraq_model::ShapeKind::Picture { fill } => doc.media(fill.media).map(|m| m.name.as_str()),
+        slideswaraq_model::ShapeKind::Media(clip) => doc.media(clip.media).map(|m| m.name.as_str()),
         _ => None,
     }
 }
@@ -369,9 +369,9 @@ fn shape_file<'a>(doc: &'a deckcraft_model::Presentation, sh: &deckcraft_model::
 /// shape. Insert Picture and Insert Video/Audio name a shape after its file (#2224); a clip's alt
 /// text is checked for media containers as well, since Insert Video/Audio uses that file name
 /// (#2549). A picture's own file name and image names stay reported by the picture rule.
-fn alt_is_file_name(doc: &deckcraft_model::Presentation, sh: &deckcraft_model::Shape) -> bool {
+fn alt_is_file_name(doc: &slideswaraq_model::Presentation, sh: &slideswaraq_model::Shape) -> bool {
     let file = shape_file(doc, sh);
-    is_file_name(&sh.descr, file) || (matches!(sh.kind, deckcraft_model::ShapeKind::Media(_)) && is_media_file_name(&sh.descr, file))
+    is_file_name(&sh.descr, file) || (matches!(sh.kind, slideswaraq_model::ShapeKind::Media(_)) && is_media_file_name(&sh.descr, file))
 }
 
 fn accessibility(s: &mut Session, _p: &Value) -> Result<Value> {
@@ -381,13 +381,13 @@ fn accessibility(s: &mut Session, _p: &Value) -> Result<Value> {
         if sl.title().trim().is_empty() {
             out.push(json!({"slide": i, "issue": "Missing slide title"}));
         }
-        deckcraft_model::walk(&sl.shapes, &mut |sh, _| {
+        slideswaraq_model::walk(&sl.shapes, &mut |sh, _| {
             let needs_alt = matches!(
                 sh.kind,
-                deckcraft_model::ShapeKind::Picture { .. }
-                    | deckcraft_model::ShapeKind::Chart(_)
-                    | deckcraft_model::ShapeKind::Media(_)
-                    | deckcraft_model::ShapeKind::Group { .. }
+                slideswaraq_model::ShapeKind::Picture { .. }
+                    | slideswaraq_model::ShapeKind::Chart(_)
+                    | slideswaraq_model::ShapeKind::Media(_)
+                    | slideswaraq_model::ShapeKind::Group { .. }
             );
             if sh.descr.trim().is_empty() && !sh.decorative && (needs_alt || crate::icons::is_inserted_icon(sh)) {
                 out.push(json!({"slide": i, "shape": sh.id, "name": sh.name, "issue": "Missing alternative text"}));
@@ -398,15 +398,15 @@ fn accessibility(s: &mut Session, _p: &Value) -> Result<Value> {
             }
         });
         // Low-contrast text against the slide background.
-        if let Some(ctx) = deckcraft_model::resolve::Ctx::for_slide(&st.doc, sl) {
-            let bg = match deckcraft_model::resolve::background(&ctx, Some(sl)) {
-                (deckcraft_model::Fill::Solid { color }, ph) => Some(ctx.color(&color, ph)),
+        if let Some(ctx) = slideswaraq_model::resolve::Ctx::for_slide(&st.doc, sl) {
+            let bg = match slideswaraq_model::resolve::background(&ctx, Some(sl)) {
+                (slideswaraq_model::Fill::Solid { color }, ph) => Some(ctx.color(&color, ph)),
                 _ => None,
             };
             if let Some(bg) = bg {
-                deckcraft_model::walk(&sl.shapes, &mut |sh, _| {
+                slideswaraq_model::walk(&sl.shapes, &mut |sh, _| {
                     let Some(t) = &sh.text else { return };
-                    let (fill, _) = deckcraft_model::resolve::fill(&ctx, sh);
+                    let (fill, _) = slideswaraq_model::resolve::fill(&ctx, sh);
                     if fill.as_ref().is_some_and(|f| !f.is_none()) {
                         return;
                     }
@@ -415,10 +415,10 @@ fn accessibility(s: &mut Session, _p: &Value) -> Result<Value> {
                         .iter()
                         .flat_map(|para| {
                             // A line break or blank run shows no glyphs, so its colour can't be hard to read.
-                            para.runs.iter().filter(|run| run.kind != deckcraft_model::text::RunKind::Break && !run.text.trim().is_empty()).map(
+                            para.runs.iter().filter(|run| run.kind != slideswaraq_model::text::RunKind::Break && !run.text.trim().is_empty()).map(
                                 |run| {
-                                    let rp = deckcraft_model::resolve::run(&ctx, sh, para, &run.props);
-                                    deckcraft_model::resolve::text_color(&ctx, &rp).contrast(bg)
+                                    let rp = slideswaraq_model::resolve::run(&ctx, sh, para, &run.props);
+                                    slideswaraq_model::resolve::text_color(&ctx, &rp).contrast(bg)
                                 },
                             )
                         })
@@ -466,13 +466,13 @@ const COMMON: &[&str] = &[
 ];
 
 /// The language a check uses: the `lang` parameter, else the first run that says, else US English.
-fn check_lang(doc: &deckcraft_model::Presentation, p: &Value) -> String {
+fn check_lang(doc: &slideswaraq_model::Presentation, p: &Value) -> String {
     if let Some(l) = str_param(p, "lang") {
         return l.to_string();
     }
     let mut found = None;
     for sl in &doc.slides {
-        deckcraft_model::walk(&sl.shapes, &mut |sh, _| {
+        slideswaraq_model::walk(&sl.shapes, &mut |sh, _| {
             if found.is_none()
                 && let Some(t) = &sh.text
             {
@@ -491,7 +491,7 @@ fn spelling(s: &mut Session, p: &Value) -> Result<Value> {
     let mut dicts: std::collections::HashMap<String, Option<Arc<crate::spell::Dictionary>>> = Default::default();
     let mut out = vec![];
     // Each misspelt word of `para`, reported with `at` (where the paragraph is) merged in.
-    let mut check = |para: &deckcraft_model::Paragraph, at: Value, out: &mut Vec<Value>| {
+    let mut check = |para: &slideswaraq_model::Paragraph, at: Value, out: &mut Vec<Value>| {
         for w in crate::spell::repeated(para, &default) {
             let mut v = json!({"start": w.start, "end": w.end, "word": w.text, "lang": w.lang, "repeated": true, "deleteFrom": w.repeated, "suggestions": []});
             if let (Some(o), Some(a)) = (v.as_object_mut(), at.as_object()) {
@@ -520,13 +520,13 @@ fn spelling(s: &mut Session, p: &Value) -> Result<Value> {
         }
     };
     for (i, sl) in st.doc.slides.iter().enumerate() {
-        deckcraft_model::walk(&sl.shapes, &mut |sh, _| {
+        slideswaraq_model::walk(&sl.shapes, &mut |sh, _| {
             if let Some(t) = &sh.text {
                 for (pi, para) in t.paragraphs.iter().enumerate() {
                     check(para, json!({"slide": i, "shape": sh.id, "para": pi}), &mut out);
                 }
             }
-            if let deckcraft_model::ShapeKind::Table(tb) = &sh.kind {
+            if let slideswaraq_model::ShapeKind::Table(tb) = &sh.kind {
                 for (r, row) in tb.rows.iter().enumerate() {
                     for (c, cell) in row.cells.iter().enumerate().filter(|(_, c)| !c.is_covered()) {
                         for (pi, para) in cell.text.paragraphs.iter().enumerate() {
@@ -590,15 +590,15 @@ fn spelling_change(s: &mut Session, p: &Value) -> Result<Value> {
     }
     // One exact occurrence (a squiggled word): paragraph `para`, from character `start`.
     if let (Some(id), Some(para), Some(start)) = (shape, usize_param(p, "para"), usize_param(p, "start")) {
-        let id = deckcraft_model::ShapeId(u32::try_from(id).map_err(|_| bad("review.spellingChange", "bad `shape`"))?);
+        let id = slideswaraq_model::ShapeId(u32::try_from(id).map_err(|_| bad("review.spellingChange", "bad `shape`"))?);
         let end = start.checked_add(word.chars().count()).ok_or_else(|| bad("review.spellingChange", "bad `start`"))?;
         let cell = usize_param(p, "row").zip(usize_param(p, "col"));
         let slide = {
             let st = s.doc()?;
             let found = st.doc.slides.iter().position(|sl| {
-                deckcraft_model::find_shape(&sl.shapes, id)
+                slideswaraq_model::find_shape(&sl.shapes, id)
                     .and_then(|sh| match (cell, &sh.kind) {
-                        (Some((r, c)), deckcraft_model::ShapeKind::Table(tb)) => tb.cell(r, c)?.text.paragraphs.get(para),
+                        (Some((r, c)), slideswaraq_model::ShapeKind::Table(tb)) => tb.cell(r, c)?.text.paragraphs.get(para),
                         (Some(_), _) => None,
                         (None, _) => sh.text.as_ref()?.paragraphs.get(para),
                     })
@@ -608,9 +608,9 @@ fn spelling_change(s: &mut Session, p: &Value) -> Result<Value> {
         };
         s.edit(|doc, _| {
             let sl = doc.slides.get_mut(slide).ok_or_else(|| bad("review.spellingChange", "no slide"))?;
-            let sh = deckcraft_model::find_shape_mut(&mut Arc::make_mut(sl).shapes, id).ok_or_else(|| bad("review.spellingChange", "no shape"))?;
+            let sh = slideswaraq_model::find_shape_mut(&mut Arc::make_mut(sl).shapes, id).ok_or_else(|| bad("review.spellingChange", "no shape"))?;
             let pp = match (cell, &mut sh.kind) {
-                (Some((r, c)), deckcraft_model::ShapeKind::Table(tb)) => tb.cell_mut(r, c).and_then(|cl| cl.text.paragraphs.get_mut(para)),
+                (Some((r, c)), slideswaraq_model::ShapeKind::Table(tb)) => tb.cell_mut(r, c).and_then(|cl| cl.text.paragraphs.get_mut(para)),
                 (Some(_), _) => None,
                 (None, _) => sh.text.as_mut().and_then(|t| t.paragraphs.get_mut(para)),
             };
@@ -625,7 +625,7 @@ fn spelling_change(s: &mut Session, p: &Value) -> Result<Value> {
     let mut any = false;
     let st = s.doc()?;
     for sl in &st.doc.slides {
-        deckcraft_model::walk(&sl.shapes, &mut |sh, _| {
+        slideswaraq_model::walk(&sl.shapes, &mut |sh, _| {
             if shape.is_none_or(|id| serde_json::to_value(sh.id).ok().and_then(|v| v.as_u64()) == Some(id))
                 && let Some(t) = &sh.text
             {
@@ -638,10 +638,10 @@ fn spelling_change(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let changed = s.edit(|doc, _| {
         let mut n = 0;
-        let id_of = |sh: &deckcraft_model::Shape| serde_json::to_value(sh.id).ok().and_then(|v| v.as_u64());
+        let id_of = |sh: &slideswaraq_model::Shape| serde_json::to_value(sh.id).ok().and_then(|v| v.as_u64());
         for sl in &mut doc.slides {
             let mut hit = false;
-            deckcraft_model::walk(&sl.shapes, &mut |sh, _| {
+            slideswaraq_model::walk(&sl.shapes, &mut |sh, _| {
                 hit |= shape.is_none_or(|id| id_of(sh) == Some(id)) && sh.text.as_ref().is_some_and(|t| t.text().contains(word.as_str()));
             });
             if !hit || (!all && n > 0) {
@@ -667,13 +667,13 @@ fn spelling_change(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// Replace characters `start..end` of `p` with `to`, in the run where they start (later runs lose
 /// the rest of the range).
-fn replace_chars(p: &mut deckcraft_model::Paragraph, start: usize, end: usize, to: &str) {
+fn replace_chars(p: &mut slideswaraq_model::Paragraph, start: usize, end: usize, to: &str) {
     let mut at = 0;
     let mut placed = false;
     for r in &mut p.runs {
         let n = r.char_len();
         let (a, b) = (start.max(at), end.min(at + n));
-        if a < b && r.kind == deckcraft_model::text::RunKind::Text {
+        if a < b && r.kind == slideswaraq_model::text::RunKind::Text {
             let byte = |c: usize| r.text.char_indices().nth(c).map_or(r.text.len(), |(i, _)| i);
             let (x, y) = (byte(a - at), byte(b - at));
             r.text.replace_range(x..y, if placed { "" } else { to });
@@ -681,16 +681,16 @@ fn replace_chars(p: &mut deckcraft_model::Paragraph, start: usize, end: usize, t
         }
         at += n;
     }
-    p.runs.retain(|r| !(r.kind == deckcraft_model::text::RunKind::Text && r.text.is_empty()));
+    p.runs.retain(|r| !(r.kind == slideswaraq_model::text::RunKind::Text && r.text.is_empty()));
 }
 
-fn walk_text_mut(shapes: &mut [deckcraft_model::Shape], depth: usize, f: &mut dyn FnMut(&mut deckcraft_model::Shape)) {
+fn walk_text_mut(shapes: &mut [slideswaraq_model::Shape], depth: usize, f: &mut dyn FnMut(&mut slideswaraq_model::Shape)) {
     if depth > 64 {
         return;
     }
     for sh in shapes.iter_mut() {
         f(sh);
-        if let deckcraft_model::ShapeKind::Group { children, .. } = &mut sh.kind {
+        if let slideswaraq_model::ShapeKind::Group { children, .. } = &mut sh.kind {
             walk_text_mut(children, depth + 1, f);
         }
     }
@@ -765,7 +765,7 @@ fn custom_show(s: &mut Session, p: &Value) -> Result<Value> {
         doc.custom_shows.retain(|c| c.name != name);
         if !delete {
             let slides = idx.iter().filter_map(|i| doc.slides.get(*i).map(|x| x.id)).collect();
-            doc.custom_shows.push(deckcraft_model::CustomShow { name: name.clone(), slides });
+            doc.custom_shows.push(slideswaraq_model::CustomShow { name: name.clone(), slides });
         }
         Ok(())
     })?;
@@ -777,7 +777,7 @@ fn word_under_caret(s: &Session) -> Option<String> {
     let st = s.doc().ok()?;
     let t = st.selection.text.clone()?;
     let body = super::text::body_of(st, &t)?;
-    let (a, b) = if t.anchor != t.caret { t.ordered() } else { deckcraft_model::edit::word_at(body, t.caret) };
+    let (a, b) = if t.anchor != t.caret { t.ordered() } else { slideswaraq_model::edit::word_at(body, t.caret) };
     if a.0 != b.0 {
         return None;
     }
@@ -1100,8 +1100,8 @@ mod spelling_change_range_tests {
 #[cfg(test)]
 mod accessibility_contrast_tests {
     use super::*;
-    use deckcraft_model::text::{Paragraph, Run, RunKind, RunProps};
-    use deckcraft_model::{ColorRef, Fill, Rgba, Shape, ShapeId, ShapeKind, TextBody};
+    use slideswaraq_model::text::{Paragraph, Run, RunKind, RunProps};
+    use slideswaraq_model::{ColorRef, Fill, Rgba, Shape, ShapeId, ShapeKind, TextBody};
     use serde_json::json;
 
     fn run(text: &str, color: Rgba) -> Run {

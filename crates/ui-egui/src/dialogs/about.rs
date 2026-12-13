@@ -1,6 +1,6 @@
-use craft::ui::dialog::{DialogHost, DialogId};
-use craft::ui::patterns::form_dialogs::{AboutImage, AboutInfo, AboutLayout, AboutLink, AboutTab, HostedAbout};
-use deckcraft_engine::links;
+use waraq::ui::dialog::{DialogHost, DialogId};
+use waraq::ui::patterns::form_dialogs::{AboutImage, AboutInfo, AboutLayout, AboutLink, AboutTab, HostedAbout};
+use slideswaraq_engine::links;
 use serde_json::Value;
 
 use crate::SlideApp;
@@ -16,10 +16,9 @@ fn about_info() -> AboutInfo {
         ),
         build_version(),
     )
-    .mark(AboutImage::svg(crate::flavor::app_name(), include_bytes!("../../../../assets/app-icon/deckcraft-mark.svg")))
-    .community(AboutLink::new(tl!("Join our community on Discord"), links::DISCORD))
-    .links([AboutLink::new("getartcraft.com/apps/deckcraft", links::APP_PAGE), AboutLink::new("Source on GitHub", links::GITHUB)])
-    .built_with(tl!("MIT OR Apache-2.0 · © 2026 ArtCraft Team and the DeckCraft contributors"))
+    .mark(AboutImage::svg(crate::flavor::app_name(), include_bytes!("../../../../assets/app-icon/slideswaraq-mark.svg")))
+    .links([AboutLink::new("waraqapps.com", links::APP_PAGE), AboutLink::new("Source on GitHub", links::GITHUB)])
+    .built_with(tl!("MIT OR Apache-2.0 · © 2026 Waraq · original authors: see the licenses folder"))
 }
 
 /// "Version X.Y.Z", with the build of [`build_version`].
@@ -29,11 +28,11 @@ pub fn version_line() -> String {
 
 /// "X.Y.Z" plus, for release builds, the short commit and build date. The version comes from
 /// `[workspace.package] version` (the single source of truth, `cargo xtask version`); the release
-/// workflow sets `DECKCRAFT_BUILD_SHA` / `DECKCRAFT_BUILD_DATE` at build time.
+/// workflow sets `SLIDESWARAQ_BUILD_SHA` / `SLIDESWARAQ_BUILD_DATE` at build time.
 fn build_version() -> String {
     let mut s = crate::flavor::version().to_string();
-    let sha = option_env!("DECKCRAFT_BUILD_SHA").map(|s| s.get(..9).unwrap_or(s)).filter(|s| !s.is_empty());
-    let date = option_env!("DECKCRAFT_BUILD_DATE").filter(|s| !s.is_empty());
+    let sha = option_env!("SLIDESWARAQ_BUILD_SHA").map(|s| s.get(..9).unwrap_or(s)).filter(|s| !s.is_empty());
+    let date = option_env!("SLIDESWARAQ_BUILD_DATE").filter(|s| !s.is_empty());
     match (sha, date) {
         (Some(sha), Some(date)) => s.push_str(&format!(" ({sha}, {date})")),
         (Some(x), None) | (None, Some(x)) => s.push_str(&format!(" ({x})")),

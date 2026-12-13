@@ -2,21 +2,21 @@ use std::sync::Arc;
 
 use std::collections::HashMap;
 
-use deckcraft_fonts::FontDb;
-use deckcraft_render::RenderOpts;
+use slideswaraq_fonts::FontDb;
+use slideswaraq_render::RenderOpts;
 use kurbo::Rect;
 
 use super::{
     MAX_RASTER_PIXELS, PAPERS, PageLayout, PdfError, PdfOptions, Presentation, export, fill_clear, glyph_text_ranges, handout_boxes,
     master_text_pieces, master_texts, notes_frames, notes_slide_box, opaque, paper_size, raster_scale, straight,
 };
-use deckcraft_model::text::TextBody;
+use slideswaraq_model::text::TextBody;
 
 fn deck(n: usize) -> Presentation {
-    let mut p = deckcraft_model::defaults::new_presentation(None);
+    let mut p = slideswaraq_model::defaults::new_presentation(None);
     let layout = p.slides[0].layout;
     while p.slides.len() < n {
-        let s = deckcraft_model::defaults::new_slide(&mut p, layout).expect("slide");
+        let s = slideswaraq_model::defaults::new_slide(&mut p, layout).expect("slide");
         p.slides.push(Arc::new(s));
     }
     for (i, s) in p.slides.iter_mut().enumerate() {
@@ -102,8 +102,8 @@ fn metadata_retains_values_and_omits_blank_fields() {
     let pdf = hayro_syntax::Pdf::new(bytes.clone()).unwrap();
     assert_eq!(pdf.metadata().title.as_deref(), Some(b"  Deck title  ".as_slice()));
     assert_eq!(pdf.metadata().author.as_deref(), Some(b"  Author  ".as_slice()));
-    assert_eq!(pdf.metadata().creator.as_deref(), Some(b"DeckCraft".as_slice()));
-    assert_eq!(pdf.metadata().producer.as_deref(), Some(b"DeckCraft".as_slice()));
+    assert_eq!(pdf.metadata().creator.as_deref(), Some(b"SlidesWaraq".as_slice()));
+    assert_eq!(pdf.metadata().producer.as_deref(), Some(b"SlidesWaraq".as_slice()));
     assert!(pdf.metadata().creation_date.is_none());
     p.props.author = " ".into();
     let bytes = export(&p, &PdfOptions { title: Some(" ".into()), ..opts(PageLayout::Slides) }).unwrap();
@@ -115,7 +115,7 @@ fn metadata_retains_values_and_omits_blank_fields() {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn text_layer_links_and_bookmarks_survive_serialization() {
-    use deckcraft_model::text::{Action, Hyperlink};
+    use slideswaraq_model::text::{Action, Hyperlink};
     use hayro_syntax::object::{Array, Dict};
     let mut p = deck(2);
     let last = p.slides[1].id;
@@ -145,8 +145,8 @@ fn text_layer_links_and_bookmarks_survive_serialization() {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn unsafe_url_links_are_not_exported() {
-    use deckcraft_model::text::{Action, Hyperlink};
-    use deckcraft_model::{Shape, ShapeId, Xfrm};
+    use slideswaraq_model::text::{Action, Hyperlink};
+    use slideswaraq_model::{Shape, ShapeId, Xfrm};
     use hayro_syntax::object::{Array, Dict, String as PdfString};
     let safe = ["https://example.com/deck", "mailto:someone@example.com"];
     let refused = [
@@ -203,7 +203,7 @@ fn unsafe_url_links_are_not_exported() {
 /// embedding. No font bytes or vendor assets are stored as test fixtures.
 fn font_without_head() -> Vec<u8> {
     // The final bundled face is always Ubuntu Light; a system lookup may select a variable font.
-    let mut bytes = deckcraft_fonts::bundled().last().unwrap().to_vec();
+    let mut bytes = slideswaraq_fonts::bundled().last().unwrap().to_vec();
     for (old, new) in [(b"Ubuntu".as_slice(), b"BadPDF".as_slice()), (b"\0U\0b\0u\0n\0t\0u".as_slice(), b"\0B\0a\0d\0P\0D\0F".as_slice())] {
         let mut offset = 0;
         while offset + old.len() <= bytes.len() {
@@ -228,7 +228,7 @@ fn font_without_head() -> Vec<u8> {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn unembeddable_font_returns_error_instead_of_a_pdf_missing_text() {
-    use deckcraft_model::{Shape, ShapeId, Xfrm};
+    use slideswaraq_model::{Shape, ShapeId, Xfrm};
     let db = FontDb::global();
     assert_eq!(db.add_font(font_without_head()), 1);
     assert_eq!(db.face("BadPDF", "Regular").family, "BadPDF");
@@ -247,11 +247,11 @@ fn unembeddable_font_returns_error_instead_of_a_pdf_missing_text() {
     assert!(error.to_string().contains("font could not be read for embedding"));
     // Master text remains visible even when the optional slide text layer is off.
     // It must propagate the same embedding error through notes and handout pages.
-    let mut header = ph(deckcraft_model::PhType::Header, 0.0, 0.0, 500.0, 40.0, "");
+    let mut header = ph(slideswaraq_model::PhType::Header, 0.0, 0.0, 500.0, 40.0, "");
     header.text = p.slides[0].shapes[0].text.clone();
     for layout in [PageLayout::Notes, PageLayout::Handouts { per_page: 3 }] {
         let mut p = deck(1);
-        let master = Some(Arc::new(deckcraft_model::Master { shapes: vec![header.clone()], ..Default::default() }));
+        let master = Some(Arc::new(slideswaraq_model::Master { shapes: vec![header.clone()], ..Default::default() }));
         if layout == PageLayout::Notes {
             p.notes_master = master;
         } else {
@@ -268,7 +268,7 @@ fn unembeddable_font_returns_error_instead_of_a_pdf_missing_text() {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn supported_unicode_is_shaped_and_recovered_from_the_page_text_layer() {
-    use deckcraft_model::{Shape, ShapeId, Xfrm};
+    use slideswaraq_model::{Shape, ShapeId, Xfrm};
 
     let text = "Café Ελληνικά Привет";
     let face = FontDb::global().face("Ubuntu", "Regular");
@@ -284,7 +284,7 @@ fn supported_unicode_is_shaped_and_recovered_from_the_page_text_layer() {
     let mut p = deck(1);
     Arc::make_mut(&mut p.slides[0]).shapes =
         vec![Shape { id: ShapeId(9001), xfrm: Some(Xfrm::new(20.0, 20.0, 920.0, 100.0)), text: Some(body), ..Default::default() }];
-    let placed = deckcraft_render::place_slide(&p, 0);
+    let placed = slideswaraq_render::place_slide(&p, 0);
     let runs: Vec<_> = placed.texts.iter().flat_map(|placed| &placed.layout.runs).collect();
     assert!(!runs.is_empty());
     assert!(runs.iter().all(|run| run.face.family == "Ubuntu" && !run.glyphs.is_empty() && run.glyphs.iter().all(|glyph| glyph.0 != 0)));
@@ -354,8 +354,8 @@ fn page_text(bytes: &[u8], index: usize) -> String {
     extracted
 }
 
-fn ubuntu_runs(runs: Vec<deckcraft_model::text::Run>) -> TextBody {
-    let paragraph = deckcraft_model::text::Paragraph { runs, ..Default::default() };
+fn ubuntu_runs(runs: Vec<slideswaraq_model::text::Run>) -> TextBody {
+    let paragraph = slideswaraq_model::text::Paragraph { runs, ..Default::default() };
     let mut body = TextBody { paragraphs: vec![paragraph], ..Default::default() };
     for run in &mut body.paragraphs[0].runs {
         run.props.font = Some("Ubuntu".into());
@@ -365,7 +365,7 @@ fn ubuntu_runs(runs: Vec<deckcraft_model::text::Run>) -> TextBody {
 }
 
 fn deck_with_body(n: usize, body: TextBody) -> Presentation {
-    use deckcraft_model::{Shape, ShapeId, Xfrm};
+    use slideswaraq_model::{Shape, ShapeId, Xfrm};
     let mut p = deck(n);
     for slide in &mut p.slides {
         Arc::make_mut(slide).shapes =
@@ -377,7 +377,7 @@ fn deck_with_body(n: usize, body: TextBody) -> Presentation {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn slide_number_field_is_recovered_from_the_page_text_layer() {
-    use deckcraft_model::text::{Run, RunKind};
+    use slideswaraq_model::text::{Run, RunKind};
     let mut field = Run::new("<#>");
     field.kind = RunKind::Field { field: "slidenum".into() };
     let p = deck_with_body(3, ubuntu_runs(vec![Run::new("Page "), field]));
@@ -390,7 +390,7 @@ fn slide_number_field_is_recovered_from_the_page_text_layer() {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn line_break_keeps_the_text_layer_aligned_with_the_layout() {
-    use deckcraft_model::text::{Run, RunKind};
+    use slideswaraq_model::text::{Run, RunKind};
     let mut brk = Run::new("");
     brk.kind = RunKind::Break;
     let p = deck_with_body(1, ubuntu_runs(vec![Run::new("one"), brk, Run::new("two")]));
@@ -431,10 +431,10 @@ fn fmt(v: f64) -> String {
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
-fn ph(kind: deckcraft_model::PhType, x: f64, y: f64, w: f64, h: f64, text: &str) -> deckcraft_model::Shape {
-    deckcraft_model::Shape {
-        xfrm: Some(deckcraft_model::Xfrm::new(x, y, w, h)),
-        ph: Some(deckcraft_model::Placeholder { kind, ..Default::default() }),
+fn ph(kind: slideswaraq_model::PhType, x: f64, y: f64, w: f64, h: f64, text: &str) -> slideswaraq_model::Shape {
+    slideswaraq_model::Shape {
+        xfrm: Some(slideswaraq_model::Xfrm::new(x, y, w, h)),
+        ph: Some(slideswaraq_model::Placeholder { kind, ..Default::default() }),
         text: Some(TextBody::from_text(text)),
         ..Default::default()
     }
@@ -442,7 +442,7 @@ fn ph(kind: deckcraft_model::PhType, x: f64, y: f64, w: f64, h: f64, text: &str)
 
 #[test]
 fn notes_pages_and_handouts_follow_their_masters() {
-    use deckcraft_model::PhType;
+    use slideswaraq_model::PhType;
     let mut p = deck(2);
     let paper = (612.0, 792.0);
     // No masters: the default layout (slide at the top, one-inch side margins).
@@ -450,8 +450,8 @@ fn notes_pages_and_handouts_follow_their_masters() {
     assert_eq!((slide.x0, slide.y0), (72.0, 54.0));
     assert!(notes.y0 > slide.y1);
     // A notes master moves the slide and the notes, scaled from the notes size to the paper.
-    p.notes_size = deckcraft_model::Size::new(612.0, 792.0);
-    p.notes_master = Some(Arc::new(deckcraft_model::Master {
+    p.notes_size = slideswaraq_model::Size::new(612.0, 792.0);
+    p.notes_master = Some(Arc::new(slideswaraq_model::Master {
         shapes: vec![
             ph(PhType::SlideImage, 100.0, 400.0, 412.0, 300.0, ""),
             ph(PhType::Body, 50.0, 50.0, 500.0, 300.0, ""),
@@ -471,7 +471,7 @@ fn notes_pages_and_handouts_follow_their_masters() {
     // Notes pages and handouts export with the masters.
     for layout in [PageLayout::Notes, PageLayout::Handouts { per_page: 3 }] {
         if layout != PageLayout::Notes {
-            p.handout_master = Some(Arc::new(deckcraft_model::Master {
+            p.handout_master = Some(Arc::new(slideswaraq_model::Master {
                 shapes: vec![ph(PhType::Footer, 0.0, 760.0, 300.0, 30.0, "Confidential")],
                 ..Default::default()
             }));
@@ -483,10 +483,10 @@ fn notes_pages_and_handouts_follow_their_masters() {
 
 #[test]
 fn master_text_keeps_its_own_formatting() {
-    use deckcraft_model::text::RunProps;
-    use deckcraft_model::{ColorRef, Fill, PhType, Rgba};
+    use slideswaraq_model::text::RunProps;
+    use slideswaraq_model::{ColorRef, Fill, PhType, Rgba};
     let mut p = deck(1);
-    p.notes_size = deckcraft_model::Size::new(612.0, 792.0);
+    p.notes_size = slideswaraq_model::Size::new(612.0, 792.0);
     let mut header = ph(PhType::Header, 0.0, 0.0, 300.0, 30.0, "Board pack");
     if let Some(run) = header.text.as_mut().and_then(|t| t.paragraphs.first_mut()).and_then(|p| p.runs.first_mut()) {
         run.props = RunProps {
@@ -497,7 +497,7 @@ fn master_text_keeps_its_own_formatting() {
             ..Default::default()
         };
     }
-    let m = deckcraft_model::Master { shapes: vec![header, ph(PhType::Footer, 0.0, 760.0, 300.0, 30.0, "plain")], ..Default::default() };
+    let m = slideswaraq_model::Master { shapes: vec![header, ph(PhType::Footer, 0.0, 760.0, 300.0, 30.0, "plain")], ..Default::default() };
     let texts = master_texts(&p, &m, (612.0, 792.0), 1);
     let st = &texts[0].3;
     assert_eq!((st.size, st.bold, st.italic, st.color), (20.0, true, false, Rgba::rgb(200, 0, 0)));
@@ -512,10 +512,10 @@ fn master_text_keeps_its_own_formatting() {
 
 #[test]
 fn master_text_wraps_and_keeps_mixed_formatting() {
-    use deckcraft_model::text::{Run, RunProps};
-    use deckcraft_model::{PhType, Rgba};
+    use slideswaraq_model::text::{Run, RunProps};
+    use slideswaraq_model::{PhType, Rgba};
     let mut p = deck(1);
-    p.notes_size = deckcraft_model::Size::new(612.0, 792.0);
+    p.notes_size = slideswaraq_model::Size::new(612.0, 792.0);
     let mut header = ph(PhType::Header, 0.0, 0.0, 200.0, 80.0, "");
     if let Some(para) = header.text.as_mut().and_then(|t| t.paragraphs.first_mut()) {
         para.runs = vec![
@@ -524,14 +524,14 @@ fn master_text_wraps_and_keeps_mixed_formatting() {
                 "for internal circulation only, please do not forward",
                 RunProps {
                     size: Some(9.0),
-                    fill: Some(deckcraft_model::Fill::solid(deckcraft_model::ColorRef::rgb(Rgba::rgb(200, 0, 0)))),
+                    fill: Some(slideswaraq_model::Fill::solid(slideswaraq_model::ColorRef::rgb(Rgba::rgb(200, 0, 0)))),
                     ..Default::default()
                 },
             ),
         ];
     }
-    let m = deckcraft_model::Master { shapes: vec![header, ph(PhType::SlideNum, 312.0, 760.0, 300.0, 30.0, "")], ..Default::default() };
-    let placed = deckcraft_render::place_master_texts(&p, &m, 4);
+    let m = slideswaraq_model::Master { shapes: vec![header, ph(PhType::SlideNum, 312.0, 760.0, 300.0, 30.0, "")], ..Default::default() };
+    let placed = slideswaraq_render::place_master_texts(&p, &m, 4);
     assert_eq!(placed.len(), 2, "header and page number");
     let h = &placed[0].layout;
     assert!(h.lines.len() >= 2, "wraps inside its 200 pt placeholder: {} lines", h.lines.len());
@@ -557,7 +557,7 @@ fn master_text_wraps_and_keeps_mixed_formatting() {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn slides_share_one_backdrop_raster_and_keep_their_pixels() {
-    use deckcraft_model::{Shape, ShapeId, Xfrm};
+    use slideswaraq_model::{Shape, ShapeId, Xfrm};
     use hayro_syntax::object::{Dict, Number, Stream};
 
     /// The image XObjects the export stores, one entry per distinct object: the pages that draw
@@ -604,7 +604,7 @@ fn slides_share_one_backdrop_raster_and_keep_their_pixels() {
     assert_eq!(pages, [0, 1, 2]);
     assert_eq!(filters, [hayro_syntax::Filter::FlateDecode], "backdrop artwork stays lossless");
     assert!(alpha.is_none(), "the backdrop is opaque and needs no alpha mask");
-    let expect = deckcraft_render::render_slide(&p, 0, &RenderOpts { scale: scale(&p), threads: 4, ..Default::default() });
+    let expect = slideswaraq_render::render_slide(&p, 0, &RenderOpts { scale: scale(&p), threads: 4, ..Default::default() });
     assert_eq!(size, (expect.width, expect.height));
     let want: Vec<u8> = expect.pixels.as_chunks::<4>().0.iter().flat_map(|px| px[..3].iter().copied()).collect();
     assert_eq!(rgb, want, "the shared raster is exactly what the renderer draws");
@@ -621,25 +621,25 @@ fn slides_share_one_backdrop_raster_and_keep_their_pixels() {
     Arc::make_mut(&mut p.slides[0]).shapes.push(Shape {
         id: ShapeId(9002),
         xfrm: Some(Xfrm::new(20.0, 20.0, 400.0, 300.0)),
-        fill: Some(deckcraft_model::Fill::solid(deckcraft_model::ColorRef::rgb(deckcraft_model::Rgba::rgb(200, 30, 30)))),
+        fill: Some(slideswaraq_model::Fill::solid(slideswaraq_model::ColorRef::rgb(slideswaraq_model::Rgba::rgb(200, 30, 30)))),
         ..Default::default()
     });
     let stored = images(&p);
     assert_eq!(stored.len(), 2, "shared backdrop plus the slide's content");
     let (_, filters, rgb, alpha, _) = stored.into_iter().find(|(_, _, _, alpha, _)| alpha.is_some()).expect("content raster");
     assert_eq!(filters, [hayro_syntax::Filter::FlateDecode]);
-    let expect = deckcraft_render::render_slide_part(
+    let expect = slideswaraq_render::render_slide_part(
         &p,
         0,
-        deckcraft_render::SlidePart::Content,
+        slideswaraq_render::SlidePart::Content,
         &RenderOpts { scale: scale(&p), threads: 4, ..Default::default() },
     );
     let mut straight = expect.to_straight();
     // Fully transparent pixels carry the backdrop colour, not black (#1455).
-    let mut back = deckcraft_render::render_slide_part(
+    let mut back = slideswaraq_render::render_slide_part(
         &p,
         0,
-        deckcraft_render::SlidePart::Backdrop,
+        slideswaraq_render::SlidePart::Backdrop,
         &RenderOpts { scale: scale(&p), threads: 4, ..Default::default() },
     );
     opaque(&mut back.pixels);
@@ -659,13 +659,13 @@ fn slides_share_one_backdrop_raster_and_keep_their_pixels() {
     for (i, slide) in p.slides.iter_mut().enumerate() {
         let s = Arc::make_mut(slide);
         s.shapes.clear();
-        let c = if i % 2 == 0 { deckcraft_model::Rgba::rgb(20, 90, 160) } else { deckcraft_model::Rgba::rgb(230, 230, 210) };
-        s.background = Some(deckcraft_model::Background::Fill { fill: deckcraft_model::Fill::solid(deckcraft_model::ColorRef::rgb(c)) });
+        let c = if i % 2 == 0 { slideswaraq_model::Rgba::rgb(20, 90, 160) } else { slideswaraq_model::Rgba::rgb(230, 230, 210) };
+        s.background = Some(slideswaraq_model::Background::Fill { fill: slideswaraq_model::Fill::solid(slideswaraq_model::ColorRef::rgb(c)) });
     }
     let stored = images(&p);
     assert_eq!(stored.iter().map(|(pages, ..)| pages.clone()).collect::<Vec<_>>(), [vec![0, 2], vec![1, 3]]);
     for (pages, _, rgb, alpha, _) in &stored {
-        let expect = deckcraft_render::render_slide(&p, pages[0], &RenderOpts { scale: scale(&p), threads: 4, ..Default::default() });
+        let expect = slideswaraq_render::render_slide(&p, pages[0], &RenderOpts { scale: scale(&p), threads: 4, ..Default::default() });
         let want: Vec<u8> = expect.pixels.as_chunks::<4>().0.iter().flat_map(|px| px[..3].iter().copied()).collect();
         assert_eq!(rgb, &want, "pages {pages:?} draw their own backdrop");
         assert!(alpha.is_none());

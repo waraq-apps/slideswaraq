@@ -1,7 +1,7 @@
 use crate::SlideApp;
-use craft::ui::contract::Bind;
-use craft::ui::dialog::DialogHost;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult, RadioLayout};
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult, RadioLayout};
 use egui::Context;
 use serde_json::{Value, json};
 
@@ -70,7 +70,7 @@ pub(crate) mod paste_special {
         Bind, Context, DialogFields, DialogHost, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult, RadioLayout, SlideApp,
         Value, json,
     };
-    use craft::ui::runtime::env::Word;
+    use waraq::ui::runtime::env::Word;
 
     /// Opens paste choices with reasons for formats requiring copied shapes.
     pub(crate) fn open(app: &SlideApp, ctx: &Context, _: &Value) -> HostedParamDialog {

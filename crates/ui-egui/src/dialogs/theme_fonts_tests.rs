@@ -1,6 +1,6 @@
 //! The theme font form saves its name and Latin faces together, preserving the other scripts.
 
-use deckcraft_engine::Session;
+use slideswaraq_engine::Session;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
@@ -14,7 +14,7 @@ fn harness() -> Harness<'static, SlideApp> {
     h
 }
 
-fn scheme(h: &Harness<'_, SlideApp>) -> deckcraft_model::theme::FontScheme {
+fn scheme(h: &Harness<'_, SlideApp>) -> slideswaraq_model::theme::FontScheme {
     h.state().session.active().unwrap().doc.masters[0].theme.fonts.clone()
 }
 

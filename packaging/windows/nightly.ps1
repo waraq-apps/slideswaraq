@@ -15,21 +15,21 @@ function Get-NightlyArchiveSpec([string] $Version, [string] $Arch) {
   if ($Arch -ne 'x64') { throw 'nightly-v1 supports only Windows x86_64' }
   if (-not $Version -or $Version -cnotmatch '^\d+\.\d+\.\d+-nightly\.\d{8}\.\d+\.\d+\.g[0-9a-f]{12}\z') { throw 'invalid nightly artifact version' }
   return @{
-    Archive = "deckcraft-$Version-windows-x86_64-nightly.zip"
-    UnsignedArchive = "deckcraft-$Version-windows-x86_64-nightly.unsigned.zip"
-    Executables = @('deckcraft.exe')
+    Archive = "slideswaraq-$Version-windows-x86_64-nightly.zip"
+    UnsignedArchive = "slideswaraq-$Version-windows-x86_64-nightly.unsigned.zip"
+    Executables = @('slideswaraq.exe')
     Channel = 'nightly-v1'
-    AppId = 'ai.storyteller.deckcraft.nightly-v1'
+    AppId = 'com.waraqapps.slideswaraq.nightly-v1'
   }
 }
 
 # The same source identity the Linux helper enforces (nightly-common.sh): the version names the
 # commit being built, the date is the original run's, and the tree is clean.
 function Assert-NightlySource([string] $Version, [string] $Sha, [string] $BuildDate, [string] $Head, [string] $Status) {
-  if ($Sha -cnotmatch '^[0-9a-f]{40}\z') { throw 'an exact source commit is required (DECKCRAFT_BUILD_SHA)' }
+  if ($Sha -cnotmatch '^[0-9a-f]{40}\z') { throw 'an exact source commit is required (SLIDESWARAQ_BUILD_SHA)' }
   if ($Version -cnotmatch '^\d+\.\d+\.\d+-nightly\.\d{8}\.\d+\.\d+\.g[0-9a-f]{12}\z') { throw 'invalid nightly artifact version' }
   if ($Version.Substring($Version.Length - 12) -cne $Sha.Substring(0, 12)) { throw 'version/source commit mismatch' }
-  if ($BuildDate -cnotmatch '^\d{4}-\d{2}-\d{2}\z') { throw 'the original run-created UTC date is required (DECKCRAFT_BUILD_DATE)' }
+  if ($BuildDate -cnotmatch '^\d{4}-\d{2}-\d{2}\z') { throw 'the original run-created UTC date is required (SLIDESWARAQ_BUILD_DATE)' }
   $versionDate = ($Version -split '-nightly\.', 2)[1].Substring(0, 8)
   if ($BuildDate.Replace('-', '') -cne $versionDate) { throw 'version/original-run date mismatch' }
   if ($Head -cne $Sha) { throw 'prepared source is not the checked-out commit' }
@@ -45,7 +45,7 @@ function Get-NightlySourceState([string] $RepositoryRoot) {
 }
 
 function Assert-NightlyFlavor([string] $ProductName, [string] $VersionOutput, [string] $ExpectedVersion) {
-  if ($ProductName -ne 'DeckCraft Nightly' -or $VersionOutput -cne "DeckCraft $ExpectedVersion (nightly-v1)") {
+  if ($ProductName -ne 'SlidesWaraq Nightly' -or $VersionOutput -cne "SlidesWaraq $ExpectedVersion (nightly-v1)") {
     throw 'the executable is not the compiled nightly-v1 flavor'
   }
 }
@@ -58,7 +58,7 @@ function Copy-NightlyNotices([string] $RepositoryRoot, [string] $FontRepository,
   }
   if ($FontRepository) {
     $fonts = Join-Path $FontRepository 'fonts'
-    if (-not (Test-Path -LiteralPath $fonts -PathType Container)) { throw 'CRAFT_FONTS_DIR has no fonts directory for the bundled notices' }
+    if (-not (Test-Path -LiteralPath $fonts -PathType Container)) { throw 'WARAQ_FONTS_DIR has no fonts directory for the bundled notices' }
     foreach ($family in Get-ChildItem -LiteralPath $fonts -Directory) {
       $license = Join-Path $family.FullName 'OFL.txt'
       if (Test-Path -LiteralPath $license) { Copy-Item -LiteralPath $license -Destination (Join-Path $Destination "OFL-$($family.Name).txt") }
@@ -67,7 +67,7 @@ function Copy-NightlyNotices([string] $RepositoryRoot, [string] $FontRepository,
 }
 
 if ($FunctionsOnly) { return }
-if (-not $env:DECKCRAFT_VERSION -or $Version -cne $env:DECKCRAFT_VERSION) { throw 'nightly-v1 requires explicit DECKCRAFT_VERSION, not the Cargo version fallback' }
+if (-not $env:SLIDESWARAQ_VERSION -or $Version -cne $env:SLIDESWARAQ_VERSION) { throw 'nightly-v1 requires explicit SLIDESWARAQ_VERSION, not the Cargo version fallback' }
 $Spec = Get-NightlyArchiveSpec $Version $Arch
 if ($SkipBuild) { throw 'nightly-v1 forbids -SkipBuild; the executable flavor must be built in this operation' }
 if ($Target -ne 'x86_64-pc-windows-msvc') { throw 'nightly-v1 target must be x86_64-pc-windows-msvc' }
@@ -76,25 +76,25 @@ if (-not $BuildOnly) { throw 'Nightly compilation requires -BuildOnly; final arc
 & (Join-Path $PSScriptRoot 'sign.ps1') -CheckBuildEnvironment
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Source = Get-NightlySourceState $Root
-Assert-NightlySource $Version $env:DECKCRAFT_BUILD_SHA $env:DECKCRAFT_BUILD_DATE $Source.Head $Source.Status
-$oldChannel = $env:DECKCRAFT_BUILD_CHANNEL
+Assert-NightlySource $Version $env:SLIDESWARAQ_BUILD_SHA $env:SLIDESWARAQ_BUILD_DATE $Source.Head $Source.Status
+$oldChannel = $env:SLIDESWARAQ_BUILD_CHANNEL
 try {
-  # DECKCRAFT_VERSION is the prepared identity the build script embeds; there is no separate
-  # version-override variable (DeckCraft's format layer uses the Cargo version).
-  $env:DECKCRAFT_BUILD_CHANNEL = 'nightly-v1'
-  $env:DECKCRAFT_REQUIRE_WINRES = '1'
+  # SLIDESWARAQ_VERSION is the prepared identity the build script embeds; there is no separate
+  # version-override variable (SlidesWaraq's format layer uses the Cargo version).
+  $env:SLIDESWARAQ_BUILD_CHANNEL = 'nightly-v1'
+  $env:SLIDESWARAQ_REQUIRE_WINRES = '1'
   $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static'
   # The same directory the packaging steps below read from, so a custom -TargetDir cannot leave
   # Cargo writing somewhere else and the steps reading a stale executable.
-  cargo build --release --locked -p deckcraft --target $Target --target-dir $TargetDir
+  cargo build --release --locked -p slideswaraq --target $Target --target-dir $TargetDir
   if ($LASTEXITCODE -ne 0) { throw "nightly cargo build failed: $LASTEXITCODE" }
 } finally {
-  $env:DECKCRAFT_BUILD_CHANNEL = $oldChannel
+  $env:SLIDESWARAQ_BUILD_CHANNEL = $oldChannel
 }
 $Source = Get-NightlySourceState $Root
-try { Assert-NightlySource $Version $env:DECKCRAFT_BUILD_SHA $env:DECKCRAFT_BUILD_DATE $Source.Head $Source.Status }
+try { Assert-NightlySource $Version $env:SLIDESWARAQ_BUILD_SHA $env:SLIDESWARAQ_BUILD_DATE $Source.Head $Source.Status }
 catch { throw "source changed during the build: $_" }
-$Exe = Join-Path $TargetDir "$Target\release\deckcraft.exe"
+$Exe = Join-Path $TargetDir "$Target\release\slideswaraq.exe"
 $pe = [System.IO.File]::ReadAllBytes($Exe)
 if ($pe.Length -lt 64) { throw 'truncated nightly PE executable' }
 $offset = [BitConverter]::ToInt32($pe, 0x3C)
@@ -106,17 +106,17 @@ $VersionInfo = (Get-Item -LiteralPath $Exe).VersionInfo
 $ProductName = $VersionInfo.ProductName
 if ($VersionInfo.ProductVersion -cne $Version) { throw 'nightly PE ProductVersion differs from the feed identity' }
 # Check the embedded build flavor before invoking even the side-effect-free version query.
-if ($ProductName -ne 'DeckCraft Nightly') { throw 'nightly executable is missing the embedded build flavor' }
+if ($ProductName -ne 'SlidesWaraq Nightly') { throw 'nightly executable is missing the embedded build flavor' }
 $VersionOutput = (& $Exe --version | Out-String).Trim()
 if ($LASTEXITCODE -ne 0) { throw 'nightly --version query failed' }
 Assert-NightlyFlavor $ProductName $VersionOutput $Version
 $Stage = Join-Path $TargetDir 'windows-package\nightly-v1-x86_64'
 if (Test-Path -LiteralPath $Stage) { Remove-Item -LiteralPath $Stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null
-Copy-Item -LiteralPath $Exe -Destination (Join-Path $Stage 'deckcraft.exe')
+Copy-Item -LiteralPath $Exe -Destination (Join-Path $Stage 'slideswaraq.exe')
 # Signing happens only in the separate trusted step, using sign.ps1 -Required.
 # The intermediate's filename cannot satisfy the feed-ready archive contract.
-Copy-NightlyNotices $Root $env:CRAFT_FONTS_DIR $Stage
+Copy-NightlyNotices $Root $env:WARAQ_FONTS_DIR $Stage
 if ((Get-ChildItem -LiteralPath $Stage -Filter '*.exe').Count -ne 1 -or (Test-Path (Join-Path $Stage 'portable.txt'))) {
   throw 'nightly stage contains an unexpected executable or portable fallback marker'
 }
@@ -127,7 +127,7 @@ Compress-Archive -Path (Join-Path $Stage '*') -DestinationPath $Zip
 $Archive = [System.IO.Compression.ZipFile]::OpenRead($Zip)
 try {
   $Names = @($Archive.Entries | ForEach-Object { $_.FullName })
-  if ('deckcraft.exe' -notin $Names -or 'deckcraft-cli.exe' -in $Names -or 'portable.txt' -in $Names) {
+  if ('slideswaraq.exe' -notin $Names -or 'slideswaraq-cli.exe' -in $Names -or 'portable.txt' -in $Names) {
     throw 'nightly ZIP payload violates the GUI-only profile contract'
   }
 } finally { $Archive.Dispose() }

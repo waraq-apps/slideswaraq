@@ -1,7 +1,7 @@
-use craft::ui::contract::Bind;
-use craft::ui::dialog::DialogHost;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamLayout, ParamResult};
-use craft::ui::pickers::{IconPicker, IconPickerGroup, IconPickerGroups, IconPickerItem, IconPickerSearch};
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamLayout, ParamResult};
+use waraq::ui::pickers::{IconPicker, IconPickerGroup, IconPickerGroups, IconPickerItem, IconPickerSearch};
 use egui::Context;
 use serde_json::{Value, json};
 

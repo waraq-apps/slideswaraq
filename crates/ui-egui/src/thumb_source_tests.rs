@@ -1,8 +1,8 @@
 //! Thumbnail revisions follow the engine's copy-on-write slide and master allocations.
 
 use crate::thumb_source::{DeckThumbs, ThumbKey};
-use craft::ui::primitives::{Revision, ThumbRender, ThumbRequest, ThumbSource};
-use deckcraft_engine::Session;
+use waraq::ui::primitives::{Revision, ThumbRender, ThumbRequest, ThumbSource};
+use slideswaraq_engine::Session;
 use serde_json::json;
 use std::sync::Arc;
 

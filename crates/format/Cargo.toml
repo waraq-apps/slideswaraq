@@ -1,17 +1,17 @@
 [package]
-name = "deckcraft-format"
+name = "slideswaraq-format"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "DeckCraft native file format (.deckcraft: zip of a JSON manifest plus media) and outline text import/export"
+description = "SlidesWaraq native file format (.slideswaraq: zip of a JSON manifest plus media) and outline text import/export"
 
 [lints]
 workspace = true
 
 [dependencies]
-craft-deckcraft-format = { workspace = true }
-craft-rtf = { workspace = true }
-deckcraft-model = { workspace = true }
+waraq-deckwaraq-format = { workspace = true }
+waraq-rtf = { workspace = true }
+slideswaraq-model = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

@@ -1,15 +1,15 @@
 use std::sync::{Arc, Mutex};
 
-use craft::i18n::Word;
-use craft::table::ui::grid::{CellAt, CellGrid, GridModel, GridState, LineIndex};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, PaintUi, Show as _, ShowContainer as _, clicked};
-use craft::ui::dialog::DialogHost;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
-use craft::ui::primitives::TextRun;
-use craft::ui::runtime::env::Env;
-use craft::ui::style::TypeRole;
+use waraq::i18n::Word;
+use waraq::table::ui::grid::{CellAt, CellGrid, GridModel, GridState, LineIndex};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, PaintUi, Show as _, ShowContainer as _, clicked};
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
+use waraq::ui::primitives::TextRun;
+use waraq::ui::runtime::env::Env;
+use waraq::ui::style::TypeRole;
 use serde_json::{Value, json};
 
 fn grid_value(fields: &DialogFields) -> Result<Vec<Vec<String>>, String> {
@@ -68,7 +68,7 @@ impl GridModel for ChartGrid {
 pub(crate) fn open(app: &crate::SlideApp, ctx: &egui::Context, _params: &Value) -> HostedParamDialog {
     let selected = app.session.active().and_then(|doc| {
         doc.selected_shapes().into_iter().find_map(|shape| match &shape.kind {
-            deckcraft_model::ShapeKind::Chart(chart) => Some((chart.as_ref(), shape.id)),
+            slideswaraq_model::ShapeKind::Chart(chart) => Some((chart.as_ref(), shape.id)),
             _ => None,
         })
     });

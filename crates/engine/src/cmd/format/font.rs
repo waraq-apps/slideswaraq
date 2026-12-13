@@ -225,7 +225,7 @@ pub(super) fn language(s: &mut Session, p: &Value) -> Result<Value> {
 pub(super) fn language_all(s: &mut Session, p: &Value) -> Result<Value> {
     let f = language_edit("format.languageAll", p)?;
     /// Runs, end marks and the body's own list style levels (never creating one).
-    fn body(t: &mut deckcraft_model::text::TextBody, f: &dyn Fn(&mut RunProps)) {
+    fn body(t: &mut slideswaraq_model::text::TextBody, f: &dyn Fn(&mut RunProps)) {
         ed::format_all(t, f);
         t.list_style.levels.iter_mut().flatten().for_each(|lv| f(&mut lv.run));
     }
@@ -239,14 +239,14 @@ pub(super) fn language_all(s: &mut Session, p: &Value) -> Result<Value> {
                 body(t, f);
             }
             match &mut sh.kind {
-                deckcraft_model::ShapeKind::Table(t) => t.rows.iter_mut().flat_map(|r| &mut r.cells).for_each(|c| body(&mut c.text, f)),
-                deckcraft_model::ShapeKind::Group { children, .. } => shapes(children, f, depth + 1),
+                slideswaraq_model::ShapeKind::Table(t) => t.rows.iter_mut().flat_map(|r| &mut r.cells).for_each(|c| body(&mut c.text, f)),
+                slideswaraq_model::ShapeKind::Group { children, .. } => shapes(children, f, depth + 1),
                 _ => {}
             }
         }
     }
     /// A master or presentation text style's levels: what new text inherits.
-    fn styles(l: &mut deckcraft_model::text::ListStyle, f: &dyn Fn(&mut RunProps)) {
+    fn styles(l: &mut slideswaraq_model::text::ListStyle, f: &dyn Fn(&mut RunProps)) {
         // Level 1 always, so a deck without a default text style gets one.
         if l.level(0).is_none() {
             l.set(0, Default::default());
@@ -301,7 +301,7 @@ struct FontEdits {
     bold: Option<bool>,
     italic: Option<bool>,
     underline: Option<String>,
-    color: Option<deckcraft_model::ColorRef>,
+    color: Option<slideswaraq_model::ColorRef>,
     strike: Option<Strike>,
     baseline: Option<f64>,
     caps: Option<Caps>,
@@ -440,21 +440,21 @@ fn font_edits(p: &Value) -> Result<FontEdits> {
 }
 
 /// A colour as a `format.fontDialog` / `format.color` parameter, including transforms.
-fn color_command_value(c: &deckcraft_model::ColorRef) -> Value {
-    use deckcraft_model::ColorBase;
+fn color_command_value(c: &slideswaraq_model::ColorRef) -> Value {
+    use slideswaraq_model::ColorBase;
     let mut o = serde_json::Map::new();
     // An ordered list, so the order of the transforms and repeated ones such as `[inv, inv]` are kept.
     if !c.mods.is_empty() {
         o.insert("mods".into(), json!(c.mods));
     }
     // `#RRGGBB`, or `#RRGGBBAA` for a color that is not opaque.
-    let hex = |c: &deckcraft_color::Rgba| if c.a == 255 { format!("#{}", c.hex()) } else { format!("#{}{:02X}", c.hex(), c.a) };
+    let hex = |c: &slideswaraq_color::Rgba| if c.a == 255 { format!("#{}", c.hex()) } else { format!("#{}{:02X}", c.hex(), c.a) };
     // A preset or system name that `color_value` does not know (kept from an opened file) is given as
     // the color it is drawn with, so a caller that sends this `color` back gets a valid color. The
     // Font dialog sends no `color` when its Color field is untouched, so the run keeps the stored name.
     let base = match &c.base {
-        ColorBase::Preset { name } if !deckcraft_color::is_preset_name(name) => ColorBase::Rgb { rgb: deckcraft_color::Rgba::BLACK },
-        ColorBase::System { name, last } if !deckcraft_color::is_system_name(name) => ColorBase::Rgb { rgb: *last },
+        ColorBase::Preset { name } if !slideswaraq_color::is_preset_name(name) => ColorBase::Rgb { rgb: slideswaraq_color::Rgba::BLACK },
+        ColorBase::System { name, last } if !slideswaraq_color::is_system_name(name) => ColorBase::Rgb { rgb: *last },
         b => b.clone(),
     };
     match &base {

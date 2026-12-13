@@ -8,21 +8,21 @@ automatic dispatch transport yet. The installed policy
 Its `producer_workflow_id` is `nightly.yml`'s registration on `main`:
 
 ```bash
-gh api repos/storytold/deckcraft/actions/workflows/nightly.yml --jq .id
+gh api repos/waraq-apps/slideswaraq/actions/workflows/nightly.yml --jq .id
 ```
 
 The callers pass no platform secrets. The unsigned reusable caller's maximum OIDC/attestation
 permissions are for its isolated attester; its compiler narrows to contents and Actions read
 only, with no OIDC, attestation write, release environment or platform signing secrets.
-Shared tooling is pinned to `be00e5ccd18b68e950c8a08532f2230e7c3d0cba`, the craft-common-actions
-main commit that merged [#371](https://github.com/storytold/craft-common-actions/pull/371) (the
+Shared tooling is pinned to `be00e5ccd18b68e950c8a08532f2230e7c3d0cba`, the waraq-common-actions
+main commit that merged [#371](https://github.com/waraq-apps/waraq-common-actions/pull/371) (the
 candidate is admitted on the built commit's own Sonar analysis, not main's latest) after
-[#370](https://github.com/storytold/craft-common-actions/pull/370) (the Windows and macOS nightly
+[#370](https://github.com/waraq-apps/waraq-common-actions/pull/370) (the Windows and macOS nightly
 registry rows for the 14 apps) and
-[#369](https://github.com/storytold/craft-common-actions/pull/369) (shared helper checkouts kept out
+[#369](https://github.com/waraq-apps/waraq-common-actions/pull/369) (shared helper checkouts kept out
 of the app's clean-source check, and macOS on `macos-15`), following
-[#364](https://github.com/storytold/craft-common-actions/pull/364) (the signer may run on the
-policy's signer branch) and [#363](https://github.com/storytold/craft-common-actions/pull/363) (the
+[#364](https://github.com/waraq-apps/waraq-common-actions/pull/364) (the signer may run on the
+policy's signer branch) and [#363](https://github.com/waraq-apps/waraq-common-actions/pull/363) (the
 multi-app pipeline, which makes the signer's `app-name` input required and admits any reviewed
 registry app), with #342 (`a4f6fd51`, policy v3 and the `platforms` input) and #339 (`605d5876`)
 earlier. Both callers name it in `uses` and `tooling-revision`. A pin is reviewed source
@@ -70,21 +70,21 @@ Read on 2026-11-24, with `producer_workflow_id` filled on 2026-11-25; re-read an
 
 | Field | Value | Source |
 |---|---|---|
-| `repository_id` | `1408294296` | `gh api repos/storytold/deckcraft --jq .id` |
-| `producer_workflow_id` | `429734568` | `gh api repos/storytold/deckcraft/actions/workflows/nightly.yml --jq .id` on `main` |
+| `repository_id` | `1408294296` | `gh api repos/waraq-apps/slideswaraq --jq .id` |
+| `producer_workflow_id` | `429734568` | `gh api repos/waraq-apps/slideswaraq/actions/workflows/nightly.yml --jq .id` on `main` |
 | `producer_tooling_revision`, `signer_tooling_revision`, `producer_workflow_ref` | `be00e5cc…` (the exact-analysis admission, #371 after #370 and #369, following #364 on #363) | The callers' pin |
 | `manual_actors` / `automatic_signer_actors` | the five release managers / `[]` | release-managers team (id 19837241) members who can push; equals the producer caller's `manual-actors` |
 | `max_age_seconds`, `max_artifact_bytes` | `86400`, `2147483648` | Go-live checklist |
 | `platforms` | three rows | Storytold stable signing identities (`windows-x86_64`, `linux-x86_64`, `macos-aarch64`) |
 | `candidate_policy.required_workflows` | CI (`ci.yml`, workflow `377160704`), 2 jobs | Workflow list API; jobs that succeeded on recent `main` push runs |
-| `candidate_policy.sonar` | `storytold` / `storytold_deckcraft`, app `12526` | `sonar-project.properties`; the SonarCloud check on `main` commits |
+| `candidate_policy.sonar` | `storytold` / `waraq_slideswaraq`, app `12526` | `sonar-project.properties`; the SonarCloud check on `main` commits |
 | Sonar conditions | `new_security_rating` accepted (max 5); the other five required | Standard Storytold SonarCloud quality gate |
 | Sonar `issue_types` / `debt` | `VULNERABILITY` / `[]` | Update before advancing `nightly-signer` if any unresolved `main` vulnerabilities exist |
 
 ## Ownership and interface
 
 - `.github/workflows/nightly.yml`: default-main registration of the unsigned producer, named
-  `DeckCraft unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
+  `SlidesWaraq unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
   may be passed or inherited.
 - `.github/workflows/nightly-sign.yml`: top-level signer registration, enabled for manual dispatch on
   `nightly-signer`, which carries a reviewed main commit. It rejects wrong repository/event/actual
@@ -92,7 +92,7 @@ Read on 2026-11-24, with `producer_workflow_id` filled on 2026-11-25; re-read an
   cancellation is off and `queue: max` must be hosted-qualified. The caller itself passes no
   credentials; only the shared callee's sign jobs bind the `release` environment.
 - Shared reusable entrypoints are `nightly-unsigned.yml` and `nightly-release.yml` in
-  `storytold/craft-common-actions`. Both must resolve to a **real reviewed public immutable
+  `waraq-apps/waraq-common-actions`. Both must resolve to a **real reviewed public immutable
   commit**; the defining workflow SHA and tooling input must match.
 
 ## Local regression checks
@@ -100,5 +100,5 @@ Read on 2026-11-24, with `producer_workflow_id` filled on 2026-11-25; re-read an
 `python3 packaging/nightly-release-tests.py` verifies the installed v3 policy, exact context guards
 on `nightly.yml` and `nightly-sign.yml`, manual actor alignment, platform list and trust anchors,
 shared tooling pin alignment, no-cache/no-platform-secret boundaries, and root concurrency
-serialization (`deckcraft-nightly-release`, `cancel-in-progress: false`), the signer branch and
+serialization (`slideswaraq-nightly-release`, `cancel-in-progress: false`), the signer branch and
 `app-name` agreement, and the trust-closure scan.

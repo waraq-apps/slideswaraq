@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use craft::font_manager::picker::{FontPicker, HostFontGroup, HostFontRow};
-use craft::ui::contract::{Bind, Show as _};
-use craft::ui::dialog::DialogHost;
-use craft::ui::display::Text;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
-use craft::ui::style::TypeRole;
+use waraq::font_manager::picker::{FontPicker, HostFontGroup, HostFontRow};
+use waraq::ui::contract::{Bind, Show as _};
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::display::Text;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
+use waraq::ui::style::TypeRole;
 use serde_json::{Value, json};
 
 use crate::SlideApp;
@@ -36,7 +36,7 @@ pub(crate) fn open(_app: &SlideApp, ctx: &egui::Context, params: &Value) -> Host
     fields.set("minor", params["minor"].as_str().unwrap_or(major));
     let mut seen = std::collections::HashSet::new();
     let rows = Arc::new(
-        deckcraft_model::theme::builtin_font_schemes()
+        slideswaraq_model::theme::builtin_font_schemes()
             .into_iter()
             .flat_map(|scheme| [scheme.major.latin, scheme.minor.latin])
             .filter(|face| !face.is_empty() && seen.insert(face.clone()))

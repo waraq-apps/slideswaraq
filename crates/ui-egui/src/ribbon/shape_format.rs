@@ -2,22 +2,22 @@ use super::arrange::{arrange_group, size_group};
 use super::galleries::{apply_fill, apply_line_answer, cref_param, effects_menu, outline_menu, quick_styles, shapes_gallery};
 use super::{Icon, SlideApp, Ui, json};
 use crate::panels::color_row::{color_menu, take_color_answer};
-use craft::behavior::{Selection, SelectionChange};
-use craft::keymap::CommandRef;
-use craft::menu::ribbon::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu};
-use craft::ui::contract::{
+use waraq::behavior::{Selection, SelectionChange};
+use waraq::keymap::CommandRef;
+use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu};
+use waraq::ui::contract::{
     Bind, BodyCx, CollectionEvent, PopupKind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing, TooltipSpec,
     Trigger,
 };
-use craft::ui::controls::disclosure::DisclosureGlyph;
-use craft::ui::display::Divider;
-use craft::ui::form::SliderField;
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{ThumbAspect, ThumbSize};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::runtime::{commands, env::UnitKind};
-use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
+use waraq::ui::controls::disclosure::DisclosureGlyph;
+use waraq::ui::display::Divider;
+use waraq::ui::form::SliderField;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::runtime::{commands, env::UnitKind};
+use waraq::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
 use egui::{Color32, Rect, Stroke, pos2};
 
 fn selected_warp(app: &SlideApp) -> Option<String> {
@@ -35,20 +35,20 @@ fn paint_warp_icon(p: &egui::Painter, r: Rect, name: Option<&str>, color: Color3
         p.line_segment([pos2(r.min.x, y1), pos2(r.max.x, y1)], Stroke::new(1.0, color));
         return;
     };
-    let rect = deckcraft_geom::Rect::new((r.min.x + 1.0) as f64, (r.min.y + 1.0) as f64, (r.max.x - 1.0) as f64, (r.max.y - 1.0) as f64);
-    let Some(w) = deckcraft_geom::warp::warp(name, &[], rect) else { return };
+    let rect = slideswaraq_geom::Rect::new((r.min.x + 1.0) as f64, (r.min.y + 1.0) as f64, (r.max.x - 1.0) as f64, (r.max.y - 1.0) as f64);
+    let Some(w) = slideswaraq_geom::warp::warp(name, &[], rect) else { return };
     for band in &w.bands {
         match band {
-            deckcraft_geom::warp::Band::Fill { top, bottom } => {
+            slideswaraq_geom::warp::Band::Fill { top, bottom } => {
                 stroke_guide(p, top, color);
                 stroke_guide(p, bottom, color);
             }
-            deckcraft_geom::warp::Band::Follow { path, .. } => stroke_guide(p, path, color),
+            slideswaraq_geom::warp::Band::Follow { path, .. } => stroke_guide(p, path, color),
         }
     }
 }
 
-fn stroke_guide(p: &egui::Painter, g: &deckcraft_geom::warp::Guide, color: Color32) {
+fn stroke_guide(p: &egui::Painter, g: &slideswaraq_geom::warp::Guide, color: Color32) {
     let len = g.length();
     if !(len.is_finite() && len > 1.0) {
         return;
@@ -123,7 +123,7 @@ pub(crate) fn shape_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .popup(PopupKind::Menu)
             .show(ui);
         Menu::new(tl!("Merge Shapes")).opened_by(&response.response, Trigger::Click).show(ui, |ui, _| {
-            for (op, label) in deckcraft_engine::cmd::merge::OPS {
+            for (op, label) in slideswaraq_engine::cmd::merge::OPS {
                 MenuItem::command(CommandRef::with_params("shape.merge", json!({"op": op}))).label(label).show(ui);
             }
         });
@@ -213,9 +213,9 @@ pub(crate) fn shape_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 Divider::horizontal().show(ui);
                 MenuItem::heading(tl!("Transform")).show(ui);
                 let follow: Vec<_> =
-                    deckcraft_geom::warp::CATALOG.iter().filter(|p| deckcraft_geom::warp::is_follow(p.id)).map(|p| (p.id, p.label)).collect();
+                    slideswaraq_geom::warp::CATALOG.iter().filter(|p| slideswaraq_geom::warp::is_follow(p.id)).map(|p| (p.id, p.label)).collect();
                 let warp: Vec<_> = std::iter::once(("none", "No Transform"))
-                    .chain(deckcraft_geom::warp::CATALOG.iter().filter(|p| !deckcraft_geom::warp::is_follow(p.id)).map(|p| (p.id, p.label)))
+                    .chain(slideswaraq_geom::warp::CATALOG.iter().filter(|p| !slideswaraq_geom::warp::is_follow(p.id)).map(|p| (p.id, p.label)))
                     .collect();
                 MenuItem::heading(tl!("Follow Path")).show(ui);
                 warp_grid(app, ui, cx, "Follow Path transforms", &follow, false);
@@ -242,7 +242,7 @@ pub(crate) fn shape_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
     });
 }
 
-fn apply_text_color(app: &mut SlideApp, command: &str, pick: Option<deckcraft_model::ColorRef>) {
+fn apply_text_color(app: &mut SlideApp, command: &str, pick: Option<slideswaraq_model::ColorRef>) {
     let _ = app.run(command, json!({"color": pick.as_ref().map(cref_param)}));
 }
 
@@ -250,7 +250,7 @@ fn warp_grid(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>, label: &str, 
     let current = selected_warp(app);
     let selection =
         presets.iter().find(|(id, _)| *id == current.as_deref().unwrap_or("none")).map(|(id, _)| Selection::single(*id)).unwrap_or_default();
-    let source = craft::behavior::keyed(presets, |(id, _)| *id);
+    let source = waraq::behavior::keyed(presets, |(id, _)| *id);
     let grid = TileGrid::new(label.to_owned())
         .select(SelectMode::Single)
         .selection(Bind::given(selection))
@@ -290,10 +290,10 @@ fn smooth_corners_row(app: &mut SlideApp, ui: &mut Ui) {
         let x = sh.xfrm?;
         let ss = x.w.min(x.h).max(0.0);
         let own = match &sh.geom {
-            deckcraft_model::Geom::Preset { name, adj } if name == "roundRect" => {
+            slideswaraq_model::Geom::Preset { name, adj } if name == "roundRect" => {
                 Some(ss * adj.first().copied().unwrap_or(16667.0).clamp(0.0, 50000.0) / 100000.0)
             }
-            deckcraft_model::Geom::Preset { name, .. } if name == "rect" => Some(ss * 16667.0 / 100000.0),
+            slideswaraq_model::Geom::Preset { name, .. } if name == "rect" => Some(ss * 16667.0 / 100000.0),
             _ => None,
         };
         Some((id, own))

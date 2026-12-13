@@ -1,8 +1,8 @@
 use crate::SlideApp;
-use craft::ui::contract::{CollectionEvent, ShowCollection as _, WordSetCx as _};
-use craft::ui::dialog::{DialogHost, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::list::{Finding, Findings, FindingsList, FindingsWords, Severity};
-use craft::ui::patterns::form_dialogs::{FormButtons, FormDialog};
+use waraq::ui::contract::{CollectionEvent, ShowCollection as _, WordSetCx as _};
+use waraq::ui::dialog::{DialogHost, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::list::{Finding, Findings, FindingsList, FindingsWords, Severity};
+use waraq::ui::patterns::form_dialogs::{FormButtons, FormDialog};
 use egui::{Context, Ui};
 use serde_json::{Value, json};
 

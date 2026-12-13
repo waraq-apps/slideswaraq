@@ -1,20 +1,20 @@
 use std::ops::Range;
 
-use craft::behavior::{MotionMode, kurbo::Point};
-use craft::text::ui::editor::{
+use waraq::behavior::{MotionMode, kurbo::Point};
+use waraq::text::ui::editor::{
     CaretAffinity, CaretLine, CaretStop, ClickRuns, EditKind, EditorComposition, EditorEnd, HostLine, HostRun, TabKeys, TextEditor, TextEditorHost,
     TextEditorOutput, TextReplacement, TextSelection,
 };
-use craft::ui::canvas::CanvasSpace;
-use craft::ui::contract::{Bind, Props as _, Show as _};
-use craft::ui::runtime::{
+use waraq::ui::canvas::CanvasSpace;
+use waraq::ui::contract::{Bind, Props as _, Show as _};
+use waraq::ui::runtime::{
     env::with_env,
     focus::{self, FocusRequest},
 };
-use deckcraft_engine::{Session, TextReplaceKind, TextSel, cmd::text};
-use deckcraft_geom::Affine;
-use deckcraft_model::{edit, text::TextBody};
-use deckcraft_text::{Affinity, Pos, TextLayout};
+use slideswaraq_engine::{Session, TextReplaceKind, TextSel, cmd::text};
+use slideswaraq_geom::Affine;
+use slideswaraq_model::{edit, text::TextBody};
+use slideswaraq_text::{Affinity, Pos, TextLayout};
 use egui::{Rect, Ui};
 
 /// Paragraph boundaries in the editor's character coordinates, including one separator per paragraph pair.
@@ -164,7 +164,7 @@ impl TextEditorHost for EngineTextHost<'_> {
 
     fn hit(&mut self, at: Point) -> (usize, usize) {
         let Some(state) = self.session.active() else { return (0, 0) };
-        let at = deckcraft_geom::Point::new(at.x, at.y);
+        let at = slideswaraq_geom::Point::new(at.x, at.y);
         let pos = text::text_pos_at(state, &self.target, at);
         let line = self.frame.as_ref().and_then(|(layout, transform)| {
             let (_, affinity) = layout.hit_affinity(transform.inverse() * at);
@@ -194,7 +194,7 @@ impl TextEditorHost for EngineTextHost<'_> {
         layout
             .composition_underlines(self.offsets.pos(range.start), self.offsets.pos(range.end))
             .into_iter()
-            .map(|(x0, x1, y)| [deckcraft_geom::Point::new(x0, y), deckcraft_geom::Point::new(x1, y)].map(|p| document_point(*transform * p)))
+            .map(|(x0, x1, y)| [slideswaraq_geom::Point::new(x0, y), slideswaraq_geom::Point::new(x1, y)].map(|p| document_point(*transform * p)))
             .collect()
     }
 
@@ -206,7 +206,7 @@ impl TextEditorHost for EngineTextHost<'_> {
             .map(|line| {
                 let range = self.offsets.offset((line.para, line.start))..self.offsets.offset((line.para, line.end));
                 let value = self.offsets.slice(range.clone()).to_owned();
-                let rect = document_bounds(quad(deckcraft_geom::Rect::new(line.extent.0, line.top, line.extent.1, line.bottom)), *transform);
+                let rect = document_bounds(quad(slideswaraq_geom::Rect::new(line.extent.0, line.top, line.extent.1, line.bottom)), *transform);
                 let mut runs = Vec::new();
                 let mut chars = value.char_indices().peekable();
                 let mut index = 0;
@@ -221,8 +221,8 @@ impl TextEditorHost for EngineTextHost<'_> {
                         }
                         chars.next();
                         let (left, right) = line.edges.get(index).copied().unwrap_or((line.extent.0, line.extent.0));
-                        let a = *transform * deckcraft_geom::Point::new(left, line.baseline);
-                        let b = *transform * deckcraft_geom::Point::new(right, line.baseline);
+                        let a = *transform * slideswaraq_geom::Point::new(left, line.baseline);
+                        let b = *transform * slideswaraq_geom::Point::new(right, line.baseline);
                         positions.push((a.x - f64::from(rect.left())) as f32);
                         widths.push((b - a).hypot() as f32);
                         end = byte + character.len_utf8();
@@ -230,7 +230,7 @@ impl TextEditorHost for EngineTextHost<'_> {
                     }
                     runs.push(HostRun::new(start..end, rtl, positions, widths));
                 }
-                let baseline = (*transform * deckcraft_geom::Point::new(line.extent.0, line.baseline)).y as f32;
+                let baseline = (*transform * slideswaraq_geom::Point::new(line.extent.0, line.baseline)).y as f32;
                 HostLine::new(value, range, rect, baseline, runs)
             })
             .collect()
@@ -268,9 +268,9 @@ impl TextEditorHost for EngineTextHost<'_> {
     }
 
     fn vertical(&self) -> bool {
-        use deckcraft_engine::Target;
-        use deckcraft_model::resolve::{self, Ctx};
-        use deckcraft_model::text::TextDir;
+        use slideswaraq_engine::Target;
+        use slideswaraq_model::resolve::{self, Ctx};
+        use slideswaraq_model::text::TextDir;
 
         let Some(state) = self.session.active() else { return false };
         let doc = &state.doc;
@@ -280,13 +280,13 @@ impl TextEditorHost for EngineTextHost<'_> {
             Target::Layout { master, layout } => {
                 doc.masters.get(master).and_then(|master| master.layouts.get(layout).map(|layout| Ctx::for_layout(doc, master, layout)))
             }
-            target @ (Target::Handout | Target::NotesMaster) => deckcraft_engine::page_master(doc, target).map(|master| Ctx::for_master(doc, master)),
+            target @ (Target::Handout | Target::NotesMaster) => slideswaraq_engine::page_master(doc, target).map(|master| Ctx::for_master(doc, master)),
         };
         let Some(context) = context else { return false };
         let Some(shape) = state.shape(self.target.shape) else { return false };
-        let props = if let (Some((row, col)), deckcraft_model::ShapeKind::Table(table)) = (self.target.cell, &shape.kind) {
+        let props = if let (Some((row, col)), slideswaraq_model::ShapeKind::Table(table)) = (self.target.cell, &shape.kind) {
             let Some(cell) = table.cell(row, col) else { return false };
-            deckcraft_render::table_cell_body(&context, table, row, col, cell).body
+            slideswaraq_render::table_cell_body(&context, table, row, col, cell).body
         } else {
             resolve::body(&context, shape)
         };
@@ -361,19 +361,19 @@ fn editor_affinity(affinity: Affinity) -> CaretAffinity {
     if affinity == Affinity::Upstream { CaretAffinity::Upstream } else { CaretAffinity::Downstream }
 }
 
-fn document_point(point: deckcraft_geom::Point) -> Point {
+fn document_point(point: slideswaraq_geom::Point) -> Point {
     Point::new(point.x, point.y)
 }
 
-fn quad(rect: deckcraft_geom::Rect) -> [deckcraft_geom::Point; 4] {
-    [(rect.x0, rect.y0), (rect.x1, rect.y0), (rect.x1, rect.y1), (rect.x0, rect.y1)].map(|(x, y)| deckcraft_geom::Point::new(x, y))
+fn quad(rect: slideswaraq_geom::Rect) -> [slideswaraq_geom::Point; 4] {
+    [(rect.x0, rect.y0), (rect.x1, rect.y0), (rect.x1, rect.y1), (rect.x0, rect.y1)].map(|(x, y)| slideswaraq_geom::Point::new(x, y))
 }
 
 fn screen_bounds(points: [egui::Pos2; 4]) -> Rect {
     points.into_iter().fold(Rect::NOTHING, |rect, point| rect.union(Rect::from_min_max(point, point)))
 }
 
-fn document_bounds(points: [deckcraft_geom::Point; 4], transform: Affine) -> Rect {
+fn document_bounds(points: [slideswaraq_geom::Point; 4], transform: Affine) -> Rect {
     screen_bounds(points.map(|point| {
         let point = transform * point;
         egui::pos2(point.x as f32, point.y as f32)
@@ -451,9 +451,9 @@ pub(crate) fn show_selection_ime(app: &mut crate::SlideApp, ui: &Ui, space: &Can
             None => return None,
         };
         let shape = st.shape(id)?;
-        let x = deckcraft_engine::cmd::xfrm_of(&st.doc, &st.selection, shape);
+        let x = slideswaraq_engine::cmd::xfrm_of(&st.doc, &st.selection, shape);
         let a = x.affine();
-        let rect = screen_bounds(quad(deckcraft_geom::Rect::new(0.0, 0.0, x.w, x.h)).map(|p| space.view.to_screen(a * p)));
+        let rect = screen_bounds(quad(slideswaraq_geom::Rect::new(0.0, 0.0, x.w, x.h)).map(|p| space.view.to_screen(a * p)));
         Some((egui::Id::unique(("slide-selection-ime", st.uid, id.0)), st.revision, rect))
     });
     let Some((owner, revision, rect)) = target else {

@@ -1,18 +1,18 @@
 use super::commands::{ShowCommands, ShowWindow, run_command};
 use super::media::{Pick, Under, media_hit, shapes_under_pointer};
 use super::{Blank, Click, LinkJump, Show, ShowZoomInputs};
-use craft::behavior::kurbo::{Point, Size};
-use craft::behavior::{CancelReason, Cursor, CursorIcon, PointerButton};
-use craft::keymap::Mods;
-use craft::ui::canvas::{CanvasTool, NavigationOptions, ToolAction, ToolContext, ToolKey, ToolPath, ToolPointer, TurnAxis, wheel_turn};
-use craft::ui::primitives::{DataStrokeWidth, DataWidth, Draw, HAlign, PaintShape, TextRun, Wrap};
-use craft::ui::style::{DataColor, Ink, StateSet, TypeRole};
-use deckcraft_anim::ShowAction;
-use deckcraft_model::Presentation;
+use waraq::behavior::kurbo::{Point, Size};
+use waraq::behavior::{CancelReason, Cursor, CursorIcon, PointerButton};
+use waraq::keymap::Mods;
+use waraq::ui::canvas::{CanvasTool, NavigationOptions, ToolAction, ToolContext, ToolKey, ToolPath, ToolPointer, TurnAxis, wheel_turn};
+use waraq::ui::primitives::{DataStrokeWidth, DataWidth, Draw, HAlign, PaintShape, TextRun, Wrap};
+use waraq::ui::style::{DataColor, Ink, StateSet, TypeRole};
+use slideswaraq_anim::ShowAction;
+use slideswaraq_model::Presentation;
 use egui::{Color32, CornerRadius, Rect, pos2, vec2};
 use std::sync::Arc;
 
-craft::ui::words! {
+waraq::ui::words! {
     /// Translated hints painted over the audience canvas.
     struct ShowWords {
         /// The pending magnifier's instruction.
@@ -359,8 +359,8 @@ impl CanvasTool for ShowTool<'_> {
         }
     }
 
-    fn access(&self, cx: &ToolContext<'_>) -> Option<craft::ui::canvas::ToolAccess> {
-        Some(craft::ui::canvas::ToolAccess::new(cx.words::<ShowWords>().tool.as_str()))
+    fn access(&self, cx: &ToolContext<'_>) -> Option<waraq::ui::canvas::ToolAccess> {
+        Some(waraq::ui::canvas::ToolAccess::new(cx.words::<ShowWords>().tool.as_str()))
     }
 }
 
@@ -377,7 +377,7 @@ const LASER_DOT_RADIUS: f32 = 5.5;
 const LASER_HALO_ALPHA: u8 = 70;
 
 /// The document's pen or laser colour as an egui colour.
-fn data_color(c: deckcraft_color::Rgba) -> Color32 {
+fn data_color(c: slideswaraq_color::Rgba) -> Color32 {
     Color32::from_rgba_unmultiplied(c.r, c.g, c.b, c.a)
 }
 

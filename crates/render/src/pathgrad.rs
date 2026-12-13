@@ -11,8 +11,8 @@
 
 use std::sync::Arc;
 
-use deckcraft_color::Rgba;
-use deckcraft_model::style::GradientFlip;
+use slideswaraq_color::Rgba;
+use slideswaraq_model::style::GradientFlip;
 use kurbo::{Affine, BezPath, PathEl, Point, Rect};
 use vello_cpu::{Pixmap, RenderContext, peniko};
 

@@ -9,12 +9,12 @@ use super::{
     AnimPreview, FileTarget, HashMap, InputTarget, Perf, Platform, Session, SlideApp, Target, UiRequest, Value, backstage, dialogs, doc_window, json,
     media, menus, preview, qat, ribbon, show, sorter, status, toast,
 };
-use craft::ui::contract::{Bind, CommandSet as _, Tracked};
-use craft::ui::runtime::commands::{CommandGate, CommandInput};
-use craft::ui::runtime::env::{Scale, WindowKey};
-use craft::ui::runtime::frame::FrameInput;
-use craft::ui::runtime::windows::WindowHost;
-use craft::ui::shell::{AppShell, PageKind, Slot, SlotSize, embed};
+use waraq::ui::contract::{Bind, CommandSet as _, Tracked};
+use waraq::ui::runtime::commands::{CommandGate, CommandInput};
+use waraq::ui::runtime::env::{Scale, WindowKey};
+use waraq::ui::runtime::frame::FrameInput;
+use waraq::ui::runtime::windows::WindowHost;
+use waraq::ui::shell::{AppShell, PageKind, Slot, SlotSize, embed};
 
 mod clipboard;
 mod commands;
@@ -42,13 +42,13 @@ const STATUS_LINGER_MS: f64 = 6000.0;
 #[non_exhaustive]
 pub enum AppError {
     /// The runtime could not be installed.
-    Install(craft::ui::runtime::InstallError),
+    Install(waraq::ui::runtime::InstallError),
     /// The initial command catalogue could not be built.
     Catalog(String),
 }
 
-impl From<craft::ui::runtime::InstallError> for AppError {
-    fn from(error: craft::ui::runtime::InstallError) -> Self {
+impl From<waraq::ui::runtime::InstallError> for AppError {
+    fn from(error: waraq::ui::runtime::InstallError) -> Self {
         Self::Install(error)
     }
 }
@@ -64,13 +64,13 @@ impl std::fmt::Display for AppError {
 
 impl std::error::Error for AppError {}
 
-/// The app's font stack: the embedded craft-fonts faces, egui's monochrome emoji face as the fallback for every
+/// The app's font stack: the embedded waraq-fonts faces, egui's monochrome emoji face as the fallback for every
 /// family (the comment reactions and other emoji text) and Hack for symbols such as ◀. Every window that draws the
 /// app's text installs this one.
-pub(crate) fn ui_fonts() -> craft::ui::fonts::UiFonts<'static> {
-    let faces: Vec<_> = deckcraft_fonts::CRAFT_FONTS
+pub(crate) fn ui_fonts() -> waraq::ui::fonts::UiFonts<'static> {
+    let faces: Vec<_> = slideswaraq_fonts::WARAQ_FONTS
         .iter()
-        .map(|face| craft::ui::fonts::EmbeddedFace {
+        .map(|face| waraq::ui::fonts::EmbeddedFace {
             family: face.family,
             style: face.style,
             scripts: face.scripts,
@@ -79,13 +79,13 @@ pub(crate) fn ui_fonts() -> craft::ui::fonts::UiFonts<'static> {
             role: None,
         })
         .collect();
-    // craft-fonts has no emoji face.
-    let mut emoji = craft::ui::fonts::Emoji::default();
-    emoji.monochrome = craft::ui::fonts::noto_emoji();
-    craft::ui::fonts::UiFonts::new(&craft::ui::fonts::I18nScripts)
-        .craft_faces(&faces)
+    // waraq-fonts has no emoji face.
+    let mut emoji = waraq::ui::fonts::Emoji::default();
+    emoji.monochrome = waraq::ui::fonts::noto_emoji();
+    waraq::ui::fonts::UiFonts::new(&waraq::ui::fonts::I18nScripts)
+        .waraq_faces(&faces)
         .emoji(emoji)
-        .egui_face("Hack", &[craft::ui::fonts::FontRef::proportional()])
+        .egui_face("Hack", &[waraq::ui::fonts::FontRef::proportional()])
 }
 
 impl SlideApp {
@@ -98,15 +98,15 @@ impl SlideApp {
         embed::install(ctx, install, &fonts)?;
         host.clone().install(ctx);
 
-        let mut options = craft::settings::OpenOptions::<crate::settings::DeckSettings>::new(location);
+        let mut options = waraq::settings::OpenOptions::<crate::settings::DeckSettings>::new(location);
         #[cfg(not(target_arch = "wasm32"))]
         {
-            use craft::settings::Settings as _;
-            let portable = craft::settings::Portable {
+            use waraq::settings::Settings as _;
+            let portable = waraq::settings::Portable {
                 markers: crate::settings::DeckSettings::PORTABLE_MARKERS,
                 dir: crate::settings::DeckSettings::PORTABLE_DIR,
             };
-            let resolved = craft::settings::paths::resolve_named(
+            let resolved = waraq::settings::paths::resolve_named(
                 crate::settings::DeckSettings::APP_ID,
                 crate::settings::DeckSettings::FOLDER_NAME,
                 &portable,
@@ -114,26 +114,26 @@ impl SlideApp {
                 &options.probe,
             );
             if let Some(dir) = resolved.dir {
-                options.location = craft::settings::Location::Dir(dir.clone());
+                options.location = waraq::settings::Location::Dir(dir.clone());
                 options.legacy = crate::settings::legacy(&dir);
             } else {
-                options.location = craft::settings::Location::Memory;
+                options.location = waraq::settings::Location::Memory;
             }
         }
         #[cfg(target_arch = "wasm32")]
-        if options.location != craft::settings::Location::Memory {
+        if options.location != waraq::settings::Location::Memory {
             options.legacy = crate::settings::legacy(std::path::Path::new(""));
         }
-        let (store, report) = craft::settings::SettingsStore::open_with(options);
+        let (store, report) = waraq::settings::SettingsStore::open_with(options);
         // PLAN: assumed DeckSettings { ui: UiState, prefs: Prefs } (shell-w12)
         let saved = store.get().clone().sanitized();
         let mut session = Session::default();
         session.prefs = saved.prefs;
         let catalog = catalog::build(&session, 1).map_err(AppError::Catalog)?;
         let wake_ctx = ctx.clone();
-        let wake = craft::host::Wake::new(move || wake_ctx.request_repaint());
-        let intake = intake.or_else(|| Some(craft::platform::open::FileIntake::new(wake.clone()).0));
-        let notices = craft::ui::notices::NoticeCenter::new().wake(wake.clone());
+        let wake = waraq::host::Wake::new(move || wake_ctx.request_repaint());
+        let intake = intake.or_else(|| Some(waraq::platform::open::FileIntake::new(wake.clone()).0));
+        let notices = waraq::ui::notices::NoticeCenter::new().wake(wake.clone());
         let squiggles = crate::squiggles::Squiggles::new(host.jobs_shared().clone(), wake.clone());
         #[cfg(not(target_arch = "wasm32"))]
         // PLAN: assumed OpeningJobs::new(Arc<dyn Jobs>, Wake) -> OpeningJobs (shell-w3)
@@ -170,7 +170,7 @@ impl SlideApp {
             smooth_corners: Default::default(),
             host_answers: Vec::new(),
             icon_sheet: None,
-            canvas_view: craft::behavior::CanvasView::new(egui::Rect::NOTHING, craft::behavior::kurbo::Point::ZERO, 1.0),
+            canvas_view: waraq::behavior::CanvasView::new(egui::Rect::NOTHING, waraq::behavior::kurbo::Point::ZERO, 1.0),
             picture: Default::default(),
             ruler_tab_kind: Default::default(),
             canvas_menu: None,
@@ -194,8 +194,8 @@ impl SlideApp {
             perf: Perf { frame_ms: 0.0, render_ms: 0.0 },
             show_instance: 0,
             eyedropper: None,
-            integrated_titlebar: !matches!(frame, craft::window::policy::Frame::Native),
-            inset_titlebar: matches!(frame, craft::window::policy::Frame::Inset(_)),
+            integrated_titlebar: !matches!(frame, waraq::window::policy::Frame::Native),
+            inset_titlebar: matches!(frame, waraq::window::policy::Frame::Inset(_)),
             backstage: None,
             pending_urls: Vec::new(),
             #[cfg(not(target_arch = "wasm32"))]
@@ -232,7 +232,7 @@ impl SlideApp {
         if !dirty.is_empty() && !self.quit_allowed() {
             if self.dialogs.closing.is_none() {
                 self.show = None;
-                self.start_closing(craft::quit::CloseScope::Quit, dirty);
+                self.start_closing(waraq::quit::CloseScope::Quit, dirty);
             }
             embed::CloseDecision::Hold
         } else {
@@ -278,7 +278,7 @@ impl SlideApp {
 
     /// Posts a notice through the next shell pass, including over the File and show pages.
     pub fn notify(&mut self, msg: impl Into<String>) {
-        self.notices.enqueue(craft::ui::notices::PostedNotice::new(msg));
+        self.notices.enqueue(waraq::ui::notices::PostedNotice::new(msg));
     }
 
     /// Returns a status message only while its six-second linger is active.
@@ -329,7 +329,7 @@ impl SlideApp {
     pub fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         // Commands the keys and clicks an agent queued fire here, held to its folders.
         let roots = self.agent_scope();
-        deckcraft_engine::file_access::confine(roots.as_ref(), || self.input_pass(ctx, raw));
+        slideswaraq_engine::file_access::confine(roots.as_ref(), || self.input_pass(ctx, raw));
     }
 
     fn input_pass(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
@@ -344,7 +344,7 @@ impl SlideApp {
         if let Some(intake) = &self.intake {
             let dropped = std::mem::take(&mut raw.dropped_files)
                 .into_iter()
-                .map(|file| craft::platform::open::DroppedFile {
+                .map(|file| waraq::platform::open::DroppedFile {
                     path: Some(file.path().to_owned()),
                     name: file.path().file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default(),
                     bytes: None,
@@ -364,20 +364,20 @@ impl SlideApp {
                 .states(&states)
                 .gate(CommandGate::new(self.session.active().is_some(), |has_doc, command| {
                     *has_doc
-                        || *command == craft::ui::runtime::commands::CommandRef::from(craft::menu::ribbon::BackstageCommands::Back)
+                        || *command == waraq::ui::runtime::commands::CommandRef::from(waraq::menu::ribbon::BackstageCommands::Back)
                         || catalog::START_SCREEN.contains(&command.id.as_str())
                 }))
                 .paste_reads_clipboard(true);
             // PLAN: plan error: InterfaceScale::apply is absent; runtime::frame::set_input applies this root Scale.
             let mut root = self.root.clone().scale(Scale::new(self.ui.ui_scale));
             root.mode = match self.ui.brightness {
-                crate::Brightness::Light => craft::theme::ModeChoice::Light,
-                crate::Brightness::Dark => craft::theme::ModeChoice::Dark,
+                crate::Brightness::Light => waraq::theme::ModeChoice::Light,
+                crate::Brightness::Dark => waraq::theme::ModeChoice::Dark,
             };
-            root.values.set(craft::ui::primitives::FlagMark::Wave);
+            root.values.set(waraq::ui::primitives::FlagMark::Wave);
             root.values.set(super::state::editor_zoom_scheme(ctx.pixels_per_point()));
             let mut input = FrameInput::new(root).commands(commands);
-            input.host = craft::host::Host::try_of_ctx(ctx);
+            input.host = waraq::host::Host::try_of_ctx(ctx);
             input
         });
     }
@@ -385,7 +385,7 @@ impl SlideApp {
     /// Pumps background work even while the window is hidden, then runs its one close path.
     pub fn logic(&mut self, ctx: &egui::Context) {
         let roots = self.agent_scope();
-        deckcraft_engine::file_access::confine(roots.as_ref(), || self.logic_pass(ctx));
+        slideswaraq_engine::file_access::confine(roots.as_ref(), || self.logic_pass(ctx));
     }
 
     fn logic_pass(&mut self, ctx: &egui::Context) {
@@ -401,7 +401,7 @@ impl SlideApp {
             self.take_file_answers();
         }
         // AutoRecover writes the app's own folder, also while an agent's input is handled.
-        deckcraft_engine::file_access::unconfined(|| self.autosave_if_due(ctx));
+        slideswaraq_engine::file_access::unconfined(|| self.autosave_if_due(ctx));
         self.tick_media_clock(ctx);
         // Exit work must finish before the platform quits inside this callback.
         embed::logic(ctx, || {
@@ -416,7 +416,7 @@ impl SlideApp {
     /// Lays out the title, ribbon, status and document, or the one active full-window page.
     pub fn ui(&mut self, ui: &mut egui::Ui) {
         let roots = self.agent_scope();
-        deckcraft_engine::file_access::confine(roots.as_ref(), || self.ui_pass(ui));
+        slideswaraq_engine::file_access::confine(roots.as_ref(), || self.ui_pass(ui));
         self.settle_agent_input(ui.ctx());
     }
 
@@ -428,13 +428,13 @@ impl SlideApp {
         // The language every label this pass draws is looked up in (Preferences › Language).
         let lang = crate::i18n::Lang::from_pref(&self.ui.language);
         crate::i18n::set_current(lang);
-        // craft-ui draws its own words and `Word` labels in the host's language: a new host on a switch.
+        // waraq-ui draws its own words and `Word` labels in the host's language: a new host on a switch.
         let host_lang = crate::i18n::host_lang(lang);
         if self.host.i18n().is_some() && self.host.lang() != host_lang {
             self.host = self.host.with_lang(host_lang);
             self.host.clone().install(&ctx);
         }
-        let started = craft::platform::clock::monotonic_ms();
+        let started = waraq::platform::clock::monotonic_ms();
         self.media.sync_video_textures(&ctx);
         self.sync_backstage();
         self.keyboard(&ctx);
@@ -451,7 +451,7 @@ impl SlideApp {
             (Some(show), Some(doc)) => show.page_kind(&doc.doc, self.services.presenter.is_some()),
             _ => PageKind::BelowTitle,
         };
-        let page_scope = if show_page { show::SHOW_SCOPE } else { craft::menu::ribbon::BackstageCommands::SCOPE };
+        let page_scope = if show_page { show::SHOW_SCOPE } else { waraq::menu::ribbon::BackstageCommands::SCOPE };
         let editor = !show_page && self.backstage.is_none() && self.session.active().is_some();
         AppShell::new(WindowKey::main())
             .title_bar(|_| None, |ui, cx, app| ribbon::title_bar(app, ui, cx))
@@ -482,7 +482,7 @@ impl SlideApp {
                 app.shell_body_end(ui);
             })
             .show(ui, self);
-        self.perf.frame_ms = craft::platform::clock::monotonic_ms() - started;
+        self.perf.frame_ms = waraq::platform::clock::monotonic_ms() - started;
         self.issue_captures(ui);
     }
 
@@ -494,20 +494,20 @@ impl SlideApp {
         toast::note_missing_fonts(self);
         if self.palette_open {
             let entries = menus::palette_entries(&self.session);
-            let env = craft::ui::runtime::env::Env::of(ui);
+            let env = waraq::ui::runtime::env::Env::of(ui);
             let view = env.view();
-            let index = craft::ui::menu::search::SearchIndex::new(
+            let index = waraq::ui::menu::search::SearchIndex::new(
                 &view,
                 &entries,
-                &craft::ui::menu::search::Synonyms::of(&view.words::<craft::ui::menu::search::SearchWords>()),
+                &waraq::ui::menu::search::Synonyms::of(&view.words::<waraq::ui::menu::search::SearchWords>()),
             );
-            let out = craft::ui::patterns::panels::CommandPalette::new(tl!("Command Palette"), &entries, &index, Bind::bound(&mut self.palette_open))
+            let out = waraq::ui::patterns::panels::CommandPalette::new(tl!("Command Palette"), &entries, &index, Bind::bound(&mut self.palette_open))
                 .state(Bind::bound(&mut self.palette_state))
                 .recents(Bind::bound(&mut self.palette_recents))
                 .show(ui);
             if let Some(command) = out.refused {
                 self.palette_open = false;
-                self.set_status(craft::ui::runtime::commands::resolve(&ctx, command).hint.as_deref().unwrap_or("Command unavailable"));
+                self.set_status(waraq::ui::runtime::commands::resolve(&ctx, command).hint.as_deref().unwrap_or("Command unavailable"));
             }
         }
         if let Some(filter) = self.icon_sheet.clone()
@@ -523,7 +523,7 @@ impl SlideApp {
         if let Some(deadline) = saved.next_deadline {
             ctx.request_repaint_after(deadline.saturating_duration_since(now));
         }
-        if let craft::settings::SaveStatus::Failed(error) = saved.status {
+        if let waraq::settings::SaveStatus::Failed(error) = saved.status {
             self.set_status(format!("Could not save settings: {error}"));
         }
         self.notices.clone().show(ui);
@@ -542,7 +542,7 @@ impl SlideApp {
     /// OS arrivals wait for injected input to finish so a late file cannot retarget its events. Taking the queue
     /// empties it once; additional layout passes neither poll this queue nor replay its arrivals.
     fn drain_intake(&mut self, ctx: &egui::Context) {
-        use craft::platform::open::Intake;
+        use waraq::platform::open::Intake;
         let arrivals = self.intake.as_ref().map(|intake| intake.take()).unwrap_or_default();
         for arrival in arrivals {
             match arrival {
@@ -562,7 +562,7 @@ impl SlideApp {
                         let bytes = match (file.bytes, file.path) {
                             (Some(bytes), _) => Ok(bytes.to_vec()),
                             (None, Some(path)) => match path.to_str() {
-                                Some(path) => deckcraft_engine::io::read_file_with(
+                                Some(path) => slideswaraq_engine::io::read_file_with(
                                     path,
                                     |path| self.host.files().read_metadata(std::path::Path::new(path)).map_err(|error| error.to_string()),
                                     |path| self.host.files().read(std::path::Path::new(path)).map_err(|error| error.to_string()),
@@ -579,7 +579,7 @@ impl SlideApp {
                 }
                 Intake::Bytes { name, bytes, .. } => self.open_or_insert_bytes(&name, bytes.to_vec()),
                 Intake::Quit => {
-                    WindowHost::of(ctx).act(egui::ViewportId::ROOT, craft::ui::runtime::windows::WindowAction::Close);
+                    WindowHost::of(ctx).act(egui::ViewportId::ROOT, waraq::ui::runtime::windows::WindowAction::Close);
                 }
                 Intake::OpenFor { action, .. } => self.set_status(format!("Unsupported system file action: {action}")),
             }
@@ -597,7 +597,7 @@ impl SlideApp {
         self.canvas_rect()?;
         let doc = &self.session.active()?.doc;
         let size = doc.slide_size;
-        let corners = self.canvas_view.quad(craft::behavior::kurbo::Rect::new(0.0, 0.0, size.width, size.height));
+        let corners = self.canvas_view.quad(waraq::behavior::kurbo::Rect::new(0.0, 0.0, size.width, size.height));
         Some(egui::Rect::from_points(&corners))
     }
 
@@ -617,8 +617,8 @@ impl SlideApp {
         self.host.jobs_shared().spawn(
             "reveal file",
             Box::new(move || {
-                if let Err(error) = craft::platform::open::reveal(&path) {
-                    notices.enqueue(craft::ui::notices::PostedNotice::new(error));
+                if let Err(error) = waraq::platform::open::reveal(&path) {
+                    notices.enqueue(waraq::ui::notices::PostedNotice::new(error));
                 }
             }),
         );

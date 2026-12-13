@@ -1,10 +1,10 @@
 //! Home ▸ Font and Paragraph, Format menu: character, paragraph and text box formatting, and
 //! the Format Painter.
 
-use deckcraft_model::edit as ed;
-use deckcraft_model::resolve;
-use deckcraft_model::text::{Align, Anchor, AutoFit, Bullet, Caps, ParaProps, RunProps, Spacing, Strike, TabStop, TextDir};
-use deckcraft_model::{ColorRef, ColorTransform, Effects, Fill, Line, SchemeSlot, Shape, ShapeKind};
+use slideswaraq_model::edit as ed;
+use slideswaraq_model::resolve;
+use slideswaraq_model::text::{Align, Anchor, AutoFit, Bullet, Caps, ParaProps, RunProps, Spacing, Strike, TabStop, TextDir};
+use slideswaraq_model::{ColorRef, ColorTransform, Effects, Fill, Line, SchemeSlot, Shape, ShapeKind};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -14,7 +14,7 @@ use super::{
     has_text_or_shapes, ids_param, ok, require_any, str_param,
 };
 use crate::{Result, Session};
-use deckcraft_model::ShapeId;
+use slideswaraq_model::ShapeId;
 
 mod font;
 mod painter;
@@ -289,7 +289,7 @@ fn current_run(s: &Session) -> RunProps {
             let Some(sh) = st.selected_shapes().first().map(|x| (*x).clone()) else { return RunProps::default() };
             // A selected table reads its first selected cell (the whole table without a range: its first cell).
             let body = match &sh.kind {
-                deckcraft_model::ShapeKind::Table(tb) => {
+                slideswaraq_model::ShapeKind::Table(tb) => {
                     let first = super::table::selected_range(st.selection.cells, sh.id, tb).map_or((0, 0), |(a, _)| a);
                     tb.cell(first.0, first.1).map(|c| &c.text)
                 }
@@ -332,8 +332,8 @@ mod ruler_tests;
 
 #[cfg(test)]
 mod tests {
-    use deckcraft_model::text::{Align, Caps, ParaProps, Spacing, Strike};
-    use deckcraft_model::{ColorBase, Fill, SchemeSlot};
+    use slideswaraq_model::text::{Align, Caps, ParaProps, Spacing, Strike};
+    use slideswaraq_model::{ColorBase, Fill, SchemeSlot};
     use serde_json::json;
 
     use super::*;
@@ -436,7 +436,7 @@ mod tests {
 
     #[test]
     fn font_dialog_ok_keeps_the_text_color() {
-        use deckcraft_color::Rgba;
+        use slideswaraq_color::Rgba;
         let preset = ColorRef { base: ColorBase::Preset { name: "red".into() }, mods: vec![] }.with(ColorTransform::LumMod(50_000));
         let system = ColorRef { base: ColorBase::System { name: "windowText".into(), last: Rgba::rgb(0x12, 0x34, 0x56) }, mods: vec![] }
             .with(ColorTransform::Alpha(60_000));
@@ -461,7 +461,7 @@ mod tests {
 
     #[test]
     fn font_dialog_ok_without_color_keeps_colors_a_command_cannot_give() {
-        use deckcraft_color::Rgba;
+        use slideswaraq_color::Rgba;
         let last = Rgba::rgb(0x12, 0x34, 0x56);
         let preset = ColorRef { base: ColorBase::Preset { name: "notAColor".into() }, mods: vec![] }.with(ColorTransform::LumMod(50_000));
         let system = ColorRef { base: ColorBase::System { name: "notAColor".into(), last }, mods: vec![] };
@@ -633,7 +633,7 @@ mod tests {
         assert!(para(&s).indent.is_none());
     }
 
-    fn body(s: &Session) -> deckcraft_model::text::BodyProps {
+    fn body(s: &Session) -> slideswaraq_model::text::BodyProps {
         s.doc().unwrap().selected_shapes().first().and_then(|sh| sh.text.as_ref()).map(|t| t.body.clone()).unwrap_or_default()
     }
 

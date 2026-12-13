@@ -1,23 +1,23 @@
 use crate::{SlideApp, icons::Icon, theme};
-use craft::behavior::{Selection, SelectionChange, keyed};
-use craft::keymap::CommandRef;
-use craft::menu::ribbon::{Gallery, GalleryFace, GalleryItem, GalleryMore, RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button};
-use craft::ui::contract::{
+use waraq::behavior::{Selection, SelectionChange, keyed};
+use waraq::keymap::CommandRef;
+use waraq::menu::ribbon::{Gallery, GalleryFace, GalleryItem, GalleryMore, RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button};
+use waraq::ui::contract::{
     Bind, BodyCx, CollectionEvent, PopupKind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing, Trigger,
 };
-use craft::ui::fonts::FontRef;
-use craft::ui::list::{ThumbAspect, ThumbSize};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::primitives::{ContentPainterCx, DocRun, DocText, FacePaint, PaintShape};
-use craft::ui::style::DataColor;
-use craft::ui::tile_grid::{CaptionPlace, PictureEdge, Tile, TileGrid, TileGroup};
+use waraq::ui::fonts::FontRef;
+use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::primitives::{ContentPainterCx, DocRun, DocText, FacePaint, PaintShape};
+use waraq::ui::style::DataColor;
+use waraq::ui::tile_grid::{CaptionPlace, PictureEdge, Tile, TileGrid, TileGroup};
 use egui::{Color32, CornerRadius, Rect, Ui, pos2, vec2};
 use serde_json::json;
 
 /// Opens the document design controls in the ribbon.
 pub(crate) fn design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
-    let themes = deckcraft_model::theme::builtin_themes();
+    let themes = slideswaraq_model::theme::builtin_themes();
     let current = app.session.active().and_then(|d| d.doc.masters.first().map(|m| m.theme.name.clone())).unwrap_or_default();
     let names: Vec<_> = themes.iter().map(|t| t.name.clone()).collect();
     let paints: Vec<Box<dyn Fn(&ContentPainterCx, Rect) + '_>> = themes
@@ -55,8 +55,8 @@ pub(crate) fn design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         Button::command("app.browseThemeDialog").label(tl!("Browse for Themes…")).icon(Icon::Themes.id()).show(ui);
     });
     if let Some(th) = app.session.active().and_then(|d| d.doc.masters.first().map(|m| m.theme.clone())) {
-        let variants = deckcraft_model::theme::theme_variants(&th);
-        let tiles: Vec<_> = variants.iter().map(|c| deckcraft_model::Theme { colors: c.clone(), ..th.clone() }).collect();
+        let variants = slideswaraq_model::theme::theme_variants(&th);
+        let tiles: Vec<_> = variants.iter().map(|c| slideswaraq_model::Theme { colors: c.clone(), ..th.clone() }).collect();
         let current = variants.iter().position(|c| c.colors == th.colors.colors);
         let paints: Vec<Box<dyn Fn(&ContentPainterCx, Rect) + '_>> = tiles
             .iter()
@@ -84,7 +84,7 @@ pub(crate) fn design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         ui.horizontal(|ui| {
             let button = Button::new(tl!("Colors")).icon(Icon::Colors.id()).arrangement(Arrangement::Stacked).popup(PopupKind::Menu).show(ui);
             Menu::new(tl!("Colors")).opened_by(&button.response, Trigger::Click).show(ui, |ui, _| {
-                for (i, cs) in deckcraft_model::theme::builtin_color_schemes().into_iter().enumerate() {
+                for (i, cs) in slideswaraq_model::theme::builtin_color_schemes().into_iter().enumerate() {
                     let colors = cs.colors;
                     let sample = FacePaint::new(i as u64, move |cx, r| {
                         cx.with_draw(|draw| {
@@ -105,7 +105,7 @@ pub(crate) fn design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             });
             let button = Button::new(tl!("Fonts")).icon(Icon::Fonts.id()).arrangement(Arrangement::Stacked).popup(PopupKind::Menu).show(ui);
             Menu::new(tl!("Fonts")).opened_by(&button.response, Trigger::Click).show(ui, |ui, _| {
-                for fs in deckcraft_model::theme::builtin_font_schemes() {
+                for fs in slideswaraq_model::theme::builtin_font_schemes() {
                     if MenuItem::new(fs.name.clone()).detail(format!("{} / {}", fs.major.latin, fs.minor.latin)).show(ui).ran {
                         let _ = app.run("design.fonts", json!({"name": fs.name}));
                     }
@@ -116,7 +116,7 @@ pub(crate) fn design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             });
             let button = Button::new(tl!("Effects")).icon(Icon::ShapeEffects.id()).arrangement(Arrangement::Stacked).popup(PopupKind::Menu).show(ui);
             Menu::new(tl!("Effects")).opened_by(&button.response, Trigger::Click).show(ui, |ui, _| {
-                for fs in deckcraft_model::theme::builtin_format_schemes() {
+                for fs in slideswaraq_model::theme::builtin_format_schemes() {
                     if MenuItem::new(fs.name.clone()).show(ui).ran {
                         let _ = app.run("design.effects", json!({"name": fs.name}));
                     }
@@ -130,10 +130,10 @@ pub(crate) fn design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             Menu::new(crate::i18n::t_flat("Background Styles")).opened_by(&button.response, Trigger::Click).show(ui, |ui, cx| {
                 let scheme = app.color_scheme();
                 let slots = [
-                    deckcraft_color::SchemeSlot::Lt1,
-                    deckcraft_color::SchemeSlot::Lt2,
-                    deckcraft_color::SchemeSlot::Dk2,
-                    deckcraft_color::SchemeSlot::Dk1,
+                    slideswaraq_color::SchemeSlot::Lt1,
+                    slideswaraq_color::SchemeSlot::Lt2,
+                    slideswaraq_color::SchemeSlot::Dk2,
+                    slideswaraq_color::SchemeSlot::Dk1,
                 ];
                 let grid = TileGrid::new(crate::i18n::t_flat("Background Styles"))
                     .natural_height(true)
@@ -193,9 +193,9 @@ pub(crate) fn design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
 }
 
 /// Paints the document colours of a theme, with the interface's border role.
-pub fn paint_theme_tile(cx: &ContentPainterCx<'_>, r: Rect, th: &deckcraft_model::Theme) {
-    let bg = DataColor::new(theme::to_color32(th.colors.get(deckcraft_color::SchemeSlot::Lt1)));
-    let fg = DataColor::new(theme::to_color32(th.colors.get(deckcraft_color::SchemeSlot::Dk1)));
+pub fn paint_theme_tile(cx: &ContentPainterCx<'_>, r: Rect, th: &slideswaraq_model::Theme) {
+    let bg = DataColor::new(theme::to_color32(th.colors.get(slideswaraq_color::SchemeSlot::Lt1)));
+    let fg = DataColor::new(theme::to_color32(th.colors.get(slideswaraq_color::SchemeSlot::Dk1)));
     cx.with_draw(|draw| {
         let outline = PaintShape::Rect(r, CornerRadius::same(2));
         draw.data_fill(&outline, bg);
@@ -206,7 +206,7 @@ pub fn paint_theme_tile(cx: &ContentPainterCx<'_>, r: Rect, th: &deckcraft_model
             let bar = Rect::from_min_size(pos2(r.min.x + 8.0 + k as f32 * width, r.max.y - 11.0), vec2(width - 1.5, 5.0));
             draw.data_fill(&PaintShape::Rect(bar, CornerRadius::ZERO), DataColor::new(theme::to_color32(*color)));
         }
-        draw.stroke(&outline, craft::ui::primitives::StrokeWidth::Thin, draw.role(|c| c.line.border));
+        draw.stroke(&outline, waraq::ui::primitives::StrokeWidth::Thin, draw.role(|c| c.line.border));
     });
 }
 

@@ -2,15 +2,15 @@ use super::commands::{ShowCommands, ShowWindow, run_command};
 use super::{Presentation, Show, ShowZoomInputs, Ui};
 use crate::presenter::{Command, Preview, Snapshot, SnapshotDelta};
 use crate::presenter_view::{NextPic, PresenterModel, PreviewPic, presenter_body, slide_aspect};
-use craft::behavior::kurbo::{Point, Rect, Size};
-use craft::i18n::Word;
-use craft::ui::contract::{Politeness, Show as _};
-use craft::ui::notices::{Notice, NoticeAction, NoticeLayout};
-use craft::ui::runtime::commands::{CommandRef, CommandSet as _};
-use craft::ui::runtime::env::Env;
-use craft::ui::shell::{ViewportWindow, ViewportWindowKind};
-use craft::web_host::link::{LinkError, LinkState, WindowLink};
-use deckcraft_render::RenderOpts;
+use waraq::behavior::kurbo::{Point, Rect, Size};
+use waraq::i18n::Word;
+use waraq::ui::contract::{Politeness, Show as _};
+use waraq::ui::notices::{Notice, NoticeAction, NoticeLayout};
+use waraq::ui::runtime::commands::{CommandRef, CommandSet as _};
+use waraq::ui::runtime::env::Env;
+use waraq::ui::shell::{ViewportWindow, ViewportWindowKind};
+use waraq::web_host::link::{LinkError, LinkState, WindowLink};
+use slideswaraq_render::RenderOpts;
 use std::sync::Arc;
 
 pub(super) const NOTES_DEFAULT: f32 = 18.0;
@@ -81,7 +81,7 @@ pub(crate) fn format_elapsed(secs: f64) -> String {
 /// Shows one presenter pass and returns whether the audience show continues.
 pub(super) fn presenter_pass(ui: &mut Ui, app: &mut crate::SlideApp, show: &mut Show, doc: &Arc<Presentation>, now: f64) -> bool {
     // A companion window takes no page room; measuring the page must not drain its link or open a window.
-    if craft::ui::runtime::measure::active(ui.ctx()) {
+    if waraq::ui::runtime::measure::active(ui.ctx()) {
         return true;
     }
     // PLAN: assumed Show::presenter_viewport: Option<egui::ViewportId> (show-w4)
@@ -91,7 +91,7 @@ pub(super) fn presenter_pass(ui: &mut Ui, app: &mut crate::SlideApp, show: &mut 
     }
     let size = Size::new(doc.slide_size.width, doc.slide_size.height);
     // The show page scopes the fitted, edge-to-edge scheme; both windows use those same zoom units.
-    let scheme = Env::of(ui).view().get::<craft::behavior::ZoomScheme>();
+    let scheme = Env::of(ui).view().get::<waraq::behavior::ZoomScheme>();
     let zoom = ShowZoomInputs { size, pixels_per_point: ui.ctx().pixels_per_point(), scheme: &scheme };
     show.frames.initialize(ui.ctx(), &app.host, super::frames::ShowFrameOptions::default());
 
@@ -104,7 +104,7 @@ pub(super) fn presenter_pass(ui: &mut Ui, app: &mut crate::SlideApp, show: &mut 
         keep
     } else {
         show.frames.request_preview(ui.ctx(), Arc::clone(doc), show.state.peek_next(doc));
-        let empty_notes = deckcraft_model::text::TextBody::default();
+        let empty_notes = slideswaraq_model::text::TextBody::default();
         let source = crate::thumb_source::DeckThumbs::new(Arc::clone(doc), false);
         let thumbs = crate::thumb_source::thumbnails(ui.ctx());
         let mut out = Vec::new();
@@ -135,7 +135,7 @@ pub(super) fn presenter_pass(ui: &mut Ui, app: &mut crate::SlideApp, show: &mut 
                 },
                 slides: super::GridSource::Deck { doc, thumbs: &thumbs, source: &source },
             };
-            ViewportWindow::new(Word::plain("Presenter View — DeckCraft"))
+            ViewportWindow::new(Word::plain("Presenter View — SlidesWaraq"))
                 .kind(ViewportWindowKind::App)
                 // The view lays itself out over the window's room: the pictures, notes and slide grid fit it, and the
                 // notes and the grid scroll themselves.
@@ -143,7 +143,7 @@ pub(super) fn presenter_pass(ui: &mut Ui, app: &mut crate::SlideApp, show: &mut 
                 .takes_unfocused_keys()
                 .opens_over_full_screen()
                 .show(ui, |ui, cx| {
-                    if !craft::ui::runtime::measure::active(ui.ctx()) {
+                    if !waraq::ui::runtime::measure::active(ui.ctx()) {
                         viewport = Some(ui.ctx().viewport_id());
                     }
                     presenter_body(ui, cx, &model, &mut out);
@@ -280,7 +280,7 @@ fn update_remote_grid(show: &mut Show, doc: &Presentation) {
         let (width, height) = (doc.slide_size.width.max(1.0), doc.slide_size.height.max(1.0));
         let scale = REMOTE_THUMB / width.max(height);
         let size = (((width * scale).round() as u32).max(1), ((height * scale).round() as u32).max(1));
-        let image = deckcraft_render::render_slide(doc, slide, &RenderOpts { scale, size: Some(size), ..Default::default() });
+        let image = slideswaraq_render::render_slide(doc, slide, &RenderOpts { scale, size: Some(size), ..Default::default() });
         if let Some(preview) = Preview::from_image(&crate::textures::to_color_image(&image, false)) {
             show.remote_grid.push(preview);
         } else {
@@ -290,14 +290,14 @@ fn update_remote_grid(show: &mut Show, doc: &Presentation) {
 }
 
 fn retry_notice(ui: &mut Ui) -> bool {
-    let mut notice = Notice::new(craft::theme::variant::Tone::Warn, Word::plain("Popup blocked. Allow popups, then click to retry."))
+    let mut notice = Notice::new(waraq::theme::variant::Tone::Warn, Word::plain("Popup blocked. Allow popups, then click to retry."))
         .layout(NoticeLayout::Card)
         .announce(Politeness::Polite)
         .action(NoticeAction::new(Word::plain("Open presenter window")));
     let room = ui.available_rect_before_wrap();
-    let size = notice.measure_in(ui, craft::behavior::Proposal::Width(room.width()));
+    let size = notice.measure_in(ui, waraq::behavior::Proposal::Width(room.width()));
     let at = match Env::of(ui).view().direction() {
-        craft::i18n::Direction::Rtl => room.min,
+        waraq::i18n::Direction::Rtl => room.min,
         _ => egui::pos2(room.max.x - size.x, room.min.y),
     };
     // No framework slot places the notice at the page's top end, where production's button sat.

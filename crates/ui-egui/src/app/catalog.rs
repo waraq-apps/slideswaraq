@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use crate::{Session, SlideApp};
-use craft::keymap::{Binding, CommandDef, CommandRef, Scope};
-use craft::ui::runtime::commands::{AppCatalog, CommandState, CommandStates};
+use waraq::keymap::{Binding, CommandDef, CommandRef, Scope};
+use waraq::ui::runtime::commands::{AppCatalog, CommandState, CommandStates};
 use serde_json::Value;
 
 /// A UI command and its parameter documentation.
@@ -60,7 +60,7 @@ pub static UI_COMMANDS: &[UiCommand] = &[
         label: "Print",
         params: "{layout?, perPage?, slides?, includeHidden?, frame?, paper?: letter|a4|legal|a3, orientation?: portrait|landscape}",
     },
-    UiCommand { id: "app.about", label: "About DeckCraft", params: "{}" },
+    UiCommand { id: "app.about", label: "About SlidesWaraq", params: "{}" },
     UiCommand { id: "app.checkUpdates", label: "Check for Updates…", params: "{}" },
     UiCommand { id: "app.palette", label: "Command Palette", params: "{}" },
     UiCommand { id: "app.preferences", label: "Preferences…", params: "{}" },

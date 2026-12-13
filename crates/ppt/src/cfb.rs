@@ -2,7 +2,7 @@
 //! fixed-size sectors chained by a FAT, a directory of 128-byte entries arranged as one sibling
 //! tree per storage, and a mini stream (with its own mini FAT) for streams under 4096 bytes.
 //!
-//! Ported from FilmCraft's clean-room `filmcraft-cfb` reader (same owner and licence), with every
+//! Ported from FilmWaraq's clean-room `filmwaraq-cfb` reader (same owner and licence), with every
 //! read bounds-checked through `get` and every chain bounded by the file's sector count, so a
 //! damaged file gives an error, never a panic or an endless loop.
 

@@ -1,4 +1,4 @@
-//! DeckCraft geometry: units, shape transforms and preset shape generators.
+//! SlidesWaraq geometry: units, shape transforms and preset shape generators.
 //!
 //! The document model keeps positions in points (1/72 inch) as `f64`. Office Open XML stores EMU
 //! (English Metric Units, 12 700 per point); [`emu_to_pt`] and [`pt_to_emu`] convert losslessly for
@@ -10,9 +10,9 @@ pub mod morph;
 pub mod squircle;
 
 pub use kurbo::{Affine, BezPath, PathEl, Point, Rect, Shape as KurboShape, Size, Vec2};
-// Placement, units and preset and warp geometry are DrawingML's, shared in craft-libs
-// (`craft_drawingml`, craft-libs#778 and #792).
-pub use craft_drawingml::{EMU_PER_CM, EMU_PER_IN, EMU_PER_PT, Xfrm, emu_to_pt, group_child_affine, preset, pt_to_emu, warp};
+// Placement, units and preset and warp geometry are DrawingML's, shared in waraq-libs
+// (`waraq_drawingml`, waraq-libs#778 and #792).
+pub use waraq_drawingml::{EMU_PER_CM, EMU_PER_IN, EMU_PER_PT, Xfrm, emu_to_pt, group_child_affine, preset, pt_to_emu, warp};
 use serde::{Deserialize, Serialize};
 
 /// Display units for measurements (inches on US English systems, centimetres elsewhere).

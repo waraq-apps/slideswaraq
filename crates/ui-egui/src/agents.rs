@@ -1,34 +1,34 @@
-//! Agents in the open window: while the ArtCraft Launcher's *Settings › AI agents* switch names
-//! DeckCraft, the window serves its control channel to agents on loopback.
+//! Agents in the open window: while the Waraq Hub's *Settings › AI agents* switch names
+//! SlidesWaraq, the window serves its control channel to agents on loopback.
 //!
-//! The switch, the control server, its token and the connection file `deckcraft-cli mcp` finds the
-//! window by are the framework's (`craft::automation::agents::AgentSwitch` and `AgentLink`).
-//! DeckCraft supplies its agent settings (saved by `app.agents`), answers the requests with its own
+//! The switch, the control server, its token and the connection file `slideswaraq-cli mcp` finds the
+//! window by are the framework's (`waraq::automation::agents::AgentSwitch` and `AgentLink`).
+//! SlidesWaraq supplies its agent settings (saved by `app.agents`), answers the requests with its own
 //! control methods ([`crate::control`]) and confines every file they open or save to the agent
-//! folders: those set in Preferences › AI Integrations, or `Documents/ArtCraft/Agents/DeckCraft`
+//! folders: those set in Preferences › AI Integrations, or `Documents/Waraq/Agents/SlidesWaraq`
 //! for an empty one. Without a folder of a kind, that kind of access is refused.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use craft::automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, AgentSwitch, LinkProblem};
-use craft::automation::control::ControlChannel;
-use craft::ui::runtime::windows::WindowHost;
-use deckcraft_engine::file_access::{self, AutomationRoots};
+use waraq::automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, AgentSwitch, LinkProblem};
+use waraq::automation::control::ControlChannel;
+use waraq::ui::runtime::windows::WindowHost;
+use slideswaraq_engine::file_access::{self, AutomationRoots};
 use serde_json::{Value, json};
 
 use crate::SlideApp;
 
-/// The id the ArtCraft Launcher's app list names DeckCraft by (its catalog id).
-pub const LAUNCHER_APP_ID: &str = "deckcraft";
-/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/DeckCraft`).
-pub const APP_NAME: &str = "DeckCraft";
+/// The id the Waraq Hub's app list names SlidesWaraq by (its catalog id).
+pub const LAUNCHER_APP_ID: &str = "slideswaraq";
+/// The app's name in messages and its default agent folder (`Documents/Waraq/Agents/SlidesWaraq`).
+pub const APP_NAME: &str = "SlidesWaraq";
 /// The id of the Preferences page of the agent settings, and the key they sit under in its draft.
 pub const PAGE: &str = "integrations";
-/// The page's title in Preferences, as PhotoCraft names it.
+/// The page's title in Preferences, as PhotoWaraq names it.
 pub const PAGE_TITLE: &str = "AI Integrations";
 
-/// Saves the agent settings where `deckcraft-cli mcp` reads them; `Err` says why it couldn't.
+/// Saves the agent settings where `slideswaraq-cli mcp` reads them; `Err` says why it couldn't.
 pub type SaveFn = Box<dyn Fn(&AgentSettings) -> Result<(), String>>;
 
 /// The agents link of the open window.
@@ -54,7 +54,7 @@ impl Agents {
             switch,
             settings,
             save,
-            default_folder: craft::control::agents::default_folder(APP_NAME),
+            default_folder: waraq::control::agents::default_folder(APP_NAME),
         }
     }
 
@@ -89,9 +89,9 @@ impl Agents {
         self.switch.mcp_flag()
     }
 
-    /// Whether the launcher's switch lets agents use DeckCraft now.
+    /// Whether the launcher's switch lets agents use SlidesWaraq now.
     pub fn allowed(&self) -> bool {
-        // DeckCraft had no agent consent of its own before the switch.
+        // SlidesWaraq had no agent consent of its own before the switch.
         self.switch.allows(false)
     }
 
@@ -150,7 +150,7 @@ const KEYS: [&str; 4] = ["controlPort", "readRoot", "writeRoot", "whenAppClosed"
 /// widening those is the person's choice.
 pub(crate) fn command(app: &mut SlideApp, p: &Value) -> Result<Value, String> {
     let Some(agents) = app.agents.as_mut() else {
-        return Err("agents can't use this window: it keeps no preferences (DECKCRAFT_NO_PREFS), or it is a nightly".into());
+        return Err("agents can't use this window: it keeps no preferences (SLIDESWARAQ_NO_PREFS), or it is a nightly".into());
     };
     if let Some(given) = p.as_object().filter(|o| !o.is_empty()) {
         if let Some(unknown) = given.keys().find(|k| !KEYS.contains(&k.as_str())) {

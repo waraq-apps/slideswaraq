@@ -4,7 +4,7 @@ use super::SlideApp;
 /// the caret, else the first run of the first selected shape; US English when none says.
 pub fn selected_language(app: &SlideApp) -> (String, bool) {
     let Some(st) = app.session.active() else { return ("en-US".into(), false) };
-    let run = |sh: &deckcraft_model::Shape, at: Option<(usize, usize)>| -> Option<deckcraft_model::RunProps> {
+    let run = |sh: &slideswaraq_model::Shape, at: Option<(usize, usize)>| -> Option<slideswaraq_model::RunProps> {
         let t = sh.text.as_ref()?;
         if let Some((p, c)) = at {
             let para = t.paragraphs.get(p)?;
@@ -27,26 +27,26 @@ pub fn selected_language(app: &SlideApp) -> (String, bool) {
     (props.lang.unwrap_or_else(|| "en-US".into()), props.no_proof == Some(true))
 }
 
-use craft::behavior::{Selection, keyed};
-use craft::ui::contract::{Bind, SelectMode, Show as _, ShowCollection as _};
-use craft::ui::dialog::DialogHost;
-use craft::ui::display::Text;
-use craft::ui::list::{List, ListRow};
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
+use waraq::behavior::{Selection, keyed};
+use waraq::ui::contract::{Bind, SelectMode, Show as _, ShowCollection as _};
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::display::Text;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
 use egui::Context;
 use serde_json::{Value, json};
 
 /// Opens proofing language and scope settings for the current selection.
 pub(crate) fn open(app: &SlideApp, ctx: &Context, _params: &Value) -> HostedParamDialog {
     let (language, no_proof) = selected_language(app);
-    let has_selection = deckcraft_engine::cmd::has_text_or_shapes(&app.session).is_ok();
+    let has_selection = slideswaraq_engine::cmd::has_text_or_shapes(&app.session).is_ok();
     let own = (!crate::squiggles::LANGS.iter().any(|(_, tag)| tag.eq_ignore_ascii_case(&language))).then(|| language.clone());
     let rows: Vec<_> = own
         .into_iter()
         .chain(crate::squiggles::LANGS.iter().map(|(_, tag)| (*tag).to_owned()))
         .map(|tag| {
             let name = crate::squiggles::display_lang_name(ctx, &tag);
-            let dictionary = deckcraft_engine::spell::dictionary(&tag).is_some();
+            let dictionary = slideswaraq_engine::spell::dictionary(&tag).is_some();
             (name, tag, dictionary)
         })
         .collect();

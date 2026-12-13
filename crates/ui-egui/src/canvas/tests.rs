@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use craft::behavior::CursorIcon;
-use deckcraft_engine::Session;
-use deckcraft_geom::Point;
+use waraq::behavior::CursorIcon;
+use slideswaraq_engine::Session;
+use slideswaraq_geom::Point;
 use egui::accesskit::Role;
 use egui::{Event, Modifiers, MouseWheelUnit, Pos2, TouchPhase, pos2, vec2};
 use egui_kittest::Harness;
@@ -19,7 +19,7 @@ use crate::{Services, SlideApp};
 fn resize_cursor_tracks_rotation() {
     let mut s = Session::with_new();
     let id = s.execute("shape.insert", &json!({"preset": "rect", "rect": [100.0, 100.0, 100.0, 100.0]})).unwrap()["id"].as_u64().unwrap() as u32;
-    let sid = deckcraft_model::ShapeId(id);
+    let sid = slideswaraq_model::ShapeId(id);
     assert_eq!(resize_cursor(&s, sid, 0), CursorIcon::ResizeNwSe);
     assert_eq!(resize_cursor(&s, sid, 4), CursorIcon::ResizeNwSe);
     assert_eq!(resize_cursor(&s, sid, 2), CursorIcon::ResizeNeSw);
@@ -58,7 +58,7 @@ fn resize_cursor_tracks_rotation() {
 fn a_wide_shape_keeps_its_corner_cursors_diagonal() {
     let mut s = Session::with_new();
     let id = s.execute("shape.insert", &json!({"preset": "rect", "rect": [100.0, 100.0, 400.0, 80.0]})).unwrap()["id"].as_u64().unwrap() as u32;
-    let sid = deckcraft_model::ShapeId(id);
+    let sid = slideswaraq_model::ShapeId(id);
     assert_eq!(resize_cursor(&s, sid, 0), CursorIcon::ResizeNwSe, "the NW corner drags NW-SE");
     assert_eq!(resize_cursor(&s, sid, 4), CursorIcon::ResizeNwSe, "the SE corner drags NW-SE");
     assert_eq!(resize_cursor(&s, sid, 2), CursorIcon::ResizeNeSw, "the NE corner drags NE-SW");
@@ -198,11 +198,11 @@ fn animation_painter_sets_the_cursor() {
     assert_eq!(h.output().platform_output.cursor_icon, egui::CursorIcon::Copy, "the animation painter arms the Copy cursor");
 }
 
-fn app_with_table() -> (Harness<'static, SlideApp>, deckcraft_model::ShapeId) {
+fn app_with_table() -> (Harness<'static, SlideApp>, slideswaraq_model::ShapeId) {
     let mut s = Session::with_new();
     let data = json!([["Hello world", "b"], ["c", ""]]);
     let r = s.execute("insert.table", &json!({"rows": 2, "cols": 2, "rect": [100.0, 100.0, 400.0, 80.0], "data": data})).unwrap();
-    let id = deckcraft_model::ShapeId(r["id"].as_u64().unwrap() as u32);
+    let id = slideswaraq_model::ShapeId(r["id"].as_u64().unwrap() as u32);
     s.execute("edit.deselect", &json!({})).unwrap();
     let mut h = crate::test_harness::harness_with(s, Services::default(), Harness::builder().with_size(vec2(1200.0, 800.0)), |_| {});
     h.run_steps(2);
@@ -232,9 +232,9 @@ fn empty_bullet_preview_follows_click_type_enter_and_toggle() {
     h.run_steps(3);
     let st = h.state().session.active().unwrap();
     let sh =
-        st.shapes().iter().find(|s| s.ph_type() == Some(deckcraft_model::PhType::Body) || s.ph_type() == Some(deckcraft_model::PhType::Obj)).unwrap();
+        st.shapes().iter().find(|s| s.ph_type() == Some(slideswaraq_model::PhType::Body) || s.ph_type() == Some(slideswaraq_model::PhType::Obj)).unwrap();
     let id = sh.id;
-    let x = deckcraft_engine::cmd::xfrm_of(&st.doc, &st.selection, sh);
+    let x = slideswaraq_engine::cmd::xfrm_of(&st.doc, &st.selection, sh);
     let p = screen(h.state(), x.x + 40.0, x.y + 20.0);
     click(&mut h, p);
     h.run_steps(3);
@@ -242,7 +242,7 @@ fn empty_bullet_preview_follows_click_type_enter_and_toggle() {
         let st = h.state().session.active().unwrap();
         let ts = st.selection.text.as_ref().expect("click starts typing");
         assert_eq!(ts.shape, id);
-        deckcraft_engine::cmd::text::caret_line(st, ts).unwrap().0
+        slideswaraq_engine::cmd::text::caret_line(st, ts).unwrap().0
     };
     let first = caret(&h);
     let first_text = "First point";
@@ -255,7 +255,7 @@ fn empty_bullet_preview_follows_click_type_enter_and_toggle() {
     assert!(second.y > first.y);
     let st = h.state().session.active().unwrap();
     let ts = st.selection.text.as_ref().unwrap();
-    let layout = deckcraft_engine::cmd::text::layout_for(st, ts).unwrap();
+    let layout = slideswaraq_engine::cmd::text::layout_for(st, ts).unwrap();
     assert_eq!(layout.empty_bullets.len(), 1);
     assert_eq!(layout.empty_bullets[0].para, ts.caret.0);
     let renders = h.state().picture.canvas_renders;
@@ -269,14 +269,14 @@ fn empty_bullet_preview_follows_click_type_enter_and_toggle() {
     h.run_steps(3);
     let st = h.state().session.active().unwrap();
     let ts = st.selection.text.as_ref().unwrap();
-    assert_eq!(deckcraft_engine::cmd::text::body_of(st, ts).unwrap().text(), format!("{first_text}\n{second_text}"));
-    assert!(deckcraft_engine::cmd::text::layout_for(st, ts).unwrap().empty_bullets.is_empty());
+    assert_eq!(slideswaraq_engine::cmd::text::body_of(st, ts).unwrap().text(), format!("{first_text}\n{second_text}"));
+    assert!(slideswaraq_engine::cmd::text::layout_for(st, ts).unwrap().empty_bullets.is_empty());
     h.key_press(egui::Key::Enter);
     h.run_steps(3);
     h.state_mut().run("format.bullets", json!({})).unwrap();
     h.run_steps(3);
     let st = h.state().session.active().unwrap();
-    assert!(deckcraft_engine::cmd::text::layout_for(st, st.selection.text.as_ref().unwrap()).unwrap().empty_bullets.is_empty());
+    assert!(slideswaraq_engine::cmd::text::layout_for(st, st.selection.text.as_ref().unwrap()).unwrap().empty_bullets.is_empty());
 }
 
 /// Double-clicking a table cell edits it with the caret drawn in that cell, where clicked.
@@ -293,7 +293,7 @@ fn double_click_in_a_table_cell_shows_the_caret_there() {
     let ts = st.selection.text.clone().expect("editing the cell");
     assert_eq!((ts.shape, ts.cell), (id, Some((1, 1))));
     assert!(!ts.is_range(), "no range in the empty cell");
-    let (top, bottom) = deckcraft_engine::cmd::text::caret_line(st, &ts).expect("the cell's text has a caret");
+    let (top, bottom) = slideswaraq_engine::cmd::text::caret_line(st, &ts).expect("the cell's text has a caret");
     for q in [top, bottom] {
         assert!(q.x > 300.0 && q.x < 500.0 && q.y >= 140.0 && q.y <= 180.0, "caret {q:?} outside cell (1, 1)");
     }
@@ -303,7 +303,7 @@ fn double_click_in_a_table_cell_shows_the_caret_there() {
     let st = harness.state().session.active().unwrap();
     let ts = st.selection.text.clone().unwrap();
     assert_eq!((ts.cell, ts.caret), (Some((0, 0)), (0, 0)));
-    let (top, _) = deckcraft_engine::cmd::text::caret_line(st, &ts).unwrap();
+    let (top, _) = slideswaraq_engine::cmd::text::caret_line(st, &ts).unwrap();
     assert!(top.x > 100.0 && top.x < 120.0 && top.y >= 100.0 && top.y < 140.0, "caret {top:?} at the start of cell (0, 0)");
 }
 
@@ -326,7 +326,7 @@ fn table_borders_resize_with_the_pointer() {
     harness.drop_at(q);
     harness.run_steps(2);
     let st = harness.state().session.active().unwrap();
-    let deckcraft_model::ShapeKind::Table(t) = &st.shape(id).unwrap().kind else { panic!("not a table") };
+    let slideswaraq_model::ShapeKind::Table(t) = &st.shape(id).unwrap().kind else { panic!("not a table") };
     assert!((t.cols[0] - 240.0).abs() < 0.5 && (t.cols[1] - 160.0).abs() < 0.5, "{:?}", t.cols);
 }
 
@@ -337,7 +337,7 @@ fn escape_during_a_line_drag_inserts_no_line() {
     let shapes = |h: &Harness<'_, SlideApp>| h.state().session.active().unwrap().shapes().len();
     let undo = |h: &Harness<'_, SlideApp>| h.state().session.active().unwrap().history.undo.len();
     let (before, undone) = (shapes(&harness), undo(&harness));
-    harness.state_mut().session.set_tool(deckcraft_engine::ToolKind::Shape { preset: "line".into() });
+    harness.state_mut().session.set_tool(slideswaraq_engine::ToolKind::Shape { preset: "line".into() });
     let (p, q) = (screen(harness.state(), 450.0, 250.0), screen(harness.state(), 600.0, 330.0));
     harness.hover_at(p);
     harness.step();
@@ -530,11 +530,11 @@ fn canvas_menu_rows_follow_the_selection() {
         } else {
             let inserted = if matches!(case, Case::Picture) {
                 // This fixture's pixels are generated here and belong to this test.
-                let png = deckcraft_render::Image { width: 1, height: 1, pixels: vec![80, 120, 160, 255] }.to_png();
+                let png = slideswaraq_render::Image { width: 1, height: 1, pixels: vec![80, 120, 160, 255] }.to_png();
                 h.state_mut()
                     .run(
                         "insert.picture",
-                        json!({"name": "menu.png", "data": deckcraft_engine::cmd::base64_encode(&png), "rect": [200, 150, 300, 200]}),
+                        json!({"name": "menu.png", "data": slideswaraq_engine::cmd::base64_encode(&png), "rect": [200, 150, 300, 200]}),
                     )
                     .unwrap()
             } else if matches!(case, Case::Line) {
@@ -542,7 +542,7 @@ fn canvas_menu_rows_follow_the_selection() {
             } else {
                 h.state_mut().run("shape.insert", json!({"preset": "rect", "rect": [200, 150, 300, 200]})).unwrap()
             };
-            Some(deckcraft_model::ShapeId(inserted["id"].as_u64().unwrap() as u32))
+            Some(slideswaraq_model::ShapeId(inserted["id"].as_u64().unwrap() as u32))
         };
         match case {
             Case::Text => {
@@ -567,8 +567,8 @@ fn canvas_menu_rows_follow_the_selection() {
             h.state_mut().squiggles.disabled = false;
             h.state_mut().squiggles.settle(&st);
             let para = &st.shape(id.unwrap()).unwrap().text.as_ref().unwrap().paragraphs[1];
-            let repeated = deckcraft_engine::spell::repeated(para, "en-US").into_iter().next().unwrap();
-            let (a, b) = deckcraft_engine::cmd::text::range_underlines(&st, id.unwrap(), &[(1, repeated.start, repeated.end)])[0];
+            let repeated = slideswaraq_engine::spell::repeated(para, "en-US").into_iter().next().unwrap();
+            let (a, b) = slideswaraq_engine::cmd::text::range_underlines(&st, id.unwrap(), &[(1, repeated.start, repeated.end)])[0];
             screen(h.state(), (a.x + b.x) / 2.0, a.y - 2.0)
         } else {
             let at = if matches!(case, Case::Empty) { Point::new(700.0, 420.0) } else { Point::new(350.0, 250.0) };
@@ -615,15 +615,15 @@ fn delete_repeated_word_leaves_text_that_changed_under_the_menu() {
     let mut h = harness();
     h.state_mut().run("slide.layout", json!({"layout": "blank"})).unwrap();
     let id = h.state_mut().run("shape.insert", json!({"preset": "rect", "rect": [200, 150, 300, 200]})).unwrap()["id"].clone();
-    let id = deckcraft_model::ShapeId(id.as_u64().unwrap() as u32);
+    let id = slideswaraq_model::ShapeId(id.as_u64().unwrap() as u32);
     h.state_mut().run("text.set", json!({"id": id, "text": "go go now"})).unwrap();
     h.run_steps(3);
     let st = h.state().session.active().unwrap().clone();
     h.state_mut().squiggles.disabled = false;
     h.state_mut().squiggles.settle(&st);
     let para = &st.shape(id).unwrap().text.as_ref().unwrap().paragraphs[0];
-    let repeated = deckcraft_engine::spell::repeated(para, "en-US").into_iter().next().unwrap();
-    let (a, b) = deckcraft_engine::cmd::text::range_underlines(&st, id, &[(0, repeated.start, repeated.end)])[0];
+    let repeated = slideswaraq_engine::spell::repeated(para, "en-US").into_iter().next().unwrap();
+    let (a, b) = slideswaraq_engine::cmd::text::range_underlines(&st, id, &[(0, repeated.start, repeated.end)])[0];
     let word = screen(h.state(), (a.x + b.x) / 2.0, a.y - 2.0);
     right_click(&mut h, word);
     assert!(h.query_by_role_and_label(Role::MenuItem, "Delete Repeated Word").is_some());

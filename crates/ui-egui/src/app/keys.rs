@@ -1,7 +1,7 @@
 use super::SlideApp;
-use craft::keymap::{Chord, Key, Mods as KeyMods};
-use craft::ui::runtime::focus;
-use craft::ui::runtime::keys::{Intent, with_window_intents};
+use waraq::keymap::{Chord, Key, Mods as KeyMods};
+use waraq::ui::runtime::focus;
+use waraq::ui::runtime::keys::{Intent, with_window_intents};
 
 /// Alt+1 addresses slot zero; Alt+9 addresses slot eight. There is no Alt+0 slot.
 pub(crate) const QAT_CLAIMS: &[Chord] = &[
@@ -127,5 +127,5 @@ pub(super) fn color_image_png(image: &egui::ColorImage) -> Result<Vec<u8>, Strin
     }
     let [w, h] = image.size;
     let rgba: Vec<u8> = image.pixels.iter().flat_map(|c| c.to_array()).collect();
-    Ok(deckcraft_render::Image { width: w as u32, height: h as u32, pixels: rgba }.to_png())
+    Ok(slideswaraq_render::Image { width: w as u32, height: h as u32, pixels: rgba }.to_png())
 }

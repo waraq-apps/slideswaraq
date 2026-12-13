@@ -32,7 +32,7 @@ pub struct Tokens {
     pub hover: Color32,
     pub pressed: Color32,
     pub selected: Color32,
-    /// DeckCraft's accent (tabs underline, selected thumbnail, primary buttons).
+    /// SlidesWaraq's accent (tabs underline, selected thumbnail, primary buttons).
     pub accent: Color32,
     pub accent_text: Color32,
     pub contextual: Color32,
@@ -170,7 +170,7 @@ pub fn apply(ctx: &egui::Context, t: &Tokens) {
     });
 }
 
-/// UI fonts: Inter (from craft-fonts) when embedded, a Japanese UI face for CJK, then egui's.
+/// UI fonts: Inter (from waraq-fonts) when embedded, a Japanese UI face for CJK, then egui's.
 pub fn install_fonts(ctx: &egui::Context) {
     install_fonts_with(ctx, &[]);
 }
@@ -178,18 +178,18 @@ pub fn install_fonts(ctx: &egui::Context) {
 /// [`install_fonts`], with `extra` faces from the font database after every interface font: the
 /// installed or embedded faces that draw text the interface faces lack (Hangul, Simplified
 /// Chinese, Devanagari…, #101). See [`crate::uifonts`].
-pub fn install_fonts_with(ctx: &egui::Context, extra: &[std::sync::Arc<deckcraft_fonts::FontFace>]) {
+pub fn install_fonts_with(ctx: &egui::Context, extra: &[std::sync::Arc<slideswaraq_fonts::FontFace>]) {
     ctx.set_fonts(font_definitions(extra));
 }
 
 /// The interface font definitions; see [`install_fonts_with`].
-pub fn font_definitions(extra: &[std::sync::Arc<deckcraft_fonts::FontFace>]) -> FontDefinitions {
+pub fn font_definitions(extra: &[std::sync::Arc<slideswaraq_fonts::FontFace>]) -> FontDefinitions {
     let mut defs = FontDefinitions::default();
     let mut names = vec![];
-    for (i, f) in deckcraft_fonts::CRAFT_FONTS.iter().enumerate() {
+    for (i, f) in slideswaraq_fonts::WARAQ_FONTS.iter().enumerate() {
         let wanted = (f.family == "Inter" && (f.style == "Regular" || f.style == "SemiBold" || f.style == "Bold"))
             || (f.family == "BIZ UDPGothic" && f.style == "Regular")
-            // Exact craft-fonts family names: the Korean face is "NanumGothic" (no space), and
+            // Exact waraq-fonts family names: the Korean face is "NanumGothic" (no space), and
             // the symbol faces are "Noto Sans Symbols" / "Noto Sans Symbols 2". A near-miss here
             // would leave Hangul and the ◉ laser toggle without a glyph. Hebrew backs the
             // Language dialog's native "עברית" label where no system font supplies it.
@@ -200,7 +200,7 @@ pub fn font_definitions(extra: &[std::sync::Arc<deckcraft_fonts::FontFace>]) -> 
         if !wanted {
             continue;
         }
-        let name = format!("craft-{i}-{}-{}", f.family, f.style);
+        let name = format!("waraq-{i}-{}-{}", f.family, f.style);
         defs.font_data.insert(name.clone(), std::sync::Arc::new(FontData::from_static(f.bytes)));
         names.push((f.family, f.style, name));
     }
@@ -238,7 +238,7 @@ pub fn font_definitions(extra: &[std::sync::Arc<deckcraft_fonts::FontFace>]) -> 
 }
 
 /// Add `faces` after every other font of each interface family (the last fallbacks).
-pub fn add_fallback_faces(defs: &mut FontDefinitions, faces: &[std::sync::Arc<deckcraft_fonts::FontFace>]) {
+pub fn add_fallback_faces(defs: &mut FontDefinitions, faces: &[std::sync::Arc<slideswaraq_fonts::FontFace>]) {
     for f in faces {
         let name = format!("fallback {} {} {}", f.family, f.style, f.id());
         if defs.font_data.contains_key(&name) {
@@ -261,29 +261,29 @@ pub fn font(size: f32) -> egui::FontId {
     egui::FontId::proportional(size)
 }
 
-pub fn to_color32(c: deckcraft_color::Rgba) -> Color32 {
+pub fn to_color32(c: slideswaraq_color::Rgba) -> Color32 {
     Color32::from_rgba_unmultiplied(c.r, c.g, c.b, c.a)
 }
 
-/// DeckCraft's overrides of the suite's size sets (`sizes.json`): its interface type scale, title and status bar heights, surface rounding, File page column and the slide's fit margin (0.19's 28 points). One
+/// SlidesWaraq's overrides of the suite's size sets (`sizes.json`): its interface type scale, title and status bar heights, surface rounding, File page column and the slide's fit margin (0.19's 28 points). One
 /// shared value, so every root that carries it keeps one identity for the token cache.
-pub fn app_sizes() -> std::sync::Arc<craft::theme::AppSizes> {
-    static SIZES: std::sync::LazyLock<std::sync::Arc<craft::theme::AppSizes>> =
-        std::sync::LazyLock::new(|| std::sync::Arc::new(craft::theme::AppSizes::parse_or_default(include_bytes!("sizes.json"))));
+pub fn app_sizes() -> std::sync::Arc<waraq::theme::AppSizes> {
+    static SIZES: std::sync::LazyLock<std::sync::Arc<waraq::theme::AppSizes>> =
+        std::sync::LazyLock::new(|| std::sync::Arc::new(waraq::theme::AppSizes::parse_or_default(include_bytes!("sizes.json"))));
     SIZES.clone()
 }
 
-/// The app's root values before the frame's own: [`RootEnv`](craft::ui::runtime::env::RootEnv) with DeckCraft's sizes,
+/// The app's root values before the frame's own: [`RootEnv`](waraq::ui::runtime::env::RootEnv) with SlidesWaraq's sizes,
 /// and number fields that write their number and unit as one run at their start, to two decimals ("1.39″", "0.75 pt")
 /// and whole percents, as the old app's fields did. Value menus (Zoom, Change Colors, Paste) mark their current value
 /// with the selection fill and no radio circles, as the old app's plain lists did.
-pub fn root_env() -> craft::ui::runtime::env::RootEnv {
-    let mut root = craft::ui::runtime::env::RootEnv::new();
+pub fn root_env() -> waraq::ui::runtime::env::RootEnv {
+    let mut root = waraq::ui::runtime::env::RootEnv::new();
     root.sizes = app_sizes();
-    root.values.set(craft::ui::text::NumberLook::Inline);
-    root.values.set(craft::ui::text::NumberPrecision::Hundredths);
-    root.values.set(craft::ui::runtime::env::InchSpelling::Mark);
-    root.values.set(craft::ui::menu::ValueMark::Fill);
+    root.values.set(waraq::ui::text::NumberLook::Inline);
+    root.values.set(waraq::ui::text::NumberPrecision::Hundredths);
+    root.values.set(waraq::ui::runtime::env::InchSpelling::Mark);
+    root.values.set(waraq::ui::menu::ValueMark::Fill);
     root
 }
 
@@ -329,11 +329,11 @@ mod tests {
         // dependencies do not propagate. This library enables it (and the test build enables
         // `monochrome_emoji_fonts`) explicitly.
         let defs = FontDefinitions::default();
-        assert!(defs.font_data.contains_key("Hack"), "default_fonts must be enabled by deckcraft-ui-egui itself");
+        assert!(defs.font_data.contains_key("Hack"), "default_fonts must be enabled by slideswaraq-ui-egui itself");
         assert!(defs.font_data.contains_key("Ubuntu-Light"));
         assert!(defs.font_data.contains_key("NotoEmoji-Regular"), "monochrome_emoji_fonts is an explicit test feature");
         assert!(defs.families.contains_key(&FontFamily::Proportional));
-        // The production font policy still owns the UI families: craft faces first, then egui's.
+        // The production font policy still owns the UI families: waraq faces first, then egui's.
         let ours = super::font_definitions(&[]);
         assert!(ours.families.contains_key(&FontFamily::Name("bold".into())));
         assert!(ours.font_data.contains_key("Hack"));
@@ -345,9 +345,9 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn native_chinese_fallback_draws_initial_document_labels() {
-        let faces: Vec<_> = deckcraft_fonts::CRAFT_FONTS.iter().filter(|f| f.family == "LXGW WenKai Lite").collect();
+        let faces: Vec<_> = slideswaraq_fonts::WARAQ_FONTS.iter().filter(|f| f.family == "LXGW WenKai Lite").collect();
         if faces.is_empty() {
-            assert!(option_env!("CRAFT_FONTS_REQUIRED").is_none(), "required native font input must include the reviewed Chinese fallback");
+            assert!(option_env!("WARAQ_FONTS_REQUIRED").is_none(), "required native font input must include the reviewed Chinese fallback");
             eprintln!("optional Chinese input absent: bundled Chinese coverage was not qualified");
             return;
         }
@@ -391,9 +391,9 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn native_hebrew_fallback_is_one_regular_face_and_draws_language_labels() {
-        let faces: Vec<_> = deckcraft_fonts::CRAFT_FONTS.iter().filter(|f| f.family == "Noto Sans Hebrew").collect();
+        let faces: Vec<_> = slideswaraq_fonts::WARAQ_FONTS.iter().filter(|f| f.family == "Noto Sans Hebrew").collect();
         if faces.is_empty() {
-            assert!(option_env!("CRAFT_FONTS_REQUIRED").is_none(), "required native font input must include Noto Sans Hebrew Regular");
+            assert!(option_env!("WARAQ_FONTS_REQUIRED").is_none(), "required native font input must include Noto Sans Hebrew Regular");
             eprintln!("optional font input absent: native Hebrew coverage was not qualified");
             return;
         }
@@ -432,8 +432,8 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn native_hebrew_fallback_keeps_mixed_text_editing_in_logical_order() {
-        if !deckcraft_fonts::CRAFT_FONTS.iter().any(|f| f.family == "Noto Sans Hebrew") {
-            assert!(option_env!("CRAFT_FONTS_REQUIRED").is_none(), "required native Hebrew face is absent");
+        if !slideswaraq_fonts::WARAQ_FONTS.iter().any(|f| f.family == "Noto Sans Hebrew") {
+            assert!(option_env!("WARAQ_FONTS_REQUIRED").is_none(), "required native Hebrew face is absent");
             return;
         }
         let ctx = egui::Context::default();
@@ -508,7 +508,7 @@ mod tests {
     /// A path or value the size sets reject would make the app fall back to the suite's sizes with only a log line.
     #[test]
     fn the_apps_sizes_file_is_accepted() {
-        let sizes = craft::theme::AppSizes::parse(include_bytes!("sizes.json")).expect("sizes.json is valid");
+        let sizes = waraq::theme::AppSizes::parse(include_bytes!("sizes.json")).expect("sizes.json is valid");
         assert!(!sizes.is_empty());
     }
 }

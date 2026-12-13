@@ -1,13 +1,13 @@
 use super::{Icon, SlideApp, Target, json};
-use craft::menu::ribbon::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft::ui::controls::disclosure::DisclosureGlyph;
-use craft::ui::display::Divider;
-use craft::ui::layout_components::Stack;
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::runtime::commands::CommandRef;
+use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::controls::disclosure::DisclosureGlyph;
+use waraq::ui::display::Divider;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::runtime::commands::CommandRef;
 
 /// Preserve, and whether the open master or layout has a title or any footer placeholder.
 fn master_checks(app: &SlideApp) -> (bool, bool, bool) {
@@ -70,7 +70,7 @@ pub(crate) fn slide_master(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .trailing_icon(DisclosureGlyph::menu_button())
             .show(ui);
         Menu::new(tl!("Themes")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
-            for theme in deckcraft_model::theme::builtin_themes() {
+            for theme in slideswaraq_model::theme::builtin_themes() {
                 if MenuItem::command(CommandRef::with_params("design.theme", json!({"name": theme.name}))).label(theme.name).show(ui).ran {
                     cx.request_close();
                 }
@@ -98,7 +98,7 @@ pub(crate) fn slide_master(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
 /// Opens the notes master's placeholder and background groups.
 pub(crate) fn notes_master(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
     row.group(RibbonGroup::new("notes.placeholders", "Placeholders", Icon::Table.id().into()), |ui| {
-        use deckcraft_model::PhType;
+        use slideswaraq_model::PhType;
         let shown = |app: &SlideApp, k: PhType| {
             app.session.active().and_then(|d| d.doc.notes_master.as_ref()).is_some_and(|m| m.shapes.iter().any(|s| s.ph_type() == Some(k)))
         };
@@ -154,10 +154,10 @@ pub(crate) fn handout_master(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         });
     });
     row.group(RibbonGroup::new("handout.placeholders", "Placeholders", Icon::Table.id().into()), |ui| {
-        let shown = |app: &SlideApp, k: deckcraft_model::PhType| {
+        let shown = |app: &SlideApp, k: slideswaraq_model::PhType| {
             app.session.active().and_then(|d| d.doc.handout_master.as_ref()).is_some_and(|m| m.shapes.iter().any(|s| s.ph_type() == Some(k)))
         };
-        use deckcraft_model::PhType;
+        use slideswaraq_model::PhType;
         // Columns of three, as the notes master's, so the four boxes keep the ribbon's three-row body.
         let columns = [
             &[("Header", "header", PhType::Header), ("Date", "date", PhType::Date), ("Footer", "footer", PhType::Footer)][..],

@@ -1,18 +1,18 @@
 //! Home ribbon controls over the registered command surface.
 
-use craft::font_manager::picker::{FontPicker, FontPickerKind, HostFontGroup, NameClick};
-use craft::menu::ribbon::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button, IconButton, PopupMark, SplitButton, SplitMenu, ToggleButton};
-use craft::ui::contract::{Bind, Entry, Gap, PopupKind, Props, Show, ShowContainer, TooltipSpec, Trigger};
-use craft::ui::controls::disclosure::DisclosureGlyph;
-use craft::ui::display::Divider;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::primitives::{IconMark, IconSpec};
-use craft::ui::runtime::commands::{self, CommandRef};
-use craft::ui::runtime::env::{Env, Word};
-use craft::ui::style::DataColor;
-use craft::ui::text::{NumberField, NumberPick, PresetClick};
+use waraq::font_manager::picker::{FontPicker, FontPickerKind, HostFontGroup, NameClick};
+use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button, IconButton, PopupMark, SplitButton, SplitMenu, ToggleButton};
+use waraq::ui::contract::{Bind, Entry, Gap, PopupKind, Props, Show, ShowContainer, TooltipSpec, Trigger};
+use waraq::ui::controls::disclosure::DisclosureGlyph;
+use waraq::ui::display::Divider;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::primitives::{IconMark, IconSpec};
+use waraq::ui::runtime::commands::{self, CommandRef};
+use waraq::ui::runtime::env::{Env, Word};
+use waraq::ui::style::DataColor;
+use waraq::ui::text::{NumberField, NumberPick, PresetClick};
 use egui::{Color32, Ui};
 use serde_json::{Value, json};
 
@@ -155,7 +155,7 @@ fn font(app: &mut SlideApp, ui: &mut Ui, state: &Value) {
                 let _ = app.run("font.rescan", json!({}));
             }
             let presets: Vec<_> =
-                deckcraft_engine::cmd::format::SIZES.iter().map(|size| Entry::new(NumberPick::Number(*size), size.to_string())).collect();
+                slideswaraq_engine::cmd::format::SIZES.iter().map(|size| Entry::new(NumberPick::Number(*size), size.to_string())).collect();
             let size = NumberField::new(Word::plain(tl!("Font size")), Bind::given(state["size"].as_f64()))
                 .presets(&presets)
                 .preset_click(PresetClick::OpensList)
@@ -225,7 +225,7 @@ enum TextColor {
 }
 
 impl TextColor {
-    fn apply(self, app: &mut SlideApp, pick: Option<deckcraft_model::ColorRef>) {
+    fn apply(self, app: &mut SlideApp, pick: Option<slideswaraq_model::ColorRef>) {
         let command = match self {
             Self::Highlight => "format.highlight",
             Self::Font => "format.color",

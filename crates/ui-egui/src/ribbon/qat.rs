@@ -1,13 +1,13 @@
 //! Quick Access Toolbar: the command buttons at the left of the title bar, which the user can
 //! add to (right-click a ribbon button, or the toolbar's Customize menu), remove from and reset.
 
-use craft::keymap::CommandRef;
-use craft::ui::bars::{BarItem, BarItems};
-use craft::ui::buttons::IconButton;
-use craft::ui::contract::{Props as _, Show as _, ShowContainer as _, Trigger};
-use craft::ui::display::Divider;
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::runtime::access::PopupKind;
+use waraq::keymap::CommandRef;
+use waraq::ui::bars::{BarItem, BarItems};
+use waraq::ui::buttons::IconButton;
+use waraq::ui::contract::{Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::display::Divider;
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::runtime::access::PopupKind;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -120,7 +120,7 @@ pub(crate) fn add(app: &mut SlideApp, id: &str, params: &Value, label: Option<(S
     let base = common().into_iter().find(|q| q.id == id);
     let (label, literal) = label
         .or_else(|| base.as_ref().map(|b| (b.label.clone(), false)))
-        .or_else(|| deckcraft_engine::find_command(id).map(|c| (c.label.to_string(), false)))
+        .or_else(|| slideswaraq_engine::find_command(id).map(|c| (c.label.to_string(), false)))
         .unwrap_or_else(|| (id.to_string(), true));
     let icon = icon.or_else(|| base.map(|b| b.icon())).unwrap_or(Icon::More);
     app.ui.qat.push(QatItem { id: id.into(), params: params.clone(), label, icon: icon.name().into(), literal: Some(literal) });
@@ -128,11 +128,11 @@ pub(crate) fn add(app: &mut SlideApp, id: &str, params: &Value, label: Option<(S
 }
 
 fn known(id: &str) -> bool {
-    deckcraft_engine::find_command(id).is_some() || crate::app::catalog::is_ui_command(id)
+    slideswaraq_engine::find_command(id).is_some() || crate::app::catalog::is_ui_command(id)
 }
 
 fn enabled(app: &SlideApp, id: &str) -> bool {
-    deckcraft_engine::find_command(id).map_or_else(|| crate::app::catalog::is_ui_command(id), |command| (command.enabled)(&app.session).is_ok())
+    slideswaraq_engine::find_command(id).map_or_else(|| crate::app::catalog::is_ui_command(id), |command| (command.enabled)(&app.session).is_ok())
 }
 
 /// Whether a Quick Access Toolbar item can be run right now.

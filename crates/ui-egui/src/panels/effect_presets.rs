@@ -1,16 +1,16 @@
 //! Format Shape ▸ Effects: preset tiles that draw what each Shadow, Glow and Soft Edges preset does
 //! to a small card, so the choice is made by looking rather than by reading names.
 
-use craft::i18n::Word;
-use craft::ui::list::ThumbAspect;
-use craft::ui::runtime::env::Env;
-use deckcraft_model::style::Effects;
+use waraq::i18n::Word;
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::runtime::env::Env;
+use slideswaraq_model::style::Effects;
 use egui::{Color32, CornerRadius, Painter, Rect, Stroke, StrokeKind, Ui, pos2, vec2};
 
 use super::preset_grid::preset_grid;
 use crate::theme::Tokens;
 
-craft::ui::words! {
+waraq::ui::words! {
     /// Names and radius templates of the effect preset collections.
     pub(super) struct PresetWords {
         /// The shadow collection's name.

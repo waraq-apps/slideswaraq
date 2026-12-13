@@ -1,17 +1,17 @@
 //! The slide picture and editor controls share one canvas view and one input owner.
 
-use craft::behavior::canvas::zoom;
-use craft::behavior::kurbo::{Rect as DocRect, Size};
-use craft::behavior::{Proposal, ZoomScheme};
-use craft::ui::canvas::{
+use waraq::behavior::canvas::zoom;
+use waraq::behavior::kurbo::{Rect as DocRect, Size};
+use waraq::behavior::{Proposal, ZoomScheme};
+use waraq::ui::canvas::{
     Canvas, CanvasScrollbars, NavigationOptions, PageBorder, PageFrame, Pasteboard, ScrollBounds, ShownBars, ToolHost, ViewTarget, WheelScheme,
     canvas_space, tool_pass,
 };
-use craft::ui::contract::{Bind, Props, Show, ShowContainer, response_of};
-use craft::ui::display::{Shade, Text};
-use craft::ui::runtime::env::{Env, Word};
-use craft::ui::style::TypeRole;
-use deckcraft_engine::Target;
+use waraq::ui::contract::{Bind, Props, Show, ShowContainer, response_of};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::runtime::env::{Env, Word};
+use waraq::ui::style::TypeRole;
+use slideswaraq_engine::Target;
 use egui::{Rect, Ui};
 
 use crate::SlideApp;
@@ -40,7 +40,7 @@ fn navigation() -> NavigationOptions {
 /// Shows the slide picture, its controls and the engine's canvas tool in paint order.
 pub(crate) fn show(app: &mut SlideApp, ui: &mut Ui) {
     let Some(st) = app.session.active() else { return };
-    let page = deckcraft_engine::page_size(st);
+    let page = slideswaraq_engine::page_size(st);
     let size = Size::new(page.width, page.height);
     let document = DocRect::from_origin_size((0.0, 0.0), size);
     let empty = st.selection.target == Target::Slides && st.doc.slides.is_empty();

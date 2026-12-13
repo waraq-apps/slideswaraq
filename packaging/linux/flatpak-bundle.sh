@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
-# Repackage a DeckCraft Linux tarball as a single-file Flatpak bundle:
+# Repackage a SlidesWaraq Linux tarball as a single-file Flatpak bundle:
 #
-#   $DIST/deckcraft-<version>-linux-<arch>.flatpak
+#   $DIST/slideswaraq-<version>-linux-<arch>.flatpak
 #
 # Usage: packaging/linux/flatpak-bundle.sh [--no-test] [TARBALL]
 #
-# TARBALL defaults to $DIST/deckcraft-<version>-linux-<arch>.tar.gz from package.sh. The bundle
+# TARBALL defaults to $DIST/slideswaraq-<version>-linux-<arch>.tar.gz from package.sh. The bundle
 # is built for the host architecture (x86_64 or aarch64), which must match the tarball's.
 # Needs flatpak, flatpak-builder and the SVG pixbuf loader (librsvg2-common) for the host's
 # `appstreamcli compose`; the freedesktop runtime and SDK named in the manifest are
 # installed per-user from Flathub. Unless --no-test, the bundle is then installed per-user and
-# `deckcraft-cli --version` is run inside the sandbox as a smoke test.
-# Manifest: packaging/linux/flatpak/ai.storyteller.deckcraft.bundle.yml.
+# `slideswaraq-cli --version` is run inside the sandbox as a smoke test.
+# Manifest: packaging/linux/flatpak/com.waraqapps.slideswaraq.bundle.yml.
 set -euo pipefail
 # shellcheck source=../common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../common.sh"
 HERE="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.deckcraft
+APP_ID=com.waraqapps.slideswaraq
 FLATPAK_ID="$APP_ID"
 # The remote indexes both app IDs on the stable ref branch; IDs isolate installations.
 FLATPAK_BRANCH=stable
-if [[ "${DECKCRAFT_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
+if [[ "${SLIDESWARAQ_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
   FLATPAK_ID="$APP_ID.nightly"
 fi
 FLATHUB=https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -44,14 +44,14 @@ case "$ARCH" in
   aarch64 | arm64) ARCH=aarch64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-BASENAME="deckcraft-$VERSION-linux-$ARCH"
+BASENAME="slideswaraq-$VERSION-linux-$ARCH"
 TARBALL="${TARBALL:-$DIST/$BASENAME.tar.gz}"
 [[ -f "$TARBALL" ]] || { echo "error: $TARBALL not found (run packaging/linux/package.sh --formats tar first)" >&2; exit 1; }
 for tool in flatpak flatpak-builder; do
   command -v "$tool" >/dev/null || { echo "error: $tool not found (apt install flatpak flatpak-builder librsvg2-common)" >&2; exit 1; }
 done
 
-echo "==> DeckCraft $VERSION Flatpak bundle for $ARCH from $(basename "$TARBALL")"
+echo "==> SlidesWaraq $VERSION Flatpak bundle for $ARCH from $(basename "$TARBALL")"
 
 WORK="$CARGO_TARGET_DIR/flatpak-bundle"
 rm -rf "$WORK"
@@ -60,24 +60,24 @@ tar -xzf "$TARBALL" -C "$WORK/stage" --strip-components=1
 if [[ "$FLATPAK_ID" != "$APP_ID" ]]; then
   # The nightly tarball already carries its launcher and a GUI named for it, so the bundle
   # installs both rather than generating a sixth wrapper.
-  [[ -x "$WORK/stage/bin/deckcraft-bin" && -x "$WORK/stage/bin/deckcraft-nightly" ]] \
-    || { echo "error: the nightly $TARBALL has no bin/deckcraft-bin and bin/deckcraft-nightly" >&2; exit 1; }
-  NIGHTLY_ICON="$ROOT/assets/app-icon/deckcraft-nightly.png"
+  [[ -x "$WORK/stage/bin/slideswaraq-bin" && -x "$WORK/stage/bin/slideswaraq-nightly" ]] \
+    || { echo "error: the nightly $TARBALL has no bin/slideswaraq-bin and bin/slideswaraq-nightly" >&2; exit 1; }
+  NIGHTLY_ICON="$ROOT/assets/app-icon/slideswaraq-nightly.png"
   [[ -f "$NIGHTLY_ICON" ]] || NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
   # Two ids meet here on purpose. The bundle id is the Flatpak app id (`$APP_ID.nightly`), so the
   # exported desktop entry, its basename and the icon carry it. The window keeps the flavor id
   # (`$APP_ID.nightly-v1`) that every other Linux format's desktop entry is renamed to, so
   # StartupWMClass names the window id: that is what ties this launcher to the running window.
   sed -e "s|^Icon=$APP_ID$|Icon=$FLATPAK_ID|" \
-      -e "s|^Name=DeckCraft$|Name=DeckCraft Nightly|" \
-      -e "s#^Exec=deckcraft\\([[:space:]]\\|$\\)#Exec=deckcraft-nightly\\1#" \
-      -e "s|^TryExec=deckcraft$|TryExec=deckcraft-nightly|" \
-      -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.deckcraft.nightly-v1|' \
+      -e "s|^Name=SlidesWaraq$|Name=SlidesWaraq Nightly|" \
+      -e "s#^Exec=slideswaraq\\([[:space:]]\\|$\\)#Exec=slideswaraq-nightly\\1#" \
+      -e "s|^TryExec=slideswaraq$|TryExec=slideswaraq-nightly|" \
+      -e 's|^StartupWMClass=.*|StartupWMClass=com.waraqapps.slideswaraq.nightly-v1|' \
       -e '/^MimeType=/d' \
       "$WORK/stage/share/applications/$APP_ID.desktop" >"$WORK/stage/share/applications/$FLATPAK_ID.desktop"
   rm -f "$WORK/stage/share/applications/$APP_ID.desktop"
   sed -e "s|<id>$APP_ID</id>|<id>$FLATPAK_ID</id>|g" \
-      -e "s|<name>DeckCraft</name>|<name>DeckCraft Nightly</name>|g" \
+      -e "s|<name>SlidesWaraq</name>|<name>SlidesWaraq Nightly</name>|g" \
       -e "s|<launchable type=\"desktop-id\">$APP_ID.desktop</launchable>|<launchable type=\"desktop-id\">$FLATPAK_ID.desktop</launchable>|g" \
       -e "s|<icon type=\"stock\">$APP_ID</icon>|<icon type=\"stock\">$FLATPAK_ID</icon>|g" \
       -e '/<mediatype>/d' \
@@ -89,22 +89,22 @@ if [[ "$FLATPAK_ID" != "$APP_ID" ]]; then
     "$WORK/stage/share/icons/hicolor/256x256/apps/$FLATPAK_ID.png"
   # Flatpak starts `command`, and the desktop entry's Exec names the same launcher; the GUI sits
   # beside it in /app/bin, where the launcher looks first.
-  sed -e "s|ai\.storyteller\.deckcraft|$FLATPAK_ID|g" \
-      -e 's|^command: deckcraft$|command: deckcraft-nightly|' \
-      -e 's|^      - install -Dm755 bin/deckcraft /app/bin/deckcraft$|      - install -Dm755 bin/deckcraft-bin /app/bin/deckcraft-bin\n      - install -Dm755 bin/deckcraft-nightly /app/bin/deckcraft-nightly|' \
-      -e 's|<binary>deckcraft</binary>|<binary>deckcraft-nightly</binary>|' \
+  sed -e "s|ai\.storyteller\.slideswaraq|$FLATPAK_ID|g" \
+      -e 's|^command: slideswaraq$|command: slideswaraq-nightly|' \
+      -e 's|^      - install -Dm755 bin/slideswaraq /app/bin/slideswaraq$|      - install -Dm755 bin/slideswaraq-bin /app/bin/slideswaraq-bin\n      - install -Dm755 bin/slideswaraq-nightly /app/bin/slideswaraq-nightly|' \
+      -e 's|<binary>slideswaraq</binary>|<binary>slideswaraq-nightly</binary>|' \
       "$HERE/flatpak/$APP_ID.bundle.yml" >"$WORK/$FLATPAK_ID.yml"
   # A template change must fail here, not as a bundle whose menu entry cannot find a program.
-  for expected in 'command: deckcraft-nightly' \
-    '      - install -Dm755 bin/deckcraft-bin /app/bin/deckcraft-bin' \
-    '      - install -Dm755 bin/deckcraft-nightly /app/bin/deckcraft-nightly'; do
+  for expected in 'command: slideswaraq-nightly' \
+    '      - install -Dm755 bin/slideswaraq-bin /app/bin/slideswaraq-bin' \
+    '      - install -Dm755 bin/slideswaraq-nightly /app/bin/slideswaraq-nightly'; do
     grep -qxF "$expected" "$WORK/$FLATPAK_ID.yml" || {
       echo "error: the nightly Flatpak manifest lost \"$expected\"" >&2
       exit 1
     }
   done
 else
-  [[ -x "$WORK/stage/bin/deckcraft" ]] || { echo "error: $TARBALL has no bin/deckcraft" >&2; exit 1; }
+  [[ -x "$WORK/stage/bin/slideswaraq" ]] || { echo "error: $TARBALL has no bin/slideswaraq" >&2; exit 1; }
   cp "$HERE/flatpak/$APP_ID.bundle.yml" "$WORK/$FLATPAK_ID.yml"
 fi
 
@@ -127,7 +127,7 @@ fi
 if [[ "$TEST" = 1 ]]; then
   flatpak install --user -y --noninteractive --reinstall "$OUT"
   flatpak info --user "$FLATPAK_ID"
-  flatpak run --command=deckcraft-cli "$FLATPAK_ID" --version
+  flatpak run --command=slideswaraq-cli "$FLATPAK_ID" --version
   flatpak run --command=sh "$FLATPAK_ID" -c 'ls /app/share/applications /app/share/metainfo /app/share/mime/packages /app/share/icons/hicolor/*/apps'
 fi
 echo "==> done"

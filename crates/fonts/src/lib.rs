@@ -1,9 +1,9 @@
-//! DeckCraft fonts: the font database (craft-fonts families, user and system fonts, and open
+//! SlidesWaraq fonts: the font database (waraq-fonts families, user and system fonts, and open
 //! substitutes for the Office fonts presentations ask for), vertical metrics, glyph outlines and
 //! OpenType shaping, script/slot classification and per-cluster fallback.
 //!
 //! Shaping here is style-agnostic: [`shape`] and [`shape_range`] turn text in one face into glyph
-//! ids, clusters and advances in font units. `deckcraft-text` applies sizes, tracking, scaling and
+//! ids, clusters and advances in font units. `slideswaraq-text` applies sizes, tracking, scaling and
 //! justification on top.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
@@ -23,9 +23,9 @@ pub use kurbo::BezPath;
 pub use script::{FontSlot, ScriptTag};
 pub use shape::{ShapeParams, ShapedGlyph, shape_range};
 
-/// A font from the optional craft-fonts build input (https://github.com/storytold/craft-fonts;
-/// empty unless built with `CRAFT_FONTS_DIR`, see `build.rs`).
-pub struct CraftFont {
+/// A font from the optional waraq-fonts build input (https://github.com/waraq-apps/waraq-fonts;
+/// empty unless built with `WARAQ_FONTS_DIR`, see `build.rs`).
+pub struct WaraqFont {
     pub family: &'static str,
     pub style: &'static str,
     /// ISO 15924 scripts the font is for, e.g. `"Jpan"`.
@@ -33,11 +33,11 @@ pub struct CraftFont {
     pub bytes: &'static [u8],
 }
 
-include!(concat!(env!("OUT_DIR"), "/craft_fonts.rs"));
+include!(concat!(env!("OUT_DIR"), "/waraq_fonts.rs"));
 
-/// The craft-fonts faces for Japanese (`"Jpan"`), in manifest order. Empty without craft-fonts.
-pub fn japanese_fonts() -> impl Iterator<Item = &'static CraftFont> {
-    CRAFT_FONTS.iter().filter(|f| f.scripts.contains(&"Jpan"))
+/// The waraq-fonts faces for Japanese (`"Jpan"`), in manifest order. Empty without waraq-fonts.
+pub fn japanese_fonts() -> impl Iterator<Item = &'static WaraqFont> {
+    WARAQ_FONTS.iter().filter(|f| f.scripts.contains(&"Jpan"))
 }
 
 /// The TrueType or OpenType font inside a PresentationML embedded-font part
@@ -79,7 +79,7 @@ fn eot_payload(b: &[u8]) -> Option<&[u8]> {
 
 /// Japanese faces in document-fallback order: Mincho (serif) families first, matching the
 /// serif default text font, then the others; Regular before other styles.
-pub fn japanese_document_fonts() -> Vec<&'static CraftFont> {
+pub fn japanese_document_fonts() -> Vec<&'static WaraqFont> {
     let mut v: Vec<_> = japanese_fonts().collect();
     v.sort_by_key(|f| (!f.family.contains("Mincho"), f.style != "Regular"));
     v
@@ -87,7 +87,7 @@ pub fn japanese_document_fonts() -> Vec<&'static CraftFont> {
 
 /// Japanese faces in UI order: BIZ UDPGothic first (the UI face), then the others; `bold` puts
 /// bold styles before regular ones.
-pub fn japanese_ui_fonts(bold: bool) -> Vec<&'static CraftFont> {
+pub fn japanese_ui_fonts(bold: bool) -> Vec<&'static WaraqFont> {
     let mut v: Vec<_> = japanese_fonts().collect();
     v.sort_by_key(|f| (f.family != "BIZ UDPGothic", (f.style == "Bold") != bold));
     v

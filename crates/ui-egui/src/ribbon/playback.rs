@@ -1,12 +1,12 @@
 use super::{Icon, ShapeKind, SlideApp, json};
-use craft::menu::ribbon::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft::ui::controls::disclosure::DisclosureGlyph;
-use craft::ui::layout_components::Stack;
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::runtime::commands::CommandRef;
+use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::controls::disclosure::DisclosureGlyph;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::runtime::commands::CommandRef;
 
 /// Opens the selected media clip's playback and options groups.
 pub(crate) fn playback(app: &mut SlideApp, row: &mut RibbonRow<'_>) {

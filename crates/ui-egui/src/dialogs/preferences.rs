@@ -1,21 +1,21 @@
 //! The app's live preferences transaction and its nested AutoCorrect form.
 
-use craft::behavior::{ColumnKey, ColumnWidth, keyed};
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, CollectionEvent, ColumnSpec, Entry, Props as _, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::dialog::{DialogHost, DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id, serde_fields, set_serde_field};
-use craft::ui::form::{FieldDecimals, SliderField, SliderFieldLayout};
-use craft::ui::layout_components::Row;
-use craft::ui::list::{ListRow, RowEvent, TrailingFace, TrailingPart};
-use craft::ui::patterns::form_dialogs::{FormButtons, FormDialog};
-use craft::ui::patterns::preferences::{
+use waraq::behavior::{ColumnKey, ColumnWidth, keyed};
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, CollectionEvent, ColumnSpec, Entry, Props as _, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogHost, DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id, serde_fields, set_serde_field};
+use waraq::ui::form::{FieldDecimals, SliderField, SliderFieldLayout};
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{ListRow, RowEvent, TrailingFace, TrailingPart};
+use waraq::ui::patterns::form_dialogs::{FormButtons, FormDialog};
+use waraq::ui::patterns::preferences::{
     Closed, GroupSpec, PageSpec, PrefValue, PreferencesDraft, PreferencesLayout, PreferencesMode, PreferencesModel, PreferencesState,
     PreferencesWindow, RowKind, RowSpec,
 };
-use craft::ui::table::Table;
-use craft::ui::text::TextField;
-use deckcraft_geom::Unit;
+use waraq::ui::table::Table;
+use waraq::ui::text::TextField;
+use slideswaraq_geom::Unit;
 use egui::{Context, Ui};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -203,24 +203,24 @@ impl AutoCorrectForm {
 }
 
 /// Preferences › AI Integrations: the agent settings, saved apart from the preferences where
-/// `deckcraft-cli mcp` reads them (`app.agents`), and the link's state the page shows.
+/// `slideswaraq-cli mcp` reads them (`app.agents`), and the link's state the page shows.
 #[cfg(not(target_arch = "wasm32"))]
 struct AgentsPart {
     /// The settings as the page edits them, under [`crate::agents::PAGE`].
-    draft: craft::ui::patterns::preferences::SettingsDraft,
+    draft: waraq::ui::patterns::preferences::SettingsDraft,
     /// The settings last applied.
-    saved: craft::automation::agents::AgentSettings,
+    saved: waraq::automation::agents::AgentSettings,
     /// The settings when Preferences opened, which Cancel puts back.
-    opening: craft::automation::agents::AgentSettings,
+    opening: waraq::automation::agents::AgentSettings,
     /// Applied and not yet saved by [`pump`].
-    applied: Option<craft::automation::agents::AgentSettings>,
-    status: craft::automation::agents::AgentLinkStatus,
+    applied: Option<waraq::automation::agents::AgentSettings>,
+    status: waraq::automation::agents::AgentLinkStatus,
     mcp_flag: bool,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 impl AgentsPart {
-    fn new(settings: craft::automation::agents::AgentSettings, status: craft::automation::agents::AgentLinkStatus, mcp_flag: bool) -> Self {
+    fn new(settings: waraq::automation::agents::AgentSettings, status: waraq::automation::agents::AgentLinkStatus, mcp_flag: bool) -> Self {
         let mut part = Self { draft: Default::default(), saved: settings.clone(), opening: settings, applied: None, status, mcp_flag };
         part.reset();
         part
@@ -232,23 +232,23 @@ impl AgentsPart {
     }
 
     /// The settings the draft holds.
-    fn edited(&self) -> craft::automation::agents::AgentSettings {
+    fn edited(&self) -> waraq::automation::agents::AgentSettings {
         self.draft.get(crate::agents::PAGE).unwrap_or_else(|| self.saved.clone())
     }
 
     /// The page: with the suite's `AI-MCP` flag, the framework's Agents page over the draft (the
-    /// ArtCraft Launcher's switch decides; the page has none of its own); without it, a line that
-    /// says so, as DeckCraft had no agent settings before the switch. Returns whether the draft changed.
+    /// Waraq Hub's switch decides; the page has none of its own); without it, a line that
+    /// says so, as SlidesWaraq had no agent settings before the switch. Returns whether the draft changed.
     fn show(&mut self, ui: &mut Ui) -> bool {
         if !self.mcp_flag {
-            craft::ui::display::Text::new(tl!(
-                "Agents use DeckCraft without a window. The ArtCraft Launcher's Settings › AI agents switch lets them into the open window once the suite's AI-MCP flag is on."
+            waraq::ui::display::Text::new(tl!(
+                "Agents use SlidesWaraq without a window. The Waraq Hub's Settings › AI agents switch lets them into the open window once the suite's AI-MCP flag is on."
             ))
-            .shade(craft::ui::display::Shade::Muted)
+            .shade(waraq::ui::display::Shade::Muted)
             .show(ui);
             return false;
         }
-        craft::automation::ui::agents::AgentsPage::new(crate::agents::PAGE, &mut self.draft, &self.status).mcp_flag(true).show(ui).changed
+        waraq::automation::ui::agents::AgentsPage::new(crate::agents::PAGE, &mut self.draft, &self.status).mcp_flag(true).show(ui).changed
     }
 }
 
@@ -257,7 +257,7 @@ impl AgentsPart {
 struct PreferencesOk {
     draft: PrefDraft,
     #[cfg(not(target_arch = "wasm32"))]
-    agents: Option<craft::automation::agents::AgentSettings>,
+    agents: Option<waraq::automation::agents::AgentSettings>,
 }
 
 struct PreferencesDialog {
@@ -319,7 +319,7 @@ impl PreferencesModel for PreferencesDialog {
         let mut pages = vec![page];
         #[cfg(not(target_arch = "wasm32"))]
         if self.agents.is_some() {
-            let keywords = "agents AI MCP ArtCraft Launcher control port folders";
+            let keywords = "agents AI MCP Waraq Hub control port folders";
             pages.push(PageSpec::custom(crate::agents::PAGE, crate::agents::PAGE_TITLE).keywords(keywords).resettable(false));
         }
         pages
@@ -622,7 +622,7 @@ fn pump_agents(app: &mut SlideApp, host: &mut DialogHost) {
 /// Saves `settings` as the agent settings (`app.agents`), unless they are saved already; a refusal
 /// shows in the status bar.
 #[cfg(not(target_arch = "wasm32"))]
-fn save_agents(app: &mut SlideApp, settings: &craft::automation::agents::AgentSettings) {
+fn save_agents(app: &mut SlideApp, settings: &waraq::automation::agents::AgentSettings) {
     if crate::agents::page_state(app).is_none_or(|(saved, ..)| saved == *settings) {
         return;
     }
@@ -640,9 +640,9 @@ fn save_agents(app: &mut SlideApp, settings: &craft::automation::agents::AgentSe
 mod agents_ok_tests {
     use std::sync::{Arc, Mutex};
 
-    use craft::automation::agents::{AgentSettings, AgentSwitch, WhenAppClosed};
-    use craft::ui::runtime::env::WindowKey;
-    use craft::ui::shell::WindowDialogs;
+    use waraq::automation::agents::{AgentSettings, AgentSwitch, WhenAppClosed};
+    use waraq::ui::runtime::env::WindowKey;
+    use waraq::ui::shell::WindowDialogs;
     use serde_json::json;
 
     use super::PreferencesDialog;
@@ -653,7 +653,7 @@ mod agents_ok_tests {
         let base = std::env::temp_dir().join(format!("dc-ui-prefs-agents-ok-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(base.join("settings")).unwrap();
-        let mut h = harness(deckcraft_engine::Session::with_new(), crate::Services::default());
+        let mut h = harness(slideswaraq_engine::Session::with_new(), crate::Services::default());
         let saved = Arc::new(Mutex::new(Vec::<AgentSettings>::new()));
         let into = saved.clone();
         let save: crate::agents::SaveFn = Box::new(move |settings| {
@@ -662,7 +662,7 @@ mod agents_ok_tests {
         });
         let agents = crate::agents::Agents::new(
             Some(base.join("settings")),
-            "DeckCraft test".into(),
+            "SlidesWaraq test".into(),
             AgentSwitch::fixed(true, false),
             AgentSettings::default(),
             save,

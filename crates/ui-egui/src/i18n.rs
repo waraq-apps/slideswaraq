@@ -1,15 +1,15 @@
 //! Interface languages (#15). Strings in the code stay English and are the lookup keys; the
-//! craft-i18n catalogs map them to display text when the UI is drawn. Command ids, labels the
+//! waraq-i18n catalogs map them to display text when the UI is drawn. Command ids, labels the
 //! engine returns, presentation text, file names, the control channel, the CLI and MCP never see
 //! translated text, so scripts and agents are unaffected. A string without a translation shows in
 //! English, so coverage can grow one entry at a time, and a missing translation never fails a
 //! build, a test or a release.
 //!
-//! The catalogs live in [storytold/craft-i18n](https://github.com/storytold/craft-i18n)
-//! (`locales/<locale>/common.tsv` and `deckcraft.tsv`), not in this repository. `build.rs` embeds
-//! them from `CRAFT_I18N_DIR` (CI and releases check out the SHA in `craft-i18n.rev`); without it
+//! The catalogs live in [waraq-apps/waraq-i18n](https://github.com/waraq-apps/waraq-i18n)
+//! (`locales/<locale>/common.tsv` and `slideswaraq.tsv`), not in this repository. `build.rs` embeds
+//! them from `WARAQ_I18N_DIR` (CI and releases check out the SHA in `waraq-i18n.rev`); without it
 //! the build is English only. Lookup, fallback (`de-at` → `de` → English, app rows over shared
-//! ones), plurals, language names and locale matching are the `craft-i18n` crate's (craft-libs).
+//! ones), plurals, language names and locale matching are the `waraq-i18n` crate's (waraq-libs).
 //!
 //! The `language` setting is `auto` by default: the UI follows the operating system's language
 //! (Windows display language, macOS preferred languages, `LANG`/`LC_*` elsewhere, the browser on
@@ -17,17 +17,17 @@
 //! `app.language` command pick one by hand.
 //!
 //! # Adding or changing a translation
-//! In craft-i18n: add rows to `locales/<locale>/deckcraft.tsv` (its `docs/integration.md`); they
-//! show here once `craft-i18n.rev` moves to a commit that has them. A feature PR here adds the
+//! In waraq-i18n: add rows to `locales/<locale>/slideswaraq.tsv` (its `docs/integration.md`); they
+//! show here once `waraq-i18n.rev` moves to a commit that has them. A feature PR here adds the
 //! English only.
 //!
 //! # Adding a language
-//! 1. craft-i18n gets `locales/<code>/deckcraft.tsv` (its `common.tsv` already names the language).
+//! 1. waraq-i18n gets `locales/<code>/slideswaraq.tsv` (its `common.tsv` already names the language).
 //! 2. Add its code to [`LANGUAGES`].
 //!
 //! The Preferences dropdown, `app.language` and the system-language match pick it up from there.
-//! Until then a catalog craft-i18n already has is embedded but not offered: the interface
-//! doesn't show that language, and moving `craft-i18n.rev` past it changes nothing here.
+//! Until then a catalog waraq-i18n already has is embedded but not offered: the interface
+//! doesn't show that language, and moving `waraq-i18n.rev` past it changes nothing here.
 //!
 //! # Looking strings up
 //! - [`tl!`](crate::tl) / [`t`]: a string in the current language. [`tr`]: in a given one.
@@ -38,36 +38,36 @@
 use std::cell::Cell;
 use std::sync::{Arc, LazyLock, OnceLock};
 
-use craft_i18n::I18n;
+use waraq_i18n::I18n;
 
-pub use craft_i18n::{fmt, fmt_plain};
+pub use waraq_i18n::{fmt, fmt_plain};
 
-include!(concat!(env!("OUT_DIR"), "/craft_i18n.rs"));
+include!(concat!(env!("OUT_DIR"), "/waraq_i18n.rs"));
 
 /// The embedded catalogs, offering exactly the languages in [`LANGUAGES`]. Built on first use;
 /// a locale is parsed on its first lookup.
 static I18N: LazyLock<Arc<I18n>> = LazyLock::new(|| {
-    let (i18n, problems) = I18n::new(CRAFT_I18N, &LANGUAGES);
+    let (i18n, problems) = I18n::new(WARAQ_I18N, &LANGUAGES);
     problems.iter().for_each(|p| log::warn!("interface catalogs: {p}"));
     Arc::new(i18n)
 });
 
-/// The embedded catalogs for the app's `Host` (`HostBuilder::i18n`): craft-ui shows its own words and the app's
+/// The embedded catalogs for the app's `Host` (`HostBuilder::i18n`): waraq-ui shows its own words and the app's
 /// `Word` labels through them, in the language [`host_lang`] gives the host.
 pub fn host_i18n() -> Arc<I18n> {
     Arc::clone(&I18N)
 }
 
 /// `lang` as the host's catalogs know it (`Host::with_lang`); English for a test fixture's language.
-pub fn host_lang(lang: Lang) -> craft_i18n::Lang {
-    I18N.from_code(lang.code()).unwrap_or(craft_i18n::Lang::EN)
+pub fn host_lang(lang: Lang) -> waraq_i18n::Lang {
+    I18N.from_code(lang.code()).unwrap_or(waraq_i18n::Lang::EN)
 }
 
 /// The `language` setting that follows the system.
 pub const AUTO: &str = "auto";
 
-/// The languages DeckCraft offers, as lowercase BCP 47 codes (also the `language` setting's value
-/// and the craft-i18n locale), when their catalogs are embedded. English first: it is the source
+/// The languages SlidesWaraq offers, as lowercase BCP 47 codes (also the `language` setting's value
+/// and the waraq-i18n locale), when their catalogs are embedded. English first: it is the source
 /// language and the fallback. German (`de`) is neutral across Germany, Austria and Switzerland:
 /// `de-DE`, `de-AT`, `de_CH.UTF-8` … resolve to it.
 pub static LANGUAGES: [&str; 2] = ["en", "de"];
@@ -75,7 +75,7 @@ pub static LANGUAGES: [&str; 2] = ["en", "de"];
 /// A language the UI can be shown in: English, or an offered language whose catalogs are embedded.
 #[derive(Clone, Copy)]
 pub struct Lang {
-    lang: craft_i18n::Lang,
+    lang: waraq_i18n::Lang,
     /// The catalogs it is looked up in: the embedded ones ([`I18N`]), or a test fixture's.
     catalogs: Option<&'static I18n>,
 }
@@ -95,7 +95,7 @@ impl PartialEq for Lang {
 impl Eq for Lang {}
 
 impl Lang {
-    pub const EN: Lang = Lang { lang: craft_i18n::Lang::EN, catalogs: None };
+    pub const EN: Lang = Lang { lang: waraq_i18n::Lang::EN, catalogs: None };
 
     fn i18n(self) -> &'static I18n {
         self.catalogs.unwrap_or_else(|| LazyLock::force(&I18N).as_ref())
@@ -127,7 +127,7 @@ impl Lang {
     }
 
     /// Every language the interface can be shown in: [`LANGUAGES`] in order, those with embedded
-    /// catalogs (English only in a build without craft-i18n).
+    /// catalogs (English only in a build without waraq-i18n).
     pub fn all() -> impl Iterator<Item = Lang> {
         LANGUAGES.iter().filter_map(|l| Lang::from_code(l))
     }
@@ -148,7 +148,7 @@ pub fn lang_from_tag(tag: &str) -> Option<Lang> {
     I18N.match_tag(tag).and_then(|lang| Lang::from_code(I18N.code(lang)))
 }
 
-/// The first of the system's preferred languages DeckCraft has, in the user's order: someone
+/// The first of the system's preferred languages SlidesWaraq has, in the user's order: someone
 /// who prefers French, then German, gets German rather than English.
 pub fn first_supported<'a>(tags: impl IntoIterator<Item = &'a str>) -> Option<Lang> {
     tags.into_iter().find_map(lang_from_tag)
@@ -166,7 +166,7 @@ pub fn system_lang() -> Lang {
 
 fn detect_system_lang() -> Lang {
     // An explicit override, then the platform's preferred UI languages.
-    if let Some(l) = std::env::var("DECKCRAFT_LANGUAGE").ok().and_then(|v| lang_from_tag(&v)) {
+    if let Some(l) = std::env::var("SLIDESWARAQ_LANGUAGE").ok().and_then(|v| lang_from_tag(&v)) {
         return l;
     }
     let tags: Vec<String> = sys_locale::get_locales().take(16).collect();
@@ -244,14 +244,14 @@ pub fn location(loc: &str) -> String {
     loc.split(" › ").map(t).collect::<Vec<_>>().join(" › ")
 }
 
-/// A test language whose DeckCraft catalog is `source` (catalog format), so tests of lookup code
+/// A test language whose SlidesWaraq catalog is `source` (catalog format), so tests of lookup code
 /// don't depend on the embedded catalogs' wording.
 #[cfg(test)]
 pub(crate) fn fixture_lang(code: &'static str, source: &'static str) -> Lang {
-    let embedded: &'static craft_i18n::Embedded = Box::leak(Box::new([(code, "", source)]));
+    let embedded: &'static waraq_i18n::Embedded = Box::leak(Box::new([(code, "", source)]));
     let (i18n, _) = I18n::new(embedded, &[code]);
     let i18n: &'static I18n = Box::leak(Box::new(i18n));
-    let lang = i18n.from_code(code).unwrap_or(craft_i18n::Lang::EN);
+    let lang = i18n.from_code(code).unwrap_or(waraq_i18n::Lang::EN);
     Lang { lang, catalogs: Some(i18n) }
 }
 
@@ -262,7 +262,7 @@ thread_local! {
 }
 
 /// Make `code` (one of [`LANGUAGES`]) resolve to a fixture with `source` as its catalog on this
-/// thread, so app tests can switch the interface whether or not craft-i18n was embedded.
+/// thread, so app tests can switch the interface whether or not waraq-i18n was embedded.
 #[cfg(test)]
 pub(crate) fn use_fixture(code: &'static str, source: &'static str) -> Lang {
     let lang = fixture_lang(code, source);

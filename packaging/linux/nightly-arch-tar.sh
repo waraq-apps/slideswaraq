@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage the DeckCraft Nightly-only handoff for the Arch packager.
+# Stage the SlidesWaraq Nightly-only handoff for the Arch packager.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -11,9 +11,9 @@ stage="$work/$basename"
 
 mkdir -p "$work"
 cp -R "$source_tree" "$stage"
-mkdir "$stage/bin/.deckcraft-nightly"
-mv "$stage/bin/deckcraft" "$stage/bin/.deckcraft-nightly/deckcraft-bin"
-cp "$here/nightly-package-launch.sh" "$stage/bin/deckcraft"
-chmod 755 "$stage/bin/deckcraft"
+mkdir "$stage/bin/.slideswaraq-nightly"
+mv "$stage/bin/slideswaraq" "$stage/bin/.slideswaraq-nightly/slideswaraq-bin"
+cp "$here/nightly-package-launch.sh" "$stage/bin/slideswaraq"
+chmod 755 "$stage/bin/slideswaraq"
 tar -C "$work" -czf "$destination/$basename.tar.gz" "$basename"
 echo "wrote $destination/$basename.tar.gz"

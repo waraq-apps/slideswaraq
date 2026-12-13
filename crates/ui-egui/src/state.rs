@@ -131,11 +131,11 @@ const ZOOM_RUNGS: &[f64] = &[0.1, 0.25, 0.33, 0.5, 0.66, 0.75, 1.0, 1.25, 1.5, 2
 
 /// The editor's zoom policy, with 100 % expressed in the current display's device pixels.
 // PLAN: plan error: shell-w4's view.zoomIn/view.zoomOut must step through state::editor_zoom_scheme instead of a second rungs table.
-pub(crate) fn editor_zoom_scheme(pixels_per_point: f32) -> craft::behavior::ZoomScheme {
-    let mut scheme = craft::behavior::ZoomScheme::PHOTOSHOP;
+pub(crate) fn editor_zoom_scheme(pixels_per_point: f32) -> waraq::behavior::ZoomScheme {
+    let mut scheme = waraq::behavior::ZoomScheme::PHOTOSHOP;
     scheme.rungs = ZOOM_RUNGS;
     scheme.max = f64::from(*ZOOM_RANGE.end());
-    scheme.floor = craft::behavior::ZoomFloor::Fixed(f64::from(*ZOOM_RANGE.start()));
+    scheme.floor = waraq::behavior::ZoomFloor::Fixed(f64::from(*ZOOM_RANGE.start()));
     scheme.with_hundred(f64::from(pixels_per_point))
 }
 

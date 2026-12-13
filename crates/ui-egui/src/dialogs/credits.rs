@@ -3,7 +3,7 @@
 //! build.rs from contributors/contributors.json; nothing is
 //! read at run time.
 
-use craft::ui::patterns::form_dialogs::{Contributor as AboutContributor, Credits, ModelCredit};
+use waraq::ui::patterns::form_dialogs::{Contributor as AboutContributor, Credits, ModelCredit};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Contributor {

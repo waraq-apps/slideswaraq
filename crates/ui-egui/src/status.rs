@@ -1,24 +1,24 @@
 //! Slide position, proofing language, view commands and zoom in the shared status bar.
 
-use craft::behavior::{ZoomScheme, kurbo::Size};
-use craft::theme::variant::Tone;
-use craft::ui::bars::{Bar, BarKind, StatusMessage};
-use craft::ui::buttons::{IconButton, Link, LinkLook, ToggleButton};
-use craft::ui::choice::Segmented;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Divider, Shade, Text};
-use craft::ui::runtime::commands::CommandRef;
-use craft::ui::runtime::env::{Env, with_env};
-use craft::ui::runtime::windows::{WindowAction, WindowHost};
-use craft::ui::text::ZoomField;
-use craft::ui::value_drag::{Slider, SliderScale};
+use waraq::behavior::{ZoomScheme, kurbo::Size};
+use waraq::theme::variant::Tone;
+use waraq::ui::bars::{Bar, BarKind, StatusMessage};
+use waraq::ui::buttons::{IconButton, Link, LinkLook, ToggleButton};
+use waraq::ui::choice::Segmented;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Divider, Shade, Text};
+use waraq::ui::runtime::commands::CommandRef;
+use waraq::ui::runtime::env::{Env, with_env};
+use waraq::ui::runtime::windows::{WindowAction, WindowHost};
+use waraq::ui::text::ZoomField;
+use waraq::ui::value_drag::{Slider, SliderScale};
 use egui::Ui;
 use serde_json::json;
 
 use crate::icons::Icon;
 use crate::{SlideApp, ViewMode};
 
-craft::ui::words! {
+waraq::ui::words! {
     /// Status readouts and the names of the view and zoom controls.
     struct StatusWords {
         status_bar: plain = "Status Bar";
@@ -48,7 +48,7 @@ pub fn status_bar(app: &mut SlideApp, ui: &mut Ui) {
     let words = env.words::<StatusWords>();
     let Some(st) = app.session.active() else { return };
     let count = st.doc.slides.len();
-    let counter = if st.selection.target == deckcraft_engine::Target::Slides {
+    let counter = if st.selection.target == slideswaraq_engine::Target::Slides {
         words
             .slide_count
             .fill(&[

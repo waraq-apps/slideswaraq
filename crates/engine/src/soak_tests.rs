@@ -3,7 +3,7 @@
 //! redo restoring the exact document, and periodic save/reopen in both formats.
 //!
 //! Seeded and deterministic. A failure prints the seed and the last commands so it replays.
-//! `DECKCRAFT_SOAK_STEPS=50000 cargo test -p deckcraft-engine soak -- --ignored` runs a long soak.
+//! `SLIDESWARAQ_SOAK_STEPS=50000 cargo test -p slideswaraq-engine soak -- --ignored` runs a long soak.
 
 use std::collections::VecDeque;
 
@@ -77,7 +77,7 @@ fn rss_bytes() -> Option<u64> {
 /// runs each test in its own process (and sets `NEXTEST`). Anywhere else the test runs itself again
 /// in a child process of its own, which takes this branch, and fails if the child does.
 fn alone(test: &str) -> bool {
-    const MARK: &str = "DECKCRAFT_SOAK_ALONE";
+    const MARK: &str = "SLIDESWARAQ_SOAK_ALONE";
     if std::env::var_os("NEXTEST").is_some() || std::env::var_os(MARK).is_some() {
         return true;
     }
@@ -100,7 +100,7 @@ fn alone(test: &str) -> bool {
 /// its process (see `alone`).
 const MAX_RSS_GROWTH: u64 = 256 << 20;
 
-fn doc(s: &Session) -> Option<deckcraft_model::Presentation> {
+fn doc(s: &Session) -> Option<slideswaraq_model::Presentation> {
     s.active().map(|d| (*d.doc).clone())
 }
 
@@ -164,7 +164,7 @@ fn soak(seed: u64, steps: usize) {
             panic!("documents {} slides {n}; seed {seed} step {step}; {log:?}", s.documents().len());
         }
         if step % 100 == 99 {
-            for format in ["deckcraft", "pptx"] {
+            for format in ["slideswaraq", "pptx"] {
                 let data =
                     s.execute("file.saveBytes", &json!({"format": format})).unwrap_or_else(|e| panic!("save {format}: {e}; seed {seed} step {step}"));
                 let b64 = data["data"].as_str().unwrap_or_default().to_string();
@@ -191,7 +191,7 @@ fn soak(seed: u64, steps: usize) {
 }
 
 fn steps(default: usize) -> usize {
-    std::env::var("DECKCRAFT_SOAK_STEPS").ok().and_then(|v| v.parse().ok()).unwrap_or(default)
+    std::env::var("SLIDESWARAQ_SOAK_STEPS").ok().and_then(|v| v.parse().ok()).unwrap_or(default)
 }
 
 #[test]
@@ -205,12 +205,12 @@ fn soak_random_edits_keep_the_document_valid() {
 }
 
 #[test]
-#[ignore = "long soak; set DECKCRAFT_SOAK_STEPS"]
+#[ignore = "long soak; set SLIDESWARAQ_SOAK_STEPS"]
 fn soak_long() {
     if !alone("soak_long") {
         return;
     }
-    let seed = std::env::var("DECKCRAFT_SOAK_SEED").ok().and_then(|v| v.parse().ok()).unwrap_or(0x5EED);
+    let seed = std::env::var("SLIDESWARAQ_SOAK_SEED").ok().and_then(|v| v.parse().ok()).unwrap_or(0x5EED);
     soak(seed, steps(20_000));
 }
 

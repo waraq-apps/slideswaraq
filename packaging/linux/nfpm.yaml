@@ -12,16 +12,16 @@ version_schema: semver
 release: 1
 section: editors
 priority: optional
-maintainer: ${DECKCRAFT_MAINTAINER}
+maintainer: ${SLIDESWARAQ_MAINTAINER}
 vendor: Learning Machines LLC
-homepage: https://getartcraft.com/apps/deckcraft
+homepage: https://waraqapps.com
 license: MIT OR Apache-2.0
 description: |-
   Open-source, native presentation app that works the way PowerPoint users
   expect. Themes, layouts, shapes, pictures, tables, charts, transitions and
   animations; opens and saves PowerPoint (.pptx) files; full-screen slide show
   with presenter view; GPU rendering (wgpu).
-  Includes deckcraft-cli, a headless renderer and command runner.
+  Includes slideswaraq-cli, a headless renderer and command runner.
 
 # The binaries link only glibc and libgcc_s directly. Windowing (X11/Wayland, xkbcommon) and the
 # GPU (Vulkan, EGL/GL) are loaded at runtime, so they are dependencies/recommendations here
@@ -81,8 +81,8 @@ contents:
   # in by package.sh (a Nightly renames them), which also drops the mime entry when none is staged.
   - src: ${STAGE}/usr/share/applications/${NFPM_DESK_ID}.desktop
     dst: /usr/share/applications/${NFPM_DESK_ID}.desktop
-  - src: ${STAGE}/usr/share/mime/packages/ai.storyteller.deckcraft.xml
-    dst: /usr/share/mime/packages/ai.storyteller.deckcraft.xml
+  - src: ${STAGE}/usr/share/mime/packages/com.waraqapps.slideswaraq.xml
+    dst: /usr/share/mime/packages/com.waraqapps.slideswaraq.xml
   - src: ${STAGE}/usr/share/metainfo/${NFPM_DESK_ID}.metainfo.xml
     dst: /usr/share/metainfo/${NFPM_DESK_ID}.metainfo.xml
   - src: ${STAGE}/usr/share/icons/hicolor/

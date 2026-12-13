@@ -1,5 +1,5 @@
-use craft::ui::primitives::{Revision, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
-use deckcraft_model::{DiagramNode, Presentation};
+use waraq::ui::primitives::{Revision, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
+use slideswaraq_model::{DiagramNode, Presentation};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
@@ -24,7 +24,7 @@ impl ThumbSource<u64> for DiagramThumbs<'_> {
         Revision::of(&(key, Arc::as_ptr(self.doc).addr(), self.slide))
     }
     fn render(&self, key: &u64, request: &ThumbRequest) -> ThumbRender {
-        let Some((kind, outline)) = deckcraft_engine::cmd::smartart::LAYOUTS
+        let Some((kind, outline)) = slideswaraq_engine::cmd::smartart::LAYOUTS
             .iter()
             .find_map(|(kind, _)| [false, true].into_iter().find(|outline| self.key(kind, *outline) == *key).map(|outline| (*kind, outline)))
         else {
@@ -34,10 +34,10 @@ impl ThumbSource<u64> for DiagramThumbs<'_> {
             return ThumbRender::Blank;
         };
         let mut slide = slide.as_ref().clone();
-        let graphic = deckcraft_engine::cmd::smartart::preview(kind, self.style, self.colors, if outline { self.nodes } else { None });
+        let graphic = slideswaraq_engine::cmd::smartart::preview(kind, self.style, self.colors, if outline { self.nodes } else { None });
         let id = graphic.id;
         slide.shapes = vec![graphic];
-        match deckcraft_render::render_shape(self.doc, &slide, id, f64::from(request.side) / 336.0) {
+        match slideswaraq_render::render_shape(self.doc, &slide, id, f64::from(request.side) / 336.0) {
             Some(image) => ThumbRender::Ready(crate::textures::to_color_image(&image, false)),
             None => ThumbRender::Blank,
         }
@@ -46,7 +46,7 @@ impl ThumbSource<u64> for DiagramThumbs<'_> {
 
 /// Returns the shared layout thumbnail store.
 pub(crate) fn thumbnails(ctx: &egui::Context) -> Thumbnails<u64> {
-    Thumbnails::in_context(ctx, "deckcraft.diagrams", ThumbnailOptions::new())
+    Thumbnails::in_context(ctx, "slideswaraq.diagrams", ThumbnailOptions::new())
 }
 
 impl<'a> DiagramThumbs<'a> {

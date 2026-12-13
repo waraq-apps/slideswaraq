@@ -2,9 +2,9 @@
 
 use std::cell::RefCell;
 
-use craft::ui::contract::{BodyCx, PaneEdge, SizeLimits};
-use craft::ui::patterns::dock::{PaneArea, PaneContent, PaneEdges, PaneRequest, PaneSpec, PaneState, SidePolicy};
-use craft::ui::runtime::env::{Env, Label};
+use waraq::ui::contract::{BodyCx, PaneEdge, SizeLimits};
+use waraq::ui::patterns::dock::{PaneArea, PaneContent, PaneEdges, PaneRequest, PaneSpec, PaneState, SidePolicy};
+use waraq::ui::runtime::env::{Env, Label};
 use egui::{Ui, vec2};
 use serde_json::{Value, json};
 
@@ -35,7 +35,7 @@ use revisions::revisions;
 use smartart::smartart;
 use thesaurus::thesaurus;
 
-craft::ui::words! {
+waraq::ui::words! {
     /// Titles of the editor panes, resolved in the editor's language.
     struct TaskPaneWords {
         format: plain = "Format Shape";
@@ -181,7 +181,7 @@ pub(crate) fn show_editor(app: &mut SlideApp, ui: &mut Ui) {
     if let Some(id) = &app.ui.pane {
         outer.push(Pane::Task(id.clone()));
     }
-    let inner = if app.ui.notes && app.session.active().is_some_and(|doc| doc.selection.target == deckcraft_engine::Target::Slides) {
+    let inner = if app.ui.notes && app.session.active().is_some_and(|doc| doc.selection.target == slideswaraq_engine::Target::Slides) {
         vec![Pane::Notes]
     } else {
         Vec::new()

@@ -4,10 +4,10 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use craft::automation::agents::{AgentSettings, AgentSwitch, CONNECTION_FILE, read_connection};
-use craft::automation::client::ControlClient;
-use craft::host::NoPickFiles;
-use deckcraft_engine::file_access::{self, AutomationRoots};
+use waraq::automation::agents::{AgentSettings, AgentSwitch, CONNECTION_FILE, read_connection};
+use waraq::automation::client::ControlClient;
+use waraq::host::NoPickFiles;
+use slideswaraq_engine::file_access::{self, AutomationRoots};
 use serde_json::{Value, json};
 
 use super::Agents;
@@ -18,15 +18,15 @@ use crate::test_harness::harness_with;
 type Harness = egui_kittest::Harness<'static, SlideApp>;
 
 /// A test's folder with `settings` (the app's settings folder), `in` (the read folder, with
-/// `a.deckcraft`), `out` (the write folder) and `outside` (with `b.deckcraft`).
+/// `a.slideswaraq`), `out` (the write folder) and `outside` (with `b.slideswaraq`).
 fn folders(tag: &str) -> PathBuf {
     let base = std::env::temp_dir().join(format!("dc-ui-agents-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     for d in ["settings", "in", "out", "outside"] {
         std::fs::create_dir_all(base.join(d)).unwrap();
     }
-    let mut session = deckcraft_engine::Session::with_new();
-    for path in [base.join("in/a.deckcraft"), base.join("outside/b.deckcraft")] {
+    let mut session = slideswaraq_engine::Session::with_new();
+    for path in [base.join("in/a.slideswaraq"), base.join("outside/b.slideswaraq")] {
         session.execute("file.save", &json!({"path": s(path)})).unwrap();
     }
     base
@@ -40,7 +40,7 @@ fn s(p: PathBuf) -> String {
 /// `in` and `out` as the agent folders; the settings it saves land in the returned list.
 fn window_with_agents(base: &Path, switch: AgentSwitch) -> (Harness, Arc<Mutex<Vec<AgentSettings>>>) {
     let mut harness = harness_with(
-        deckcraft_engine::Session::new(),
+        slideswaraq_engine::Session::new(),
         crate::Services::default(),
         egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0),
         |platform| platform.host = platform.host.clone().with_files(Arc::new(ConfinedFiles::new(Arc::new(NoPickFiles::default())))),
@@ -54,7 +54,7 @@ fn window_with_agents(base: &Path, switch: AgentSwitch) -> (Harness, Arc<Mutex<V
         into.lock().unwrap().push(settings.clone());
         Ok(())
     });
-    let agents = Agents::new(Some(base.join("settings")), "DeckCraft test".into(), switch, settings, save).with_default_folder(None);
+    let agents = Agents::new(Some(base.join("settings")), "SlidesWaraq test".into(), switch, settings, save).with_default_folder(None);
     harness.state_mut().with_agents(agents);
     harness.run_steps(2);
     (harness, saved)
@@ -89,7 +89,7 @@ fn agent_request(harness: &mut Harness, client: &mut Option<ControlClient>, meth
     r
 }
 
-// With the launcher's switch naming DeckCraft, the window serves agents on loopback and publishes
+// With the launcher's switch naming SlidesWaraq, the window serves agents on loopback and publishes
 // where; their requests open and save only inside the agent folders, the window's own file
 // service included, while the person is not confined.
 #[test]
@@ -98,9 +98,9 @@ fn agents_reach_the_window_only_inside_the_agent_folders() {
     let (mut harness, _) = window_with_agents(&base, AgentSwitch::fixed(true, true));
     let mut client = Some(agent_client(&base, &harness));
 
-    let inside = agent_request(&mut harness, &mut client, "app.open", json!({"path": s(base.join("in/a.deckcraft"))}));
+    let inside = agent_request(&mut harness, &mut client, "app.open", json!({"path": s(base.join("in/a.slideswaraq"))}));
     assert!(inside.is_ok(), "{inside:?}");
-    let outside = agent_request(&mut harness, &mut client, "app.open", json!({"path": s(base.join("outside/b.deckcraft"))}));
+    let outside = agent_request(&mut harness, &mut client, "app.open", json!({"path": s(base.join("outside/b.slideswaraq"))}));
     assert!(outside.as_ref().is_err_and(|e| e.contains("outside the read roots")), "{outside:?}");
     let exported = agent_request(&mut harness, &mut client, "app.export", json!({"path": s(base.join("outside/a.pdf"))}));
     assert!(exported.as_ref().is_err_and(|e| e.contains("outside the write roots")), "{exported:?}");
@@ -111,7 +111,7 @@ fn agents_reach_the_window_only_inside_the_agent_folders() {
     assert!(rendered.is_ok(), "{rendered:?}");
     assert!(!base.join("outside/a.pdf").exists() && !base.join("outside/a.png").exists());
     // The person at the keyboard opens what they like.
-    assert!(harness.state_mut().run("file.open", json!({"path": s(base.join("outside/b.deckcraft"))})).is_ok());
+    assert!(harness.state_mut().run("file.open", json!({"path": s(base.join("outside/b.slideswaraq"))})).is_ok());
     let _ = std::fs::remove_dir_all(&base);
 }
 
@@ -121,7 +121,7 @@ fn agents_reach_the_window_only_inside_the_agent_folders() {
 fn input_an_agent_queues_stays_inside_the_agent_folders() {
     let base = folders("input");
     let (mut harness, _) = window_with_agents(&base, AgentSwitch::fixed(true, true));
-    let theirs = base.join("outside/b.deckcraft");
+    let theirs = base.join("outside/b.slideswaraq");
     let before = std::fs::read(&theirs).unwrap();
     harness.state_mut().run("file.open", json!({"path": s(theirs.clone())})).unwrap();
     harness.state_mut().run("slide.new", json!({})).unwrap();

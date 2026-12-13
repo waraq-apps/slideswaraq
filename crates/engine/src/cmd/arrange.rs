@@ -1,7 +1,7 @@
 //! Arrange: order, group, align, distribute, rotate and flip.
 
-use deckcraft_geom::{Point, Rect, Xfrm};
-use deckcraft_model::{Shape, ShapeId, ShapeKind};
+use slideswaraq_geom::{Point, Rect, Xfrm};
+use slideswaraq_model::{Shape, ShapeId, ShapeKind};
 use serde_json::{Value, json};
 
 use super::{
@@ -91,7 +91,7 @@ fn order(s: &mut Session, p: &Value, how: i32) -> Result<Value> {
 /// Every shape id with its depth, in tree order.
 fn stacking(v: &[Shape]) -> Vec<(ShapeId, usize)> {
     let mut out = vec![];
-    deckcraft_model::walk(v, &mut |sh, d| out.push((sh.id, d)));
+    slideswaraq_model::walk(v, &mut |sh, d| out.push((sh.id, d)));
     out
 }
 
@@ -148,7 +148,7 @@ fn reorder(s: &mut Session, p: &Value) -> Result<Value> {
     let id = id_param(p, "id", "arrange.reorder")?.ok_or_else(|| bad("arrange.reorder", "missing `id`"))?;
     let to = usize_param(p, "index").ok_or_else(|| bad("arrange.reorder", "missing `index`"))?;
     let st = s.doc()?;
-    let siblings: &[Shape] = match deckcraft_model::parent_of(st.shapes(), id) {
+    let siblings: &[Shape] = match slideswaraq_model::parent_of(st.shapes(), id) {
         None => return Err(bad("arrange.reorder", "no such shape")),
         Some(None) => st.shapes(),
         Some(Some(g)) => st.shape(g).map(Shape::children).unwrap_or(&[]),
@@ -159,7 +159,7 @@ fn reorder(s: &mut Session, p: &Value) -> Result<Value> {
     }
     s.edit(|doc, sel| {
         let tree = crate::shapes_mut(doc, sel).ok_or_else(|| bad("arrange.reorder", "no slide"))?;
-        let list = deckcraft_model::sibling_list_mut(tree, id).ok_or_else(|| bad("arrange.reorder", "no such shape"))?;
+        let list = slideswaraq_model::sibling_list_mut(tree, id).ok_or_else(|| bad("arrange.reorder", "no such shape"))?;
         let i = list.iter().position(|x| x.id == id).ok_or_else(|| bad("arrange.reorder", "no such shape"))?;
         let sh = list.remove(i);
         let at = to.min(list.len());
@@ -176,14 +176,14 @@ pub(crate) fn union_bounds(xs: &[Xfrm]) -> Option<Rect> {
 }
 
 /// How deep groups may nest: as deep as the PPTX reader reads and the renderer draws. A saved
-/// .deckcraft file stops opening at about 39 (the JSON reader's recursion limit), and walks over
+/// .slideswaraq file stops opening at about 39 (the JSON reader's recursion limit), and walks over
 /// the shape tree stop at 64.
 pub const MAX_GROUP_DEPTH: usize = 32;
 
 /// How many groups deep `shapes` nest (0 without groups).
 fn group_depth(shapes: &[Shape]) -> usize {
     let mut d = 0;
-    deckcraft_model::walk(shapes, &mut |sh, depth| {
+    slideswaraq_model::walk(shapes, &mut |sh, depth| {
         if sh.is_group() {
             d = d.max(depth + 1);
         }
@@ -236,7 +236,7 @@ fn group(s: &mut Session, p: &Value) -> Result<Value> {
 /// space change together. `old` is the presentation before the edit; only slides the edit
 /// touched are looked at, and a group whose own box changed (it was moved or resized) is left to
 /// that edit.
-pub(crate) fn refit_groups(old: &deckcraft_model::Presentation, new: &mut deckcraft_model::Presentation) {
+pub(crate) fn refit_groups(old: &slideswaraq_model::Presentation, new: &mut slideswaraq_model::Presentation) {
     // Each slide, master and layout is compared with its own earlier state, found by id: a move,
     // insertion or deletion shifts the indices, and shape ids repeat across slides.
     let old_slides: std::collections::HashMap<_, _> = old.slides.iter().map(|s| (s.id, s)).collect();
@@ -265,7 +265,7 @@ pub(crate) fn refit_groups(old: &deckcraft_model::Presentation, new: &mut deckcr
     }
 }
 
-fn refit_master(old: &deckcraft_model::Master, new: &mut deckcraft_model::Master) {
+fn refit_master(old: &slideswaraq_model::Master, new: &mut slideswaraq_model::Master) {
     refit_list(Some(&old.shapes), &mut new.shapes, 0);
     for layout in new.layouts.iter_mut() {
         refit_list(old.layouts.iter().find(|l| l.id == layout.id).map(|l| &l.shapes), &mut layout.shapes, 0);
@@ -326,7 +326,7 @@ fn refit_list(old: Option<&Vec<Shape>>, list: &mut [Shape], depth: usize) {
 pub fn child_to_parent(group: &Xfrm, ch: &Xfrm, c: &Xfrm) -> Xfrm {
     let sx = if ch.w.abs() > 1e-9 { group.w / ch.w } else { 1.0 };
     let sy = if ch.h.abs() > 1e-9 { group.h / ch.h } else { 1.0 };
-    let a = deckcraft_geom::group_child_affine(group, Rect::new(ch.x, ch.y, ch.x + ch.w, ch.y + ch.h));
+    let a = slideswaraq_geom::group_child_affine(group, Rect::new(ch.x, ch.y, ch.x + ch.w, ch.y + ch.h));
     let center = a * Point::new(c.x + c.w / 2.0, c.y + c.h / 2.0);
     let (w, h) = (c.w * sx.abs(), c.h * sy.abs());
     let mut rot = c.rot + group.rot;
@@ -369,7 +369,7 @@ fn ungroup(s: &mut Session, p: &Value) -> Result<Value> {
         // A group inside a group: its children take its place in the outer group, mapped into the
         // outer group's child space, where the inner group's own box is.
         for id in &ids {
-            let Some(siblings) = deckcraft_model::sibling_list_mut(list, *id) else { continue };
+            let Some(siblings) = slideswaraq_model::sibling_list_mut(list, *id) else { continue };
             let Some(at) = siblings.iter().position(|x| x.id == *id) else { continue };
             let freed: Vec<Shape> = match siblings.get(at) {
                 Some(Shape { kind: ShapeKind::Group { children, child }, xfrm: Some(gx), .. }) => children
@@ -530,8 +530,8 @@ fn guide_add(s: &mut Session, p: &Value) -> Result<Value> {
         let size = s.doc()?.doc.slide_size;
         return s.edit(|doc, _| {
             doc.guides = vec![
-                deckcraft_model::DrawGuide { vertical: true, pos: size.width / 2.0 },
-                deckcraft_model::DrawGuide { vertical: false, pos: size.height / 2.0 },
+                slideswaraq_model::DrawGuide { vertical: true, pos: size.width / 2.0 },
+                slideswaraq_model::DrawGuide { vertical: false, pos: size.height / 2.0 },
             ];
             Ok(json!({"added": 2}))
         });
@@ -543,7 +543,7 @@ fn guide_add(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad("guide.add", "too many guides"));
     }
     s.edit(|doc, _| {
-        doc.guides.push(deckcraft_model::DrawGuide { vertical, pos });
+        doc.guides.push(slideswaraq_model::DrawGuide { vertical, pos });
         Ok(json!({"index": doc.guides.len() - 1}))
     })
 }
@@ -584,7 +584,7 @@ fn guide_set(s: &mut Session, p: &Value) -> Result<Value> {
     if items.len() > MAX_GUIDES {
         return Err(bad("guide.set", "too many guides"));
     }
-    let mut guides: Vec<deckcraft_model::DrawGuide> =
+    let mut guides: Vec<slideswaraq_model::DrawGuide> =
         serde_json::from_value(Value::Array(items.clone())).map_err(|_| bad("guide.set", "each guide needs `vertical` and a finite `pos`"))?;
     for guide in &mut guides {
         if !guide.pos.is_finite() {

@@ -776,7 +776,7 @@ pub fn is_arabic_script(c: char) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use deckcraft_color::Rgba;
+    use slideswaraq_color::Rgba;
 
     #[test]
     fn alternate_language_inherits_and_native_input_is_bounded() {

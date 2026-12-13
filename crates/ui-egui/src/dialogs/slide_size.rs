@@ -1,11 +1,11 @@
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
-use craft::ui::runtime::env::{LengthUnits, UnitKind, Word};
-use deckcraft_model::defaults::SLIDE_SIZES;
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
+use waraq::ui::runtime::env::{LengthUnits, UnitKind, Word};
+use slideswaraq_model::defaults::SLIDE_SIZES;
 use serde_json::json;
 
-// PLAN: assumed deckcraft_engine::cmd::design::SLIDE_SIZE_RANGE re-export (ribbon-w3)
-use deckcraft_engine::cmd::design::SLIDE_SIZE_RANGE;
+// PLAN: assumed slideswaraq_engine::cmd::design::SLIDE_SIZE_RANGE re-export (ribbon-w3)
+use slideswaraq_engine::cmd::design::SLIDE_SIZE_RANGE;
 
 fn oriented(w: f64, h: f64, portrait: bool) -> (f64, f64) {
     if portrait && w > h || !portrait && h > w { (h, w) } else { (w, h) }
@@ -48,12 +48,12 @@ fn swap(fields: &mut DialogFields) {
 
 /// Opens Slide Size with exact point dimensions and the preferred display unit.
 pub(crate) fn open(app: &crate::SlideApp, ctx: &egui::Context, _params: &serde_json::Value) -> HostedParamDialog {
-    let size = app.session.active().map_or(deckcraft_model::defaults::WIDE, |st| st.doc.slide_size);
+    let size = app.session.active().map_or(slideswaraq_model::defaults::WIDE, |st| st.doc.slide_size);
     let (shown, width, height) = match app.session.prefs.units {
-        deckcraft_geom::Unit::Inches => (UnitKind::Inches, "Width (in):", "Height (in):"),
-        deckcraft_geom::Unit::Centimeters => (UnitKind::Centimetres, "Width (cm):", "Height (cm):"),
-        deckcraft_geom::Unit::Points => (UnitKind::Points, "Width (pt):", "Height (pt):"),
-        deckcraft_geom::Unit::Pixels => (UnitKind::Pixels, "Width (px):", "Height (px):"),
+        slideswaraq_geom::Unit::Inches => (UnitKind::Inches, "Width (in):", "Height (in):"),
+        slideswaraq_geom::Unit::Centimeters => (UnitKind::Centimetres, "Width (cm):", "Height (cm):"),
+        slideswaraq_geom::Unit::Points => (UnitKind::Points, "Width (pt):", "Height (pt):"),
+        slideswaraq_geom::Unit::Pixels => (UnitKind::Pixels, "Width (px):", "Height (px):"),
     };
     let mut fields = DialogFields::new();
     fields.set("w", size.width);
@@ -93,7 +93,7 @@ pub(crate) fn open(app: &crate::SlideApp, ctx: &egui::Context, _params: &serde_j
 }
 
 /// Applies the accepted point dimensions with the chosen content scaling rule.
-pub(crate) fn finish(app: &mut crate::SlideApp, result: &ParamResult, _host: &mut craft::ui::dialog::DialogHost) -> Result<(), String> {
+pub(crate) fn finish(app: &mut crate::SlideApp, result: &ParamResult, _host: &mut waraq::ui::dialog::DialogHost) -> Result<(), String> {
     let fields = &result.fields;
     app.run(
         "design.slideSize",

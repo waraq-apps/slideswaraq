@@ -11,8 +11,8 @@
 use std::f32::consts::PI;
 use std::sync::OnceLock;
 
-use craft::behavior::IconId;
-use craft::ui::primitives::{AppIcons, register_app_icons};
+use waraq::behavior::IconId;
+use waraq::ui::primitives::{AppIcons, register_app_icons};
 use egui::Color32;
 
 /// Accent blue.
@@ -32,7 +32,7 @@ const DARK: Color32 = Color32::from_rgb(0x2B, 0x2B, 0x2B);
 
 macro_rules! icons {
     ($($(#[$m:meta])* $v:ident => $n:literal,)*) => {
-        /// Every icon DeckCraft draws.
+        /// Every icon SlidesWaraq draws.
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
         pub enum Icon {
             $($(#[$m])* $v,)*
@@ -56,7 +56,7 @@ macro_rules! icons {
 
             fn registered_name(self) -> &'static str {
                 match self {
-                    $(Icon::$v => concat!("deckcraft-", $n),)*
+                    $(Icon::$v => concat!("slideswaraq-", $n),)*
                 }
             }
 
@@ -352,7 +352,7 @@ pub fn register() {
     static SET: OnceLock<AppIcons> = OnceLock::new();
     let docs = DOCS.get_or_init(|| Icon::ALL.iter().map(|&icon| (icon.registered_name(), geometry::document(icon))).collect());
     let entries = ENTRIES.get_or_init(|| docs.iter().map(|(name, bytes)| (*name, bytes.as_slice())).collect());
-    register_app_icons(SET.get_or_init(|| AppIcons::new("deckcraft", Some(geometry::BASE_STROKE), entries.as_slice())));
+    register_app_icons(SET.get_or_init(|| AppIcons::new("slideswaraq", Some(geometry::BASE_STROKE), entries.as_slice())));
 }
 
 #[cfg(test)]
@@ -372,7 +372,7 @@ mod tests {
             let name = icon.name();
             assert!(names.insert(name), "duplicate name {name}");
             assert_eq!(Icon::from_name(name), Some(icon));
-            assert!(craft::ui::primitives::has_icon(&icon.id()), "unregistered icon {icon:?}");
+            assert!(waraq::ui::primitives::has_icon(&icon.id()), "unregistered icon {icon:?}");
             let document = geometry::document(icon);
             let drawn = [b"<path ".as_slice(), b"<circle ", b"<ellipse ", b"<rect "];
             assert!(

@@ -5,11 +5,11 @@
 //! child rectangle, so the diagram keeps its size and place. Text typed straight into a diagram
 //! shape is read back into the nodes before each regeneration.
 
-use deckcraft_color::SchemeSlot;
-use deckcraft_geom::Xfrm;
-use deckcraft_model::style::{Gradient, GradientShape, GradientStop, Shadow};
-use deckcraft_model::text::{Align, AutoFit, Paragraph, TextBody};
-use deckcraft_model::{
+use slideswaraq_color::SchemeSlot;
+use slideswaraq_geom::Xfrm;
+use slideswaraq_model::style::{Gradient, GradientShape, GradientStop, Shadow};
+use slideswaraq_model::text::{Align, AutoFit, Paragraph, TextBody};
+use slideswaraq_model::{
     ColorRef, ColorTransform, Diagram, DiagramNode, Effects, Fill, Geom, Line, Presentation, Shape, ShapeId, ShapeKind, ShapeStyle,
 };
 use serde_json::{Value, json};
@@ -39,7 +39,7 @@ pub const MAX_LEVEL: u8 = 8;
 /// Most top-level shapes a layout draws.
 const MAX_SHAPES: usize = 40;
 
-/// DeckCraft's layouts, with the names PowerPoint's gallery gives them.
+/// SlidesWaraq's layouts, with the names PowerPoint's gallery gives them.
 pub const LAYOUTS: [(&str, &str); 45] = [
     ("list", "Vertical Bullet List"),
     ("blockList", "Basic Block List"),

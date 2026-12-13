@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use deckcraft_engine::Session;
+use slideswaraq_engine::Session;
 use egui::accesskit::Role;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
@@ -9,7 +9,7 @@ use super::*;
 use crate::test_harness::harness;
 use crate::{Services, UiState};
 
-/// A German catalog for the tests, in craft-i18n's format (context, English, translation).
+/// A German catalog for the tests, in waraq-i18n's format (context, English, translation).
 macro_rules! de_catalog {
     () => {
         "@id\tlanguage.name\tDeutsch
@@ -25,7 +25,7 @@ macro_rules! de_catalog {
     };
 }
 const DE: &str = de_catalog!();
-/// [`DE`] plus the one-line `New Slide` the Home tab's button asks for (craft-i18n has both forms).
+/// [`DE`] plus the one-line `New Slide` the Home tab's button asks for (waraq-i18n has both forms).
 /// Kept out of [`DE`] so `t_flat` there still has to find the caption through its line break.
 const DE_RIBBON: &str = concat!(de_catalog!(), "\tNew Slide\tNeue Folie\n");
 
@@ -135,7 +135,7 @@ fn app_language_reports_and_changes_the_setting() {
 
 /// Switching the language redraws the ribbon and accessible names in German, while the tab ids the
 /// control channel and `view.tab` use stay English. The status bar (slide counter, Notes) draws
-/// craft-ui `words!` in the host's language, which a fixture language leaves English
+/// waraq-ui `words!` in the host's language, which a fixture language leaves English
 /// (`host_lang`), so it is checked here only in English.
 #[test]
 fn switching_to_german_translates_the_interface_and_back() {
@@ -182,20 +182,20 @@ fn preferences_cancel_restores_the_language() {
 }
 
 /// The catalogs `build.rs` embedded parse without a problem. `build.rs` embeds every locale
-/// craft-i18n has a DeckCraft catalog for; one [`LANGUAGES`] doesn't list (yet) is embedded but
+/// waraq-i18n has a SlidesWaraq catalog for; one [`LANGUAGES`] doesn't list (yet) is embedded but
 /// not offered, so a new catalog there never fails a pin bump here.
-/// Skipped in a build without craft-i18n (`CRAFT_I18N_DIR`), which is English only.
+/// Skipped in a build without waraq-i18n (`WARAQ_I18N_DIR`), which is English only.
 #[test]
 fn embedded_catalogs_parse_cleanly() {
-    if CRAFT_I18N.is_empty() {
-        eprintln!("skipped: built without craft-i18n (CRAFT_I18N_DIR); the interface is English only");
+    if WARAQ_I18N.is_empty() {
+        eprintln!("skipped: built without waraq-i18n (WARAQ_I18N_DIR); the interface is English only");
         return;
     }
-    let (i18n, problems) = I18n::new(CRAFT_I18N, &LANGUAGES);
+    let (i18n, problems) = I18n::new(WARAQ_I18N, &LANGUAGES);
     assert!(problems.is_empty(), "{problems:?}");
     let rows = i18n.check_all();
     assert!(rows.is_empty(), "{rows:#?}");
-    for (code, ..) in CRAFT_I18N {
+    for (code, ..) in WARAQ_I18N {
         if !LANGUAGES.contains(code) {
             assert!(Lang::from_code(code).is_none(), "{code} is embedded but not offered");
             assert!(Lang::all().all(|l| l.code() != *code), "{code} is not in the language list");

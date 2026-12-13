@@ -8,8 +8,8 @@ use egui_kittest::kittest::{NodeT as _, Queryable};
 use serde_json::json;
 
 use crate::{Services, SlideApp};
-use deckcraft_engine::Session;
-use deckcraft_geom::Unit;
+use slideswaraq_engine::Session;
+use slideswaraq_geom::Unit;
 
 fn harness(session: Session) -> Harness<'static, SlideApp> {
     crate::test_harness::harness(session, Services::default())
@@ -42,10 +42,10 @@ fn dialog_fields(h: &Harness<'_, SlideApp>, key: &str) -> serde_json::Value {
     crate::control::inspect(h.state(), &h.ctx)["dialogs"].as_array().unwrap().iter().find(|d| d["key"] == key).unwrap()["fields"].clone()
 }
 
-fn selected_xfrm(app: &SlideApp) -> deckcraft_geom::Xfrm {
+fn selected_xfrm(app: &SlideApp) -> slideswaraq_geom::Xfrm {
     let st = app.session.active().unwrap();
     let sh = st.shape(*st.selection.shapes.first().unwrap()).unwrap();
-    deckcraft_engine::cmd::xfrm_of(&st.doc, &st.selection, sh)
+    slideswaraq_engine::cmd::xfrm_of(&st.doc, &st.selection, sh)
 }
 
 #[test]

@@ -1,16 +1,16 @@
 use super::zoom::{GRID_CAP, grid_indices};
 use crate::thumb_source::{self, ThumbKey};
-use craft::behavior::{Flow, ItemLayout as _, Proposal, ScrollPos, Selection};
-use craft::i18n::{Direction, Word};
-use craft::theme::Mode;
-use craft::ui::contract::{ActivateOn, Bind, CollectionEvent, Gap, Pad, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, ThemeScope};
-use craft::ui::display::{Elide, Picture, Shade, Text};
-use craft::ui::layout::RowAlign;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::ThumbAspect;
-use craft::ui::runtime::env::Env;
-use craft::ui::style::{SurfaceKind, TypeRole};
-use craft::ui::tile_grid::{ColumnRule, Tile, TileGrid};
+use waraq::behavior::{Flow, ItemLayout as _, Proposal, ScrollPos, Selection};
+use waraq::i18n::{Direction, Word};
+use waraq::theme::Mode;
+use waraq::ui::contract::{ActivateOn, Bind, CollectionEvent, Gap, Pad, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, ThemeScope};
+use waraq::ui::display::{Elide, Picture, Shade, Text};
+use waraq::ui::layout::RowAlign;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::runtime::env::Env;
+use waraq::ui::style::{SurfaceKind, TypeRole};
+use waraq::ui::tile_grid::{ColumnRule, Tile, TileGrid};
 use egui::{Rect, Ui};
 
 /// The slide pictures for a show grid.
@@ -18,14 +18,14 @@ pub enum GridSource<'a> {
     /// Presentation slides rendered as thumbnails.
     Deck {
         /// Presentation.
-        doc: &'a deckcraft_model::Presentation,
+        doc: &'a slideswaraq_model::Presentation,
         /// Thumbnail store.
-        thumbs: &'a craft::ui::primitives::Thumbnails<crate::thumb_source::ThumbKey>,
+        thumbs: &'a waraq::ui::primitives::Thumbnails<crate::thumb_source::ThumbKey>,
         /// Presentation thumbnail source.
         source: &'a crate::thumb_source::DeckThumbs,
     },
     /// Pictures received from the audience window.
-    Pictures(&'a [craft::ui::primitives::CachedTexture]),
+    Pictures(&'a [waraq::ui::primitives::CachedTexture]),
 }
 
 fn grid<'a>(aspect: f32) -> TileGrid<'a, usize> {
@@ -69,7 +69,7 @@ fn grid_cells(ctx: &egui::Context, env: &Env, room: Rect, indices: &[usize], asp
     if indices.is_empty() || room.width() <= 0.0 || room.height() <= 0.0 {
         return vec![];
     }
-    let source = craft::behavior::keyed(indices, |key: &usize| *key);
+    let source = waraq::behavior::keyed(indices, |key: &usize| *key);
     let layout = grid(aspect).layout_in(&source, room.size(), env, ctx);
     let flow = Flow::new(room, env.direction == Direction::Rtl);
     (0..indices.len())
@@ -103,7 +103,7 @@ pub(crate) fn sheet(ui: &mut Ui, slides: GridSource<'_>, current: usize, aspect:
         })
         .show_at(ui, room, |ui, _| {
             let env = Env::of(ui);
-            let source = craft::behavior::keyed(&indices, |key: &usize| *key);
+            let source = waraq::behavior::keyed(&indices, |key: &usize| *key);
             let mut selection = Selection::single(current);
             let thumb_aspect = ThumbAspect::from_ratio(aspect);
             let output = grid(aspect).selection(Bind::bound(&mut selection)).show_items(ui, &source, &mut |&index, _| {

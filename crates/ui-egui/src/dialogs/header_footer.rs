@@ -1,14 +1,14 @@
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
-use craft::ui::runtime::env::Word;
-use craft::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
+use waraq::ui::runtime::env::Word;
+use waraq::ui::sections::{DialogRole, FooterButton};
 use serde_json::json;
 
 /// Opens Header and Footer with dependent rows nested under their check boxes.
 pub(crate) fn open(app: &crate::SlideApp, ctx: &egui::Context, _params: &serde_json::Value) -> HostedParamDialog {
     let hf = app.session.active().map(|st| st.doc.header_footer.clone()).unwrap_or_default();
     let fmt_now = if hf.date_format.is_empty() { "datetime1".to_owned() } else { hf.date_format.clone() };
-    let formats: Vec<(String, craft::ui::runtime::env::Label)> =
+    let formats: Vec<(String, waraq::ui::runtime::env::Label)> =
         super::date_time::date_rows("en-US").into_iter().map(|(id, label)| (id.to_owned(), label.into())).collect();
     // The rows are built on each pass, so their translated labels follow a language switch. #1488's catalog rows
     // for the nested captions keep its two-space indent; the form indents them itself, so the spaces are trimmed.
@@ -41,7 +41,7 @@ pub(crate) fn open(app: &crate::SlideApp, ctx: &egui::Context, _params: &serde_j
 }
 
 /// Applies the selected scope without rewriting imported date formats left untouched.
-pub(crate) fn finish(app: &mut crate::SlideApp, result: &ParamResult, _host: &mut craft::ui::dialog::DialogHost) -> Result<(), String> {
+pub(crate) fn finish(app: &mut crate::SlideApp, result: &ParamResult, _host: &mut waraq::ui::dialog::DialogHost) -> Result<(), String> {
     let fields = &result.fields;
     let mut params = json!({
         "date": fields.bool("date"), "dateText": fields.text("dateText"), "slideNumber": fields.bool("num"),

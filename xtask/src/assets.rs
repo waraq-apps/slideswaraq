@@ -34,7 +34,7 @@ const ASSET_EXT: &[&str] = &[
     "idml",
     "aco",
     "abr",
-    "deckcraft",
+    "slideswaraq",
     "pptx",
     "potx",
     "ppsx",

@@ -1,7 +1,7 @@
 //! Saving from the Design ribbon preserves every unedited theme slot in one undo step.
 
-use deckcraft_color::SchemeSlot;
-use deckcraft_engine::Session;
+use slideswaraq_color::SchemeSlot;
+use slideswaraq_engine::Session;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
@@ -9,7 +9,7 @@ use serde_json::json;
 use crate::test_harness::harness_with;
 use crate::{Services, SlideApp};
 
-fn scheme(h: &Harness<'_, SlideApp>) -> deckcraft_color::ColorScheme {
+fn scheme(h: &Harness<'_, SlideApp>) -> slideswaraq_color::ColorScheme {
     h.state().session.active().unwrap().doc.masters[0].theme.colors.clone()
 }
 
@@ -36,7 +36,7 @@ fn save_applies_the_name_and_one_colour() {
     open_dialog(&mut h);
     let ctx = h.ctx.clone();
     let name = format!("{} custom", before.name);
-    let color = deckcraft_color::Rgba::rgb(0xAB, 0xCD, 0xEF);
+    let color = slideswaraq_color::Rgba::rgb(0xAB, 0xCD, 0xEF);
     super::control(
         h.state_mut(),
         &ctx,

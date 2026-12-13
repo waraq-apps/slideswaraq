@@ -1,8 +1,8 @@
 //! Custom show commands over the host's named-list dialog.
 
-use craft::ui::dialog::{DialogHost, DialogId, DialogResult, dialog_id};
-use craft::ui::patterns::form_dialogs::{ActionEnabled, HostedListManager, ListManagerAction, ListManagerEntry};
-use craft::ui::runtime::env::{Word, WordTemplate};
+use waraq::ui::dialog::{DialogHost, DialogId, DialogResult, dialog_id};
+use waraq::ui::patterns::form_dialogs::{ActionEnabled, HostedListManager, ListManagerAction, ListManagerEntry};
+use waraq::ui::runtime::env::{Word, WordTemplate};
 use egui::Context;
 use serde_json::{Value, json};
 

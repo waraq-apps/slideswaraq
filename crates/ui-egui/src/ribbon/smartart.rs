@@ -1,13 +1,13 @@
 use super::arrange::arrange_group;
 use super::galleries::{LayoutPick, smartart_gallery};
 use super::{Icon, SlideApp, Value, json};
-use craft::menu::ribbon::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button};
-use craft::ui::contract::{Entry, Gap, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft::ui::controls::disclosure::DisclosureGlyph;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::runtime::commands::{self, CommandRef};
+use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button};
+use waraq::ui::contract::{Entry, Gap, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::controls::disclosure::DisclosureGlyph;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::runtime::commands::{self, CommandRef};
 
 /// Whether the engine allows `command`, for a button that only opens a menu and so fires nothing itself.
 fn menu_enabled(ui: &egui::Ui, command: &str) -> bool {
@@ -16,7 +16,7 @@ fn menu_enabled(ui: &egui::Ui, command: &str) -> bool {
 
 /// Opens the diagram's outline, layout, style and arrangement groups.
 pub(crate) fn smartart_design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
-    let sel = app.session.active().and_then(deckcraft_engine::cmd::smartart::selected);
+    let sel = app.session.active().and_then(slideswaraq_engine::cmd::smartart::selected);
     let selected_row = app.ui.smartart_row;
     let (gid, n, kind, style, colors) = match &sel {
         Some((id, d)) => (Some(id.0), d.nodes.len(), d.kind.clone(), d.style.clone(), d.colors.clone()),
@@ -110,7 +110,7 @@ pub(crate) fn smartart_design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .enabled(menu_enabled(ui, "smartArt.colors"))
             .show(ui);
         let mut entries = Vec::new();
-        for (key, label) in deckcraft_engine::cmd::smartart::COLORS {
+        for (key, label) in slideswaraq_engine::cmd::smartart::COLORS {
             if matches!(key, "range23" | "accent1" | "accent1Grad") {
                 entries.push(Entry::separator());
             }
@@ -125,7 +125,7 @@ pub(crate) fn smartart_design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .enabled(menu_enabled(ui, "smartArt.style"))
             .show(ui);
         let mut entries = Vec::new();
-        for (key, label) in deckcraft_engine::cmd::smartart::STYLES {
+        for (key, label) in slideswaraq_engine::cmd::smartart::STYLES {
             if key == "polished" {
                 entries.push(Entry::separator());
                 entries.push(Entry::heading(tl!("3-D")));

@@ -1,16 +1,16 @@
 use super::{SlideApp, Ui, Value, json, run};
-use craft::i18n::Word;
-use craft::review::ui::RevisionsPanel;
-use craft::review::{Revision, RevisionAction, RevisionKind};
-use craft::ui::contract::Show as _;
-use craft::ui::display::{Shade, Text};
-use craft::ui::runtime::env::Env;
+use waraq::i18n::Word;
+use waraq::review::ui::RevisionsPanel;
+use waraq::review::{Revision, RevisionAction, RevisionKind};
+use waraq::ui::contract::Show as _;
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::runtime::env::Env;
 
-craft::ui::words! {
+waraq::ui::words! {
     struct RevisionHeadings {
-        inserted: template "deckcraft.slideInserted" = "Slide inserted after {slide}";
-        deleted: template "deckcraft.slideDeleted" = "Slide {slide} deleted";
-        changed: template "deckcraft.slideChanged" = "Slide {slide} changed";
+        inserted: template "slideswaraq.slideInserted" = "Slide inserted after {slide}";
+        deleted: template "slideswaraq.slideDeleted" = "Slide {slide} deleted";
+        changed: template "slideswaraq.slideChanged" = "Slide {slide} changed";
     }
 }
 

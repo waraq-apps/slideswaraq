@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use craft::color_ui::ui::{ColorPick, ThemeColorMenu};
-use craft::ui::runtime::requests::HostAnswer;
-use deckcraft_engine::Session;
+use waraq::color_ui::ui::{ColorPick, ThemeColorMenu};
+use waraq::ui::runtime::requests::HostAnswer;
+use slideswaraq_engine::Session;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -14,7 +14,7 @@ use serde_json::json;
 use crate::eyedropper::{self, Target};
 use crate::{Services, SlideApp};
 
-const RED: deckcraft_color::Rgba = deckcraft_color::Rgba::rgb(255, 0, 0);
+const RED: slideswaraq_color::Rgba = slideswaraq_color::Rgba::rgb(255, 0, 0);
 
 fn harness() -> Harness<'static, SlideApp> {
     let mut session = Session::with_new();
@@ -138,10 +138,10 @@ fn set_transparent_color_takes_the_colour_clicked_in_the_picture() {
     // Red on the left half, blue on the right.
     let blue = [0, 0, 255, 255];
     let pixels = (0..8).flat_map(|i| if i % 4 < 2 { [255, 0, 0, 255] } else { blue }).collect();
-    let png = deckcraft_render::Image { width: 4, height: 2, pixels }.to_png();
+    let png = slideswaraq_render::Image { width: 4, height: 2, pixels }.to_png();
     let mut session = Session::with_new();
     session.execute("slide.new", &json!({"layout": "blank"})).unwrap();
-    let data = deckcraft_engine::cmd::base64_encode(&png);
+    let data = slideswaraq_engine::cmd::base64_encode(&png);
     session.execute("insert.picture", &json!({"data": data, "name": "a.png", "rect": [100, 100, 400, 200]})).unwrap();
     let mut h = crate::test_harness::harness_with(session, Services::default(), Harness::builder().with_size(egui::vec2(1600.0, 1200.0)), |_| {});
     h.state_mut().ui.tab = "Picture Format".into();
@@ -158,19 +158,19 @@ fn set_transparent_color_takes_the_colour_clicked_in_the_picture() {
     assert!(h.state().host_answers.is_empty(), "the colour went to the picture, not to a menu");
     let doc = h.state().session.doc().unwrap();
     let clear = doc.shapes().iter().find_map(|sh| match &sh.kind {
-        deckcraft_model::ShapeKind::Picture { fill, .. } => Some(fill.adjust.clear_color),
+        slideswaraq_model::ShapeKind::Picture { fill, .. } => Some(fill.adjust.clear_color),
         _ => None,
     });
     let [r, g, b, _] = blue;
-    assert_eq!(clear, Some(Some(deckcraft_color::Rgba::rgb(r, g, b))));
+    assert_eq!(clear, Some(Some(slideswaraq_color::Rgba::rgb(r, g, b))));
 }
 
 /// An arming belongs to the presentation it was armed in: after a switch to another window, a click
 /// there must not set the transparent colour of that presentation's selected picture.
 #[test]
 fn a_document_switch_ends_set_transparent_color() {
-    let png = deckcraft_render::Image { width: 1, height: 1, pixels: vec![0, 0, 255, 255] }.to_png();
-    let picture = json!({"data": deckcraft_engine::cmd::base64_encode(&png), "name": "a.png", "rect": [100, 100, 400, 200]});
+    let png = slideswaraq_render::Image { width: 1, height: 1, pixels: vec![0, 0, 255, 255] }.to_png();
+    let picture = json!({"data": slideswaraq_engine::cmd::base64_encode(&png), "name": "a.png", "rect": [100, 100, 400, 200]});
     let mut session = Session::with_new();
     session.execute("slide.new", &json!({"layout": "blank"})).unwrap();
     session.execute("insert.picture", &picture).unwrap();
@@ -190,7 +190,7 @@ fn a_document_switch_ends_set_transparent_color() {
     click(&mut h, inside);
     assert!(h.state().eyedropper.is_none(), "the switch ends the arming");
     let transparent = h.state().session.documents().iter().flat_map(|d| d.shapes()).any(|sh| match &sh.kind {
-        deckcraft_model::ShapeKind::Picture { fill, .. } => fill.adjust.clear_color.is_some(),
+        slideswaraq_model::ShapeKind::Picture { fill, .. } => fill.adjust.clear_color.is_some(),
         _ => false,
     });
     assert!(!transparent, "no picture took a transparent colour");

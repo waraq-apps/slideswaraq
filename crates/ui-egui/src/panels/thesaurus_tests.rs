@@ -1,6 +1,6 @@
 //! Review › Thesaurus driven like a person: caret in a word, open the pane, click a synonym.
 
-use deckcraft_engine::Session;
+use slideswaraq_engine::Session;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
@@ -10,7 +10,7 @@ use crate::Services;
 fn thesaurus_pane_swaps_the_word_at_the_caret() {
     let word = "Goal";
     let original = format!("Our {word} is growth.");
-    let synonym = deckcraft_engine::thesaurus::lookup(word)[0].synonyms[1].clone();
+    let synonym = slideswaraq_engine::thesaurus::lookup(word)[0].synonyms[1].clone();
     let mut s = Session::with_new();
     s.execute("slide.new", &json!({"layout": "blank"})).unwrap();
     let id = s.execute("insert.textBox", &json!({"rect": [100, 100, 500, 50]})).unwrap()["id"].as_u64().unwrap();

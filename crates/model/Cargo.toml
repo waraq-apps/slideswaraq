@@ -1,17 +1,17 @@
 [package]
-name = "deckcraft-model"
+name = "slideswaraq-model"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "DeckCraft document model: presentations, masters, layouts, slides, shapes, text, themes, transitions, animations"
+description = "SlidesWaraq document model: presentations, masters, layouts, slides, shapes, text, themes, transitions, animations"
 
 [lints]
 workspace = true
 
 [dependencies]
-craft-drawingml = { workspace = true }
-deckcraft-geom = { workspace = true }
-deckcraft-color = { workspace = true }
+waraq-drawingml = { workspace = true }
+slideswaraq-geom = { workspace = true }
+slideswaraq-color = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

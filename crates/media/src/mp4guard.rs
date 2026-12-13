@@ -46,7 +46,7 @@ pub(crate) fn check(c: crate::Container, b: &[u8]) -> crate::Result<()> {
     Ok(())
 }
 
-use craft_media::isobmff::boxes::BoxIter;
+use waraq_media::isobmff::boxes::BoxIter;
 
 fn be32(b: &[u8], at: usize) -> Option<u64> {
     b.get(at..at.checked_add(4)?).map(|s| u32::from_be_bytes([s[0], s[1], s[2], s[3]]) as u64)

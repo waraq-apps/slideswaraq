@@ -1,0 +1,28 @@
+[package]
+name = "slideswaraq-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "SlidesWaraq on the command line: render, convert, run commands, inspect, and serve MCP"
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "slideswaraq-cli"
+path = "src/main.rs"
+
+[dependencies]
+waraq = { workspace = true, features = ["automation", "font-catalog"] }
+slideswaraq-engine = { workspace = true }
+slideswaraq-mcp = { workspace = true }
+serde_json = { workspace = true }
+
+# Plain `mcp`: the agent settings (the shared `../slideswaraq/src/agent_settings.rs`) and the desktop app to start
+# while SlidesWaraq is closed.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+waraq = { workspace = true, features = ["automation", "automation-agents", "font-catalog"] }
+
+[dev-dependencies]
+zip = { workspace = true }

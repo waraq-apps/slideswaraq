@@ -141,14 +141,14 @@ impl Session {
                 let v = {
                     let st = self.doc()?;
                     let Some(sh) = st.shape(id) else { return Ok(Value::Null) };
-                    let tr = deckcraft_render::shape_geometry(sh, orig.w, orig.h).text_rect;
-                    let hs = deckcraft_geom::warp::handles(&name, &base, tr);
+                    let tr = slideswaraq_render::shape_geometry(sh, orig.w, orig.h).text_rect;
+                    let hs = slideswaraq_geom::warp::handles(&name, &base, tr);
                     let Some(h) = hs.iter().find(|h| h.index == index) else { return Ok(Value::Null) };
                     h.value_at(orig.affine().inverse() * p)
                 };
                 self.edit(|doc, sel| {
                     let list = crate::shapes_mut(doc, sel).ok_or_else(|| cmd::bad("adjust", "no slide"))?;
-                    if let Some(sh) = deckcraft_model::find_shape_mut(list, id) {
+                    if let Some(sh) = slideswaraq_model::find_shape_mut(list, id) {
                         set_warp_adj(sh, &name, &base, index, v);
                     }
                     Ok(())
@@ -240,15 +240,15 @@ impl Session {
         self.edit(|doc, sel| {
             let list = crate::shapes_mut(doc, sel).ok_or_else(|| cmd::bad("move", "no slide"))?;
             for (id, o) in &origs2 {
-                if let Some(sh) = deckcraft_model::find_shape_mut(list, *id) {
+                if let Some(sh) = slideswaraq_model::find_shape_mut(list, *id) {
                     sh.xfrm = Some(Xfrm { x: o.x + d.x, y: o.y + d.y, ..*o });
                 }
             }
             // A connector dragged away from shapes that stay put comes unglued at those ends.
             let mut moved: Vec<ShapeId> = vec![];
             for (id, _) in &origs2 {
-                if let Some(sh) = deckcraft_model::find_shape(list, *id) {
-                    deckcraft_model::walk(std::slice::from_ref(sh), &mut |s, _| moved.push(s.id));
+                if let Some(sh) = slideswaraq_model::find_shape(list, *id) {
+                    slideswaraq_model::walk(std::slice::from_ref(sh), &mut |s, _| moved.push(s.id));
                 }
             }
             for sh in list.iter_mut().filter(|s| moved.contains(&s.id)) {
@@ -271,7 +271,7 @@ impl Session {
         let st = self.doc()?;
         let Some(sh) = st.shape(id).cloned() else { return Ok(Value::Null) };
         let local = orig.affine().inverse() * p;
-        let geo = deckcraft_render::shape_geometry(&sh, orig.w, orig.h);
+        let geo = slideswaraq_render::shape_geometry(&sh, orig.w, orig.h);
         let Some(h) = geo.handles.iter().find(|h| h.index == index) else { return Ok(Value::Null) };
         let free2d = matches!(sh.geom.preset_name(), Some(n) if n.contains("Callout") && !n.contains("Arrow"));
         let vals: Vec<(usize, f64)> = if free2d {
@@ -283,10 +283,10 @@ impl Session {
         };
         self.edit(|doc, sel| {
             let list = crate::shapes_mut(doc, sel).ok_or_else(|| cmd::bad("adjust", "no slide"))?;
-            if let Some(sh) = deckcraft_model::find_shape_mut(list, id)
-                && let deckcraft_model::Geom::Preset { name, adj } = &mut sh.geom
+            if let Some(sh) = slideswaraq_model::find_shape_mut(list, id)
+                && let slideswaraq_model::Geom::Preset { name, adj } = &mut sh.geom
             {
-                let defaults = deckcraft_geom::preset::adjust_defaults(name);
+                let defaults = slideswaraq_geom::preset::adjust_defaults(name);
                 for (i, v) in &vals {
                     while adj.len() <= *i {
                         let k = adj.len();
@@ -303,7 +303,7 @@ impl Session {
     }
 
     fn drag_create(&mut self, start: Point, p: Point, mods: Mods, tol: f64) {
-        let line = matches!(&self.tool.kind, ToolKind::Shape { preset } if deckcraft_geom::preset::is_line_like(preset));
+        let line = matches!(&self.tool.kind, ToolKind::Shape { preset } if slideswaraq_geom::preset::is_line_like(preset));
         let x = if line {
             let mut q = if mods.shift { constrain_45(start, p) } else { p };
             if let Some((_, _, at)) = self.update_sites(q, tol, None) {

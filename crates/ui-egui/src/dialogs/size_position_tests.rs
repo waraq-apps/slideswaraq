@@ -8,7 +8,7 @@ use crate::{Services, SlideApp};
 
 fn harness() -> Harness<'static, SlideApp> {
     let mut h = crate::test_harness::harness_with(
-        deckcraft_engine::Session::with_new(),
+        slideswaraq_engine::Session::with_new(),
         Services::default(),
         Harness::builder().with_size(egui::vec2(1600.0, 900.0)).with_step_dt(1.0 / 60.0),
         |_| {},
@@ -19,7 +19,7 @@ fn harness() -> Harness<'static, SlideApp> {
 
 fn box_of(app: &SlideApp, id: u64) -> (f64, f64, f64, f64, f64) {
     let st = app.session.active().unwrap();
-    let x = st.shape(deckcraft_model::ShapeId(id as u32)).and_then(|s| s.xfrm).unwrap();
+    let x = st.shape(slideswaraq_model::ShapeId(id as u32)).and_then(|s| s.xfrm).unwrap();
     (x.x, x.y, x.w, x.h, x.rot)
 }
 

@@ -1,13 +1,13 @@
-//! Slide Show: full-screen playback with transitions and animations (`deckcraft-anim`),
+//! Slide Show: full-screen playback with transitions and animations (`slideswaraq-anim`),
 //! keyboard/mouse navigation, pen, black/white screens, See All Slides, zoom, presenter view
 //! and rehearsed timings.
 
-use craft::behavior::canvas::zoom as view_zoom;
-use craft::behavior::kurbo::{Point, Size};
-use deckcraft_anim::{Click, HitShape, Layer, LinkJump, ShowAction, ShowState, Source, StepStamp, Timeline, TriggerPlay};
-use deckcraft_model::text::Hyperlink;
-use deckcraft_model::{Presentation, ShapeId};
-use deckcraft_render::{ParaState, PlacedLink, PlacedShape, RenderOpts, ShapeState};
+use waraq::behavior::canvas::zoom as view_zoom;
+use waraq::behavior::kurbo::{Point, Size};
+use slideswaraq_anim::{Click, HitShape, Layer, LinkJump, ShowAction, ShowState, Source, StepStamp, Timeline, TriggerPlay};
+use slideswaraq_model::text::Hyperlink;
+use slideswaraq_model::{Presentation, ShapeId};
+use slideswaraq_render::{ParaState, PlacedLink, PlacedShape, RenderOpts, ShapeState};
 use egui::{Color32, Mesh, Rect, Ui, pos2, vec2};
 use serde_json::json;
 
@@ -25,7 +25,7 @@ pub(crate) use ui::ui;
 
 /// Playback state shared by the audience and presenter windows.
 pub struct Show {
-    view: craft::behavior::CanvasView,
+    view: waraq::behavior::CanvasView,
     zoomed: bool,
     frames: frames::ShowFrames,
     next_preview: Option<(std::sync::Arc<Presentation>, usize)>,
@@ -200,7 +200,7 @@ impl Show {
     /// slide starts an ended show.
     pub fn new(doc: &Presentation, from: usize, reading: bool, presenter: bool) -> Self {
         Show {
-            view: craft::behavior::CanvasView::new(egui::Rect::NOTHING, Point::ORIGIN, 1.0),
+            view: waraq::behavior::CanvasView::new(egui::Rect::NOTHING, Point::ORIGIN, 1.0),
             zoomed: false,
             frames: Default::default(),
             next_preview: None,
@@ -596,14 +596,14 @@ pub enum Blank {
 
 impl Show {
     /// The current zoom window in slide space.
-    pub(crate) fn zoom_window(&self) -> Option<craft::behavior::kurbo::Rect> {
+    pub(crate) fn zoom_window(&self) -> Option<waraq::behavior::kurbo::Rect> {
         self.zoomed.then(|| self.view.visible())
     }
 }
 
 impl Show {
     /// Zooms the audience at a slide point.
-    pub(crate) fn zoom_at(&mut self, at: craft::behavior::kurbo::Point, inputs: &ShowZoomInputs<'_>) {
+    pub(crate) fn zoom_at(&mut self, at: waraq::behavior::kurbo::Point, inputs: &ShowZoomInputs<'_>) {
         if !at.x.is_finite() || !at.y.is_finite() {
             return;
         }
@@ -616,7 +616,7 @@ impl Show {
         self.zoom_arm = false;
     }
 
-    fn update_zoomed(&mut self, pixels_per_point: f32, scheme: &craft::behavior::ZoomScheme) {
+    fn update_zoomed(&mut self, pixels_per_point: f32, scheme: &waraq::behavior::ZoomScheme) {
         self.zoomed = view_zoom::device(&self.view, pixels_per_point) > scheme.hundred * 1.001;
     }
 }
@@ -721,11 +721,11 @@ impl Show {
 
 impl Show {
     /// The shell page kind for this show.
-    pub(crate) fn page_kind(&self, doc: &Presentation, remote: bool) -> craft::ui::shell::PageKind {
+    pub(crate) fn page_kind(&self, doc: &Presentation, remote: bool) -> waraq::ui::shell::PageKind {
         if show_fills_screen(self.reading, &doc.show.show_type) && !(self.presenter_start != PresenterStart::Off && remote) {
-            craft::ui::shell::PageKind::Presentation
+            waraq::ui::shell::PageKind::Presentation
         } else {
-            craft::ui::shell::PageKind::Window
+            waraq::ui::shell::PageKind::Window
         }
     }
 }
@@ -739,7 +739,7 @@ pub(crate) mod grid;
 pub(crate) mod tool;
 
 /// The show command scope shared with the browser presenter shell.
-pub const SHOW_SCOPE: craft::ui::runtime::commands::CommandScope = <commands::ShowCommands as craft::ui::runtime::commands::CommandSet>::SCOPE;
+pub const SHOW_SCOPE: waraq::ui::runtime::commands::CommandScope = <commands::ShowCommands as waraq::ui::runtime::commands::CommandSet>::SCOPE;
 
 /// Current canvas inputs used by show zoom operations.
 pub(crate) struct ShowZoomInputs<'a> {
@@ -748,5 +748,5 @@ pub(crate) struct ShowZoomInputs<'a> {
     /// Device scale of the current window.
     pub pixels_per_point: f32,
     /// The scope's edge-to-edge fitted zoom scheme.
-    pub scheme: &'a craft::behavior::ZoomScheme,
+    pub scheme: &'a waraq::behavior::ZoomScheme,
 }

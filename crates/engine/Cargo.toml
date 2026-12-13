@@ -1,28 +1,28 @@
 [package]
-name = "deckcraft-engine"
+name = "slideswaraq-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "DeckCraft engine: sessions, undo history, selection, the command registry every frontend dispatches through, and pointer tools"
+description = "SlidesWaraq engine: sessions, undo history, selection, the command registry every frontend dispatches through, and pointer tools"
 
 [lints]
 workspace = true
 
 [dependencies]
-craft-mime = { workspace = true }
+waraq-mime = { workspace = true }
 # Tells EMF from WMF when a picture is inserted (#2392).
-craft-metafile = { workspace = true }
-deckcraft-geom = { workspace = true }
-deckcraft-color = { workspace = true }
-deckcraft-model = { workspace = true }
-deckcraft-fonts = { workspace = true }
-deckcraft-text = { workspace = true }
-deckcraft-render = { workspace = true }
-deckcraft-pdf = { workspace = true }
-deckcraft-format = { workspace = true }
-deckcraft-pptx = { workspace = true }
-deckcraft-ppt = { workspace = true }
-deckcraft-media = { workspace = true }
+waraq-metafile = { workspace = true }
+slideswaraq-geom = { workspace = true }
+slideswaraq-color = { workspace = true }
+slideswaraq-model = { workspace = true }
+slideswaraq-fonts = { workspace = true }
+slideswaraq-text = { workspace = true }
+slideswaraq-render = { workspace = true }
+slideswaraq-pdf = { workspace = true }
+slideswaraq-format = { workspace = true }
+slideswaraq-pptx = { workspace = true }
+slideswaraq-ppt = { workspace = true }
+slideswaraq-media = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 i_overlay = { workspace = true }
@@ -32,10 +32,10 @@ image = { workspace = true }
 chrono = { workspace = true }
 
 [dev-dependencies]
-deckcraft-anim = { workspace = true }
+slideswaraq-anim = { workspace = true }
 memory-stats = "1.2.0"
 zip = { workspace = true }
-craft-metafile = { workspace = true, features = ["write"] }
+waraq-metafile = { workspace = true, features = ["write"] }
 
 # The browser clock for comment timestamps (wasm has no std::time::SystemTime).
 [target.'cfg(target_arch = "wasm32")'.dependencies]

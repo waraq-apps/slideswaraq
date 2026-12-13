@@ -3,7 +3,7 @@
 Start the app with `--control <port>`. The server listens on `127.0.0.1` only and speaks JSON
 lines: one request object per line, one reply per line.
 
-While the ArtCraft Launcher's *Settings › AI agents* switch names DeckCraft, the open window also
+While the Waraq Hub's *Settings › AI agents* switch names SlidesWaraq, the open window also
 serves these methods to agents, on a port it publishes in `agent-connection.json` in its settings
 folder ([MCP server](mcp.md#agents-in-the-open-window)). That server takes only the challenge
 handshake's proof or the token from the file it names, keeps the framework's own limits (1 MiB
@@ -36,7 +36,7 @@ Coordinates are slide points (1/72 inch; a 16:9 slide is 960 × 540) unless note
 
 | Method | Params | What it does |
 |---|---|---|
-| `engine.execute` / `ui.menu.invoke` / `command` | `{command, params}` | Run any command (see `engine.commands`; `deckcraft-cli describe COMMAND` documents one) |
+| `engine.execute` / `ui.menu.invoke` / `command` | `{command, params}` | Run any command (see `engine.commands`; `slideswaraq-cli describe COMMAND` documents one) |
 | `engine.commands` | — | Every command: id, label, menu path, shortcut, params doc, enabled / disabled reason |
 | `document.inspect` | — | Slides, sections, layouts, shapes, selection |
 | `ui.inspect` | — | UI state, active tool, window/canvas/slide rects, `dialogs`, `palette`, `home` (the File tab over an open presentation), `backstage` (the current File page, including the start screen), slide show state (`grid`, `zoomArm`, `zoom`, `blank`, `presenterPaused`, `presenterSecs`, `notesPx`, `custom`, `goto`; `cells` when See All Slides is open), `animPreview` (canvas playback: slide, time, duration), documents, perf (frame ms, render ms) |
@@ -75,8 +75,8 @@ Coordinates are slide points (1/72 inch; a 16:9 slide is 960 × 540) unless note
 Presenter View's recorded local viewport while that window is open. A remote browser presenter
 without a locally registered viewport is unavailable for window input and screenshots.
 
-The MCP server (`deckcraft-cli mcp`, see [mcp.md](mcp.md)) wraps the same methods for Claude
-and other agents; `deckcraft-cli app --method METHOD [PARAMS]` sends one request from a shell.
+The MCP server (`slideswaraq-cli mcp`, see [mcp.md](mcp.md)) wraps the same methods for Claude
+and other agents; `slideswaraq-cli app --method METHOD [PARAMS]` sends one request from a shell.
 
 ## Inspecting slide actions
 

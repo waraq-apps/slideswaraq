@@ -1,12 +1,12 @@
 use super::{Icon, SlideApp};
 use crate::state;
-use craft::keymap::CommandRef;
-use craft::menu::ribbon::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu, ToggleButton};
-use craft::ui::choice::{Checkbox, Segmented};
-use craft::ui::contract::{Bind, BodyCx, Entry, Props as _, Show as _, ShowContainer as _, TooltipSpec};
-use craft::ui::display::{Divider, Text};
-use craft::ui::layout_components::Stack;
+use waraq::keymap::CommandRef;
+use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu, ToggleButton};
+use waraq::ui::choice::{Checkbox, Segmented};
+use waraq::ui::contract::{Bind, BodyCx, Entry, Props as _, Show as _, ShowContainer as _, TooltipSpec};
+use waraq::ui::display::{Divider, Text};
+use waraq::ui::layout_components::Stack;
 use egui::Ui;
 use serde_json::json;
 

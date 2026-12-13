@@ -22,7 +22,7 @@ fn oversized_stdio_frame_is_drained_before_the_next_request() {
     assert_eq!(replies[0]["error"]["code"], -32600);
     assert!(replies[0]["error"]["message"].as_str().unwrap().contains("too large"));
     assert_eq!(replies[1]["id"], 1);
-    assert_eq!(replies[1]["result"]["serverInfo"]["name"], "deckcraft");
+    assert_eq!(replies[1]["result"]["serverInfo"]["name"], "slideswaraq");
 }
 
 #[test]
@@ -35,7 +35,7 @@ fn invalid_utf8_stdio_frame_gets_a_parse_error_and_does_not_stop_serving() {
     assert_eq!(replies.len(), 2);
     assert_eq!(replies[0]["error"]["code"], -32700);
     assert!(replies[0]["error"]["message"].as_str().unwrap().contains("UTF-8"));
-    assert_eq!(replies[1]["result"]["serverInfo"]["name"], "deckcraft");
+    assert_eq!(replies[1]["result"]["serverInfo"]["name"], "slideswaraq");
 }
 
 fn tool(s: &mut Server, name: &str, args: Value) -> Value {
@@ -51,7 +51,7 @@ fn tool(s: &mut Server, name: &str, args: Value) -> Value {
 fn handshake_and_tool_list() {
     let mut s = Server::new(Box::new(Headless::new()));
     let r = call(&mut s, 1, "initialize", json!({"protocolVersion": "2025-06-18"}));
-    assert_eq!(r["result"]["serverInfo"]["name"], "deckcraft");
+    assert_eq!(r["result"]["serverInfo"]["name"], "slideswaraq");
     let tools = call(&mut s, 2, "tools/list", json!({}));
     let names: Vec<&str> = tools["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
     for n in ["run_command", "render_slide", "add_slide", "add_shape", "pointer", "inspect_slide"] {
@@ -243,7 +243,7 @@ fn export_tool_lists_pdf_and_its_options() {
     assert!(export["description"].as_str().unwrap().contains("pdf"), "{export}");
     let props = &export["inputSchema"]["properties"];
     let formats = props["format"]["enum"].as_array().unwrap();
-    for f in ["png", "jpeg", "pptx", "deckcraft", "outline", "pdf"] {
+    for f in ["png", "jpeg", "pptx", "slideswaraq", "outline", "pdf"] {
         assert!(formats.iter().any(|x| x == f), "format {f}: {export}");
     }
     assert_eq!(props["layout"]["enum"], json!(["slides", "notes", "handouts"]));
@@ -256,7 +256,7 @@ fn export_tool_lists_pdf_and_its_options() {
         assert!(props.get(p).is_some(), "{p}: {export}");
     }
     // What the schema describes is accepted.
-    let dir = std::env::temp_dir().join(format!("deckcraft-mcp-export-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("slideswaraq-mcp-export-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     tool(&mut s, "new_presentation", json!({}));
     for layout in ["slides", "notes", "handouts"] {
@@ -282,7 +282,7 @@ fn export_tool_lists_txt_and_writes_crlf() {
         assert!(formats.iter().any(|x| x == f), "format {f}: {export}");
     }
     // What the schema lists is accepted: `txt` is the outline with CRLF line ends.
-    let dir = std::env::temp_dir().join(format!("deckcraft-mcp-txt-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("slideswaraq-mcp-txt-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     tool(&mut s, "new_presentation", json!({}));
@@ -305,7 +305,7 @@ fn export_tool_lists_txt_and_writes_crlf() {
 fn export_rejects_unknown_format() {
     let mut s = Server::new(Box::new(Headless::new()));
     tool(&mut s, "new_presentation", json!({"theme": "Harbor"}));
-    let path = std::env::temp_dir().join(format!("deckcraft-mcp-unknown-format-{}.docx", std::process::id()));
+    let path = std::env::temp_dir().join(format!("slideswaraq-mcp-unknown-format-{}.docx", std::process::id()));
     let _ = std::fs::remove_file(&path);
     let r = call(&mut s, 1, "tools/call", json!({"name": "export", "arguments": {"path": path.to_str().unwrap(), "format": "docx"}}));
     assert_eq!(r["result"]["isError"], true, "{r}");
@@ -326,7 +326,7 @@ fn export_tool_lists_gif_and_its_options() {
         assert!(props.get(p).is_some(), "{p}: {export}");
     }
     // What the schema describes is accepted, and bad values are tool errors, not crashes.
-    let dir = std::env::temp_dir().join(format!("deckcraft-mcp-gif-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("slideswaraq-mcp-gif-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     tool(&mut s, "new_presentation", json!({}));
     for width in [json!("small"), json!(200)] {
@@ -341,7 +341,7 @@ fn export_tool_lists_gif_and_its_options() {
 
 #[test]
 fn stdio_initialize_negotiation_transcript() {
-    let mut lines: Vec<Value> = craft_mcp_server::SUPPORTED_VERSIONS
+    let mut lines: Vec<Value> = waraq_mcp_server::SUPPORTED_VERSIONS
         .iter()
         .enumerate()
         .map(|(i, version)| {
@@ -369,16 +369,16 @@ fn stdio_initialize_negotiation_transcript() {
     assert!(s.is_initialized());
 
     let replies: Vec<Value> = std::str::from_utf8(&out).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
-    assert_eq!(replies.len(), craft_mcp_server::SUPPORTED_VERSIONS.len() + 2);
-    for (i, version) in craft_mcp_server::SUPPORTED_VERSIONS.iter().enumerate() {
+    assert_eq!(replies.len(), waraq_mcp_server::SUPPORTED_VERSIONS.len() + 2);
+    for (i, version) in waraq_mcp_server::SUPPORTED_VERSIONS.iter().enumerate() {
         assert_eq!(replies[i]["id"], i + 1);
         assert_eq!(replies[i]["result"]["protocolVersion"], *version);
-        assert_eq!(replies[i]["result"]["serverInfo"]["name"], "deckcraft");
+        assert_eq!(replies[i]["result"]["serverInfo"]["name"], "slideswaraq");
     }
-    let fallback = &replies[craft_mcp_server::SUPPORTED_VERSIONS.len()];
+    let fallback = &replies[waraq_mcp_server::SUPPORTED_VERSIONS.len()];
     assert_eq!(fallback["id"], 99);
-    assert_eq!(fallback["result"]["protocolVersion"], craft_mcp_server::PROTOCOL_VERSION);
-    let ping = &replies[craft_mcp_server::SUPPORTED_VERSIONS.len() + 1];
+    assert_eq!(fallback["result"]["protocolVersion"], waraq_mcp_server::PROTOCOL_VERSION);
+    let ping = &replies[waraq_mcp_server::SUPPORTED_VERSIONS.len() + 1];
     assert_eq!(ping["id"], 100);
     assert_eq!(ping["result"], json!({}));
 }
@@ -402,7 +402,7 @@ fn stdio_cancel_and_batch_transcript() {
     let replies: Vec<Value> = std::str::from_utf8(&out).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     assert_eq!(replies.len(), 4, "{replies:?}");
     assert_eq!(replies[0]["id"], 1);
-    assert_eq!(replies[0]["result"]["serverInfo"]["name"], "deckcraft");
+    assert_eq!(replies[0]["result"]["serverInfo"]["name"], "slideswaraq");
     assert_eq!(replies[1]["id"], Value::Null);
     assert_eq!(replies[1]["error"]["code"], -32600);
     assert_eq!(replies[2], json!([{"jsonrpc": "2.0", "id": 2, "result": {}}]));

@@ -1,12 +1,12 @@
 # Attribution
 
-Every asset DeckCraft includes, bundles, embeds at build time or shows in its documentation, with
+Every asset SlidesWaraq includes, bundles, embeds at build time or shows in its documentation, with
 its author, source and licence. The policy is in [AGENTS.md](AGENTS.md) §1. `cargo xtask assets`
 fails if a file under `assets/`, `docs/images/` or `docs/brand/` is missing from this table.
 
-DeckCraft contains **no Microsoft, Adobe, Avid or Autodesk iconography, images, fonts, themes,
+SlidesWaraq contains **no Microsoft, Adobe, Avid or Autodesk iconography, images, fonts, themes,
 templates or other assets**. Its themes, colour schemes, layouts, preset-shape geometry, sample
-deck and UI icons are original work of the DeckCraft contributors (drawn or generated in code).
+deck and UI icons are original work of the SlidesWaraq contributors (drawn or generated in code).
 Icons placed from Insert › Icons are Lucide paths (ISC; Feather-derived icons MIT), not Microsoft
 artwork. The ribbon and menu icons stay original drawings.
 
@@ -14,32 +14,27 @@ artwork. The ribbon and menu icons stay original drawings.
 
 | Asset | Author | Source | Licence | Used for |
 |---|---|---|---|---|
-| `docs/brand/artcraft-logo.svg`, `docs/brand/artcraft-logo.png` | ArtCraft Team | ArtCraft brand kit (project owner) | ArtCraft trademark, `docs/brand/LICENSE-brand.txt` (not open source) | README header |
-| `docs/brand/artcraft-logo-white.svg`, `docs/brand/artcraft-logo-white.png` | ArtCraft Team | ArtCraft brand kit | ArtCraft trademark, `docs/brand/LICENSE-brand.txt` | README header (dark mode) |
-| `docs/brand/artcraft-mark.svg`, `docs/brand/artcraft-mark.png` | ArtCraft Team | ArtCraft brand kit | ArtCraft trademark, `docs/brand/LICENSE-brand.txt` | README footer, About |
-| `docs/brand/artcraft-mark-black.svg`, `docs/brand/artcraft-mark-black.png` | ArtCraft Team | ArtCraft brand kit | ArtCraft trademark, `docs/brand/LICENSE-brand.txt` | Mark for light backgrounds |
-| `docs/brand/LICENSE-brand.txt` | ArtCraft Team | ArtCraft brand kit | — (licence text) | Terms for the ArtCraft marks |
-| `assets/app-icon/deckcraft-1024.png`, `assets/app-icon/hicolor/*/apps/ai.storyteller.deckcraft.png` | DeckCraft contributors | rendered by DeckCraft from `assets/app-icon/icon-source.deckcraft` (shapes only) | MIT OR Apache-2.0 | Placeholder app icon (presentation board) until the mascot icon is drawn |
-| `assets/app-icon/deckcraft-mark.svg` | DeckCraft contributors | Original drawing of the app icon’s card and play triangle | MIT OR Apache-2.0 | About and the Backstage mark |
-| `packaging/macos/dmg/background.svg` | @XusBadia | DeckCraft macOS DMG window background, original work for this repository (2026-10-08), derived from the DeckCraft app icon `assets/app-icon/deckcraft-1024.png` (referenced via `<image>`, not copied); text is outlined Inter / JetBrains Mono glyph paths | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Finder window of the macOS DMG; `packaging/macos/dmg/generate.py` renders it to `background.tiff` |
+| `assets/app-icon/slideswaraq-1024.png`, `assets/app-icon/hicolor/*/apps/com.waraqapps.slideswaraq.png` | SlidesWaraq contributors | rendered by SlidesWaraq from `assets/app-icon/icon-source.slideswaraq` (shapes only) | MIT OR Apache-2.0 | Placeholder app icon (presentation board) until the mascot icon is drawn |
+| `assets/app-icon/slideswaraq-mark.svg` | SlidesWaraq contributors | Original drawing of the app icon’s card and play triangle | MIT OR Apache-2.0 | About and the Backstage mark |
+| `packaging/macos/dmg/background.svg` | @XusBadia | SlidesWaraq macOS DMG window background, original work for this repository (2026-10-08), derived from the SlidesWaraq app icon `assets/app-icon/slideswaraq-1024.png` (referenced via `<image>`, not copied); text is outlined Inter / JetBrains Mono glyph paths | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Finder window of the macOS DMG; `packaging/macos/dmg/generate.py` renders it to `background.tiff` |
 | `packaging/macos/dmg/background.tiff` | @XusBadia | Rendered from `packaging/macos/dmg/background.svg` by `packaging/macos/dmg/generate.py` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | 1x + 2x HiDPI TIFF for the macOS DMG window; includes the app icon (see its row) and LittleCMS's built-in sRGB profile ("No copyright, use freely") |
-| `assets/app-icon/deckcraft.icns`, `assets/app-icon/deckcraft.ico` | DeckCraft contributors | generated from the PNGs above by `packaging/icons.sh` (sips/iconutil, `cargo xtask ico`) | MIT OR Apache-2.0 | macOS and Windows app icons |
-| `assets/app-icon/deckcraft-nightly*` (`deckcraft-nightly.png`, `deckcraft-nightly-1024.png`, `deckcraft-nightly.ico`, `deckcraft-nightly.icns`) | @skylartaylor | derivative of `assets/app-icon/deckcraft-1024.png` and `assets/app-icon/icon-source.deckcraft`, recoloured in code (background `#f26b1d` → `#a6420c`; foreground, padding and accent bars unchanged; native-size frames area-averaged from the 1024 master); recorded in `assets/app-icon/nightly-provenance.json` | MIT OR Apache-2.0 | DeckCraft Nightly app icon: window/desktop icon, macOS `CFBundleIconFile`, Windows resources and `.ico` |
-| `assets/app-icon/nightly-provenance.json` | @skylartaylor | written alongside the nightly icons above; names their inputs, the recolour method and every output SHA-256 | MIT OR Apache-2.0 | Provenance of the DeckCraft Nightly icons |
-| `assets/app-icon/hicolor/scalable/apps/ai.storyteller.deckcraft.svg` | DeckCraft contributors | the shapes of `assets/app-icon/icon-source.deckcraft` written out as SVG (same coordinates, colours and corner radii) | MIT OR Apache-2.0 | Scalable app icon for Linux desktops (hicolor theme) |
-| `assets/app-icon/icon-source.deckcraft` | DeckCraft contributors | made with `deckcraft-cli run` (see git history) | MIT OR Apache-2.0 | Source of the placeholder icon |
-| `docs/images/editor.png`, `docs/images/shape-format.png`, `docs/images/format-pane.png`, `docs/images/slide-sorter.png`, `docs/images/dark-mode.png`, `docs/images/sample-deck.png` | DeckCraft contributors | Screenshots of DeckCraft and slides rendered by `deckcraft-cli` from the built-in sample deck (original content; Inter font, OFL-1.1) | MIT OR Apache-2.0 | README screenshots |
-| `crates/media/tests/fixtures/tone*` (`tone.mp3`, `.m4a`, `.aac`, `.ogg`, `.opus`, `.flac`, `.wma`, `tone-alac.m4a`) | DeckCraft contributors | synthesised 0.5 s 440 Hz sine, encoded by `crates/media/tests/fixtures/make.sh` (ffmpeg as the encoder only) | CC0-1.0 | Audio decoding tests |
-| `crates/media/tests/fixtures/clip-*` (`clip-h264.mp4`, `clip-h264.mov`, `clip-hevc.mp4`, `clip-vp8.webm`, `clip-vp9.webm`, `clip-av1.mkv`) | DeckCraft contributors | 6 frames of a colour gradient generated by `make.sh` (python3), encoded by ffmpeg (x264 / x265 / libvpx / libvpx-vp9 / SVT-AV1 as encoders only) | CC0-1.0 | Video decoding tests |
-| `crates/media/tests/fixtures/damaged/*` (`ebml-header.mkv`, `ebml-position.webm`, `demux-loop.mp4`, `demux-loop.m4a`) | DeckCraft contributors | the `clip-*` and `tone*` fixtures above with bytes changed by a mutation fuzzer | CC0-1.0 | Damaged media must not panic or hang |
-| `crates/media/tests/fixtures/damaged/*` (`stsc-count.m4a`, `stsz-size.m4a`) | DeckCraft contributors | `tone.m4a` above with bytes changed by a mutation fuzzer | CC0-1.0 | Damaged MP4 sample tables must not abort |
-| `crates/media/tests/fixtures/make.sh` | DeckCraft contributors | this repository | MIT OR Apache-2.0 | Regenerates the media fixtures |
-| `crates/render/tests/fixtures/colr-squares.ttf` | DeckCraft contributors | two squares as a COLRv0/CPAL test font, built by `make_colr_font.py` (fontTools as the builder only) | CC0-1.0 | Colour glyph rendering tests |
-| `crates/fonts/tests/fixtures/legacy-semibold.ttf` | DeckCraft contributors | a one-glyph Semibold face named like Segoe UI Semibold (its Windows family differs from the typographic one), built by `make_legacy_font.py` (fontTools as the builder only) | CC0-1.0 | Font lookup by Windows family name tests |
-| `crates/fonts/tests/fixtures/legacy-regular.ttf` | DeckCraft contributors | the same family's one-glyph Regular face, built by `make_legacy_font.py` (fontTools as the builder only) | CC0-1.0 | Font lookup by Windows family name tests |
-| `crates/ppt/tests/fixtures/old-talk.pps` | DeckCraft contributors | a one-slide PowerPoint 97–2003 show built from records by `crates/ppt/src/tests.rs` (`the_pps_fixture_is_a_built_presentation`, with `DECKCRAFT_WRITE_PPT_FIXTURE=1`); no PowerPoint involved | CC0-1.0 | A legacy `.pps` from the system starts the show (`crates/ui-egui/src/opening.rs`) |
-| `crates/render/tests/fixtures/make_colr_font.py` | DeckCraft contributors | this repository | MIT OR Apache-2.0 | Regenerates the COLR test font |
-| `crates/format/tests/golden/deck.deckcraft` | DeckCraft contributors | a synthetic deck (placeholder bytes, no images or text from elsewhere) written by `crates/format/src/golden_tests.rs` with `DECKCRAFT_BLESS_GOLDEN=1` | CC0-1.0 | Native format golden bytes |
+| `assets/app-icon/slideswaraq.icns`, `assets/app-icon/slideswaraq.ico` | SlidesWaraq contributors | generated from the PNGs above by `packaging/icons.sh` (sips/iconutil, `cargo xtask ico`) | MIT OR Apache-2.0 | macOS and Windows app icons |
+| `assets/app-icon/slideswaraq-nightly*` (`slideswaraq-nightly.png`, `slideswaraq-nightly-1024.png`, `slideswaraq-nightly.ico`, `slideswaraq-nightly.icns`) | @skylartaylor | derivative of `assets/app-icon/slideswaraq-1024.png` and `assets/app-icon/icon-source.slideswaraq`, recoloured in code (background `#f26b1d` → `#a6420c`; foreground, padding and accent bars unchanged; native-size frames area-averaged from the 1024 master); recorded in `assets/app-icon/nightly-provenance.json` | MIT OR Apache-2.0 | SlidesWaraq Nightly app icon: window/desktop icon, macOS `CFBundleIconFile`, Windows resources and `.ico` |
+| `assets/app-icon/nightly-provenance.json` | @skylartaylor | written alongside the nightly icons above; names their inputs, the recolour method and every output SHA-256 | MIT OR Apache-2.0 | Provenance of the SlidesWaraq Nightly icons |
+| `assets/app-icon/hicolor/scalable/apps/com.waraqapps.slideswaraq.svg` | SlidesWaraq contributors | the shapes of `assets/app-icon/icon-source.slideswaraq` written out as SVG (same coordinates, colours and corner radii) | MIT OR Apache-2.0 | Scalable app icon for Linux desktops (hicolor theme) |
+| `assets/app-icon/icon-source.slideswaraq` | SlidesWaraq contributors | made with `slideswaraq-cli run` (see git history) | MIT OR Apache-2.0 | Source of the placeholder icon |
+| `docs/images/editor.png`, `docs/images/shape-format.png`, `docs/images/format-pane.png`, `docs/images/slide-sorter.png`, `docs/images/dark-mode.png`, `docs/images/sample-deck.png` | SlidesWaraq contributors | Screenshots of SlidesWaraq and slides rendered by `slideswaraq-cli` from the built-in sample deck (original content; Inter font, OFL-1.1) | MIT OR Apache-2.0 | README screenshots |
+| `crates/media/tests/fixtures/tone*` (`tone.mp3`, `.m4a`, `.aac`, `.ogg`, `.opus`, `.flac`, `.wma`, `tone-alac.m4a`) | SlidesWaraq contributors | synthesised 0.5 s 440 Hz sine, encoded by `crates/media/tests/fixtures/make.sh` (ffmpeg as the encoder only) | CC0-1.0 | Audio decoding tests |
+| `crates/media/tests/fixtures/clip-*` (`clip-h264.mp4`, `clip-h264.mov`, `clip-hevc.mp4`, `clip-vp8.webm`, `clip-vp9.webm`, `clip-av1.mkv`) | SlidesWaraq contributors | 6 frames of a colour gradient generated by `make.sh` (python3), encoded by ffmpeg (x264 / x265 / libvpx / libvpx-vp9 / SVT-AV1 as encoders only) | CC0-1.0 | Video decoding tests |
+| `crates/media/tests/fixtures/damaged/*` (`ebml-header.mkv`, `ebml-position.webm`, `demux-loop.mp4`, `demux-loop.m4a`) | SlidesWaraq contributors | the `clip-*` and `tone*` fixtures above with bytes changed by a mutation fuzzer | CC0-1.0 | Damaged media must not panic or hang |
+| `crates/media/tests/fixtures/damaged/*` (`stsc-count.m4a`, `stsz-size.m4a`) | SlidesWaraq contributors | `tone.m4a` above with bytes changed by a mutation fuzzer | CC0-1.0 | Damaged MP4 sample tables must not abort |
+| `crates/media/tests/fixtures/make.sh` | SlidesWaraq contributors | this repository | MIT OR Apache-2.0 | Regenerates the media fixtures |
+| `crates/render/tests/fixtures/colr-squares.ttf` | SlidesWaraq contributors | two squares as a COLRv0/CPAL test font, built by `make_colr_font.py` (fontTools as the builder only) | CC0-1.0 | Colour glyph rendering tests |
+| `crates/fonts/tests/fixtures/legacy-semibold.ttf` | SlidesWaraq contributors | a one-glyph Semibold face named like Segoe UI Semibold (its Windows family differs from the typographic one), built by `make_legacy_font.py` (fontTools as the builder only) | CC0-1.0 | Font lookup by Windows family name tests |
+| `crates/fonts/tests/fixtures/legacy-regular.ttf` | SlidesWaraq contributors | the same family's one-glyph Regular face, built by `make_legacy_font.py` (fontTools as the builder only) | CC0-1.0 | Font lookup by Windows family name tests |
+| `crates/ppt/tests/fixtures/old-talk.pps` | SlidesWaraq contributors | a one-slide PowerPoint 97–2003 show built from records by `crates/ppt/src/tests.rs` (`the_pps_fixture_is_a_built_presentation`, with `SLIDESWARAQ_WRITE_PPT_FIXTURE=1`); no PowerPoint involved | CC0-1.0 | A legacy `.pps` from the system starts the show (`crates/ui-egui/src/opening.rs`) |
+| `crates/render/tests/fixtures/make_colr_font.py` | SlidesWaraq contributors | this repository | MIT OR Apache-2.0 | Regenerates the COLR test font |
+| `crates/format/tests/golden/deck.slideswaraq` | SlidesWaraq contributors | a synthetic deck (placeholder bytes, no images or text from elsewhere) written by `crates/format/src/golden_tests.rs` with `SLIDESWARAQ_BLESS_GOLDEN=1` | CC0-1.0 | Native format golden bytes |
 | Lucide icon paths in `crates/engine/src/icon_data.rs` (Insert › Icons) | Lucide Contributors; Feather icons by Cole Bemis | https://github.com/lucide-icons/lucide/tree/440a1e1dfb1e712505308da46bead3c28b1f1398/icons (release 1.56.0, 2026-10-13) | ISC; MIT for the Feather-derived icons named in that commit's LICENSE | Stroke icons inserted as shapes |
 
 ## Bundled through dependencies
@@ -50,12 +45,12 @@ artwork. The ribbon and menu icons stay original drawings.
 | Hack Regular, Noto Emoji (via `epaint_default_fonts` / egui) | Source Foundry; Google | https://crates.io/crates/epaint_default_fonts | MIT / Bitstream-Vera, OFL-1.1 | egui UI fallback glyphs |
 | `epaint_default_fonts::EGUI_ICONS`, `epaint_default_fonts::EMOJI_ICON` (dependency font inputs) | John Slegers | [egui 6d518fc7](https://github.com/storytold/egui/tree/6d518fc799681571963842f95b55a6b68431b15a/crates/epaint_default_fonts/fonts), [emoji-icon-font](https://github.com/jslegers/emoji-icon-font) | MIT (Copyright (c) 2014 John Slegers; full upstream text in `NOTICE`) | egui-icons.ttf is the five-glyph subset, included by default_fonts independently of monochrome_emoji_fonts; emoji-icon-font.ttf is the full monochrome fallback. Dependency assets unmodified here; no font file copied into this repository. |
 
-## Embedded at build time from craft-fonts (`CRAFT_FONTS_DIR`)
+## Embedded at build time from waraq-fonts (`WARAQ_FONTS_DIR`)
 
-Release builds (and local builds with a craft-fonts checkout) embed the fonts listed in
-[craft-fonts](https://github.com/storytold/craft-fonts) `fonts/latin-manifest.txt` and
+Release builds (and local builds with a waraq-fonts checkout) embed the fonts listed in
+[waraq-fonts](https://github.com/waraq-apps/waraq-fonts) `fonts/latin-manifest.txt` and
 `fonts/manifest.txt` (per-file authors, sources, SHA-256 and licences in its
-[ATTRIBUTION.md](https://github.com/storytold/craft-fonts/blob/main/ATTRIBUTION.md)), except the
+[ATTRIBUTION.md](https://github.com/waraq-apps/waraq-fonts/blob/main/ATTRIBUTION.md)), except the
 families excluded by `crates/fonts/build.rs`:
 
 | Families | Licence | Notes |
@@ -73,19 +68,19 @@ families excluded by `crates/fonts/build.rs`:
 Web (wasm32) builds embed only Inter Regular/Bold (and a Variable face where the Latin manifest
 provides one) and BIZ UDPGothic Regular.
 
-## Embedded at build time from craft-i18n (`CRAFT_I18N_DIR`)
+## Embedded at build time from waraq-i18n (`WARAQ_I18N_DIR`)
 
-Builds with a craft-i18n checkout (at the commit in `craft-i18n.rev`) embed its interface
-catalogs for the languages DeckCraft offers (`locales/<locale>/common.tsv` and `deckcraft.tsv`).
+Builds with a waraq-i18n checkout (at the commit in `waraq-i18n.rev`) embed its interface
+catalogs for the languages SlidesWaraq offers (`locales/<locale>/common.tsv` and `slideswaraq.tsv`).
 They are text, not files in this repository; without the checkout the interface is English only.
 
 | Asset | Author | Source | Licence | Use |
 |---|---|---|---|---|
-| craft-i18n interface catalogs | craft-i18n translators, credited in its [ATTRIBUTION.md](https://github.com/storytold/craft-i18n/blob/main/ATTRIBUTION.md) | https://github.com/storytold/craft-i18n at `craft-i18n.rev` | MIT OR Apache-2.0 | Interface languages other than English (German first); clean-room translations from the English interface labels |
+| waraq-i18n interface catalogs | waraq-i18n translators, credited in its [ATTRIBUTION.md](https://github.com/waraq-apps/waraq-i18n/blob/main/ATTRIBUTION.md) | https://github.com/waraq-apps/waraq-i18n at `waraq-i18n.rev` | MIT OR Apache-2.0 | Interface languages other than English (German first); clean-room translations from the English interface labels |
 
 ## PDF writer colour profiles
 
-`craft-pdf` is used with only its `write` feature and default features disabled. Krilla
+`waraq-pdf` is used with only its `write` feature and default features disabled. Krilla
 0.8.2 embeds the following profiles; these were already reachable through the direct Krilla
 exporter. No interpreter fallback fonts or CMaps are enabled, and no profile or font binary
 is copied into this repository. The licence text is in `licenses/pdf-writer/LICENSE-ICC.txt`.
@@ -99,9 +94,9 @@ is copied into this repository. The licence text is in `licenses/pdf-writer/LICE
 
 ### Optional native Chinese fallback
 
-Native builds also read craft-fonts' `fonts/simplified-chinese-manifest.txt` when present.
+Native builds also read waraq-fonts' `fonts/simplified-chinese-manifest.txt` when present.
 This opt-in does not enter the wasm font allowlist. Font bytes and the full licence remain
-in craft-fonts, including the LXGW Reserved Font Names and original Klee notice.
+in waraq-fonts, including the LXGW Reserved Font Names and original Klee notice.
 
 | Family | Author | Source | Licence | Use |
 |---|---|---|---|---|

@@ -8,7 +8,7 @@ use serde_json::json;
 use crate::Services;
 use crate::show::commands::{ShowCommands, ShowWindow, run_command};
 use crate::test_harness::harness_with;
-use deckcraft_engine::Session;
+use slideswaraq_engine::Session;
 
 /// The tallest slide allowed (1 × 56): its thumbnails and presenter-view preview are tens of
 /// thousands of pixels high at their usual widths.
@@ -45,10 +45,10 @@ fn a_very_tall_slide_in_the_editor_views_and_presenter_view() {
     let doc = h.state().session.active().unwrap().doc.clone();
     let now = h.ctx.input(|i| i.time);
     let pixels_per_point = h.ctx.pixels_per_point();
-    let size = craft::behavior::kurbo::Size::new(doc.slide_size.width, doc.slide_size.height);
-    let inherited = craft::ui::runtime::env::Env::of_root(&h.ctx).view().get::<craft::behavior::ZoomScheme>();
-    let mut view = craft::behavior::CanvasView::new(h.ctx.content_rect(), size.to_rect().center(), 1.0);
-    craft::behavior::canvas::zoom::fit_up_to(&mut view, size, pixels_per_point, inherited.max_device(), 0.0, &inherited);
+    let size = waraq::behavior::kurbo::Size::new(doc.slide_size.width, doc.slide_size.height);
+    let inherited = waraq::ui::runtime::env::Env::of_root(&h.ctx).view().get::<waraq::behavior::ZoomScheme>();
+    let mut view = waraq::behavior::CanvasView::new(h.ctx.content_rect(), size.to_rect().center(), 1.0);
+    waraq::behavior::canvas::zoom::fit_up_to(&mut view, size, pixels_per_point, inherited.max_device(), 0.0, &inherited);
     let scheme = inherited.with_hundred(view.zoom * f64::from(pixels_per_point));
     let zoom = crate::show::ShowZoomInputs { size, pixels_per_point, scheme: &scheme };
     let show = h.state_mut().show.as_mut().unwrap();

@@ -1,8 +1,8 @@
 //! Regression coverage for fill editing and selection-dependent Format Shape rows.
 
-use deckcraft_color::{ColorTransform, SchemeSlot};
-use deckcraft_engine::Session;
-use deckcraft_model::{ColorRef, Fill, ShapeId, ShapeKind};
+use slideswaraq_color::{ColorTransform, SchemeSlot};
+use slideswaraq_engine::Session;
+use slideswaraq_model::{ColorRef, Fill, ShapeId, ShapeKind};
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -39,8 +39,8 @@ fn fill_pane(params: Option<Value>) -> TestResult<Harness<'static, SlideApp>> {
 
 fn picture_data() -> String {
     // Generated pixels keep the fixture independent of external assets.
-    let png = deckcraft_render::Image { width: 2, height: 2, pixels: [255, 0, 0, 255].repeat(4) }.to_png();
-    deckcraft_engine::cmd::base64_encode(&png)
+    let png = slideswaraq_render::Image { width: 2, height: 2, pixels: [255, 0, 0, 255].repeat(4) }.to_png();
+    slideswaraq_engine::cmd::base64_encode(&png)
 }
 
 fn selected_fill(h: &Harness<'_, SlideApp>) -> TestResult<Option<Fill>> {
@@ -267,14 +267,14 @@ fn dash_samples_and_direction_buttons_set_what_they_show() -> TestResult {
     h.run_steps(2);
     let shape = h.state().session.active().ok_or("no active document")?.selected_shapes().first().map(|s| (*s).clone()).ok_or("no selected shape")?;
     let dash = shape.line.and_then(|line| line.dash);
-    assert_eq!(dash, Some(deckcraft_model::style::Dash::Preset { name: "sysDot".into() }), "the Round dot sample sets sysDot");
+    assert_eq!(dash, Some(slideswaraq_model::style::Dash::Preset { name: "sysDot".into() }), "the Round dot sample sets sysDot");
     assert_eq!(h.get_by_label("90°").accesskit_node().toggled(), Some(Toggled::True), "the chosen direction is pressed");
     h.get_by_label("180°").click();
     h.run_steps(2);
     let Some(Fill::Gradient(gradient)) = selected_fill(&h)? else { return Err("the fill is no longer a gradient".into()) };
     let angle = match gradient.shape {
-        deckcraft_model::style::GradientShape::Linear { angle, .. } => angle,
-        deckcraft_model::style::GradientShape::Path { .. } => return Err("the gradient is no longer linear".into()),
+        slideswaraq_model::style::GradientShape::Linear { angle, .. } => angle,
+        slideswaraq_model::style::GradientShape::Path { .. } => return Err("the gradient is no longer linear".into()),
     };
     assert!((angle - 180.0).abs() < 0.5, "the 180° button turns the gradient to 180°: {angle}");
     Ok(())

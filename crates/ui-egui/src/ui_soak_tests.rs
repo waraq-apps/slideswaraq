@@ -2,13 +2,13 @@
 //! Ctrl/Shift, typing, scrolling) over the sample deck, with invariants every few actions: no
 //! panic, every document valid, undo/journal/texture caches bounded, and frame time bounded.
 //!
-//! `DECKCRAFT_UI_SOAK_STEPS=5000 cargo test -p deckcraft-ui-egui ui_soak_long -- --ignored`
-//! runs a long one; `DECKCRAFT_UI_SOAK_SEED` picks the seed.
+//! `SLIDESWARAQ_UI_SOAK_STEPS=5000 cargo test -p slideswaraq-ui-egui ui_soak_long -- --ignored`
+//! runs a long one; `SLIDESWARAQ_UI_SOAK_SEED` picks the seed.
 
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-use deckcraft_engine::Session;
+use slideswaraq_engine::Session;
 use egui::{Event, Key, Modifiers, MouseWheelSource, MouseWheelUnit, Pos2, vec2};
 use egui_kittest::Harness;
 
@@ -80,7 +80,7 @@ const KEYS: &[Key] = &[
 
 fn harness() -> Harness<'static, SlideApp> {
     let mut s = Session::new();
-    deckcraft_engine::sample::open_sample(&mut s).unwrap();
+    slideswaraq_engine::sample::open_sample(&mut s).unwrap();
     let mut h =
         crate::test_harness::harness_with(s, crate::Services::default(), Harness::builder().with_size(vec2(W, H)).with_step_dt(1.0 / 60.0), |_| {});
     h.run_steps(3);
@@ -160,7 +160,7 @@ fn check(h: &Harness<'_, SlideApp>, seed: u64, step: usize, log: &VecDeque<Strin
     let thumbnails = crate::thumb_source::thumbnails(&h.ctx).cache().statistics(&h.ctx).entries;
     assert!(thumbnails <= MAX_THUMBS, "thumbnails {thumbnails}; {}", ctx());
     assert_eq!(app.session.panics_caught, 0, "a command panicked (rolled back by the guard); {}", ctx());
-    assert_eq!(deckcraft_render::panics_caught(), 0, "a render panic was caught and drawn blank; {}", ctx());
+    assert_eq!(slideswaraq_render::panics_caught(), 0, "a render panic was caught and drawn blank; {}", ctx());
     let tex = h.ctx.tex_manager().read().num_allocated();
     assert!(tex <= MAX_TEXTURES, "{tex} textures allocated; {}", ctx());
 }
@@ -214,12 +214,12 @@ fn env(name: &str, default: u64) -> u64 {
 #[test]
 fn ui_soak_random_input_keeps_the_app_sound() {
     for seed in [3, 0xC0FFEE] {
-        soak(seed, env("DECKCRAFT_UI_SOAK_STEPS", 150) as usize);
+        soak(seed, env("SLIDESWARAQ_UI_SOAK_STEPS", 150) as usize);
     }
 }
 
 #[test]
-#[ignore = "long UI soak; set DECKCRAFT_UI_SOAK_STEPS"]
+#[ignore = "long UI soak; set SLIDESWARAQ_UI_SOAK_STEPS"]
 fn ui_soak_long() {
-    soak(env("DECKCRAFT_UI_SOAK_SEED", 0x5EED), env("DECKCRAFT_UI_SOAK_STEPS", 3000) as usize);
+    soak(env("SLIDESWARAQ_UI_SOAK_SEED", 0x5EED), env("SLIDESWARAQ_UI_SOAK_STEPS", 3000) as usize);
 }

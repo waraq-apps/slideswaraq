@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use craft::quit::{CloseAnswer, CloseGuard, CloseScope, GuardStep};
-use craft::ui::dialog::{DialogHost, DialogId, StackDialog, UnsavedChangesDialog};
-use craft::ui::runtime::windows::{WindowAction, WindowHost};
-use deckcraft_model::Presentation;
+use waraq::quit::{CloseAnswer, CloseGuard, CloseScope, GuardStep};
+use waraq::ui::dialog::{DialogHost, DialogId, StackDialog, UnsavedChangesDialog};
+use waraq::ui::runtime::windows::{WindowAction, WindowHost};
+use slideswaraq_model::Presentation;
 use egui::{Context, ViewportId};
 use serde_json::json;
 
@@ -251,8 +251,8 @@ fn close_document(app: &mut SlideApp, uid: u64) -> Result<(), String> {
 mod tests {
     use std::sync::Arc;
 
-    use craft::ui::shell::embed::CloseDecision;
-    use deckcraft_engine::Session;
+    use waraq::ui::shell::embed::CloseDecision;
+    use slideswaraq_engine::Session;
 
     use super::*;
     use crate::Services;
@@ -260,7 +260,7 @@ mod tests {
 
     /// Answers the open prompt through the host's programmatic answer, `None` being Cancel.
     fn answer(h: &egui_kittest::Harness<'static, SlideApp>, answer: Option<CloseAnswer>) {
-        let dialogs = craft::ui::shell::WindowDialogs::of(&h.ctx, &craft::ui::runtime::env::WindowKey::main());
+        let dialogs = waraq::ui::shell::WindowDialogs::of(&h.ctx, &waraq::ui::runtime::env::WindowKey::main());
         dialogs.with(|host| match answer {
             Some(answer) => {
                 let id = host.stack().top().expect("a prompt is open");
@@ -331,11 +331,11 @@ mod tests {
     #[test]
     fn a_cancelled_quit_keeps_the_recovery_of_a_presentation_answered_dont_save() {
         let (mut session, uids) = two_unsaved();
-        let dir = std::env::temp_dir().join(format!("deckcraft-closing-recovery-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("slideswaraq-closing-recovery-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         session.recovery_dir = Some(dir.clone());
-        deckcraft_engine::recovery::save(&session, &dir).unwrap();
-        let recoverable = || deckcraft_engine::recovery::list(&dir).into_iter().map(|(uid, _)| uid).collect::<Vec<_>>();
+        slideswaraq_engine::recovery::save(&session, &dir).unwrap();
+        let recoverable = || slideswaraq_engine::recovery::list(&dir).into_iter().map(|(uid, _)| uid).collect::<Vec<_>>();
         let mut h = harness(session, Services::default());
         h.state_mut().start_closing(CloseScope::Quit, uids.clone());
         h.run_steps(4);
@@ -362,7 +362,7 @@ mod tests {
     fn a_presentation_changed_during_quit_is_asked_about() {
         let (mut session, uids) = two_unsaved();
         let second = session.documents()[1].doc.clone();
-        deckcraft_engine::cmd::file::mark_saved_snapshot(&mut session, uids[1], second, None).unwrap();
+        slideswaraq_engine::cmd::file::mark_saved_snapshot(&mut session, uids[1], second, None).unwrap();
         session.set_active(1);
         let mut h = harness(session, Services::default());
         h.state_mut().start_closing(CloseScope::Quit, vec![uids[0]]);
@@ -381,7 +381,7 @@ mod tests {
     /// finished, losing an edit made while the download was pending.
     #[test]
     fn a_download_does_not_close_a_presentation_edited_after_it_started() {
-        let files = Arc::new(craft::host::ScriptedFiles::held().in_browser());
+        let files = Arc::new(waraq::host::ScriptedFiles::held().in_browser());
         let installed = files.clone();
         let mut h = crate::test_harness::harness_with(Session::with_new(), Services::default(), egui_kittest::Harness::builder(), move |platform| {
             platform.host = platform.host.with_files(installed)
@@ -394,7 +394,7 @@ mod tests {
         h.run_steps(4);
         let ticket = h.state().pending_files.last().expect("the download waits").ticket;
         h.state_mut().session.execute("slide.new", &json!({})).unwrap();
-        files.answer_to(ticket, craft::host::Picked::Downloaded("Presentation.deckcraft".into()));
+        files.answer_to(ticket, waraq::host::Picked::Downloaded("Presentation.slideswaraq".into()));
         h.run_steps(4);
         assert!(h.state().session.documents().iter().any(|doc| doc.uid == uid), "the later edit keeps the presentation open");
         assert!(crate::dialogs::top_dialog(&h.ctx).is_some(), "the later edit is asked about");

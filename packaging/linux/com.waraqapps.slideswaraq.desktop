@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=SlidesWaraq
+GenericName=Presentation
+Comment=Create and present slide decks
+Exec=slideswaraq %F
+TryExec=slideswaraq
+Icon=com.waraqapps.slideswaraq
+Terminal=false
+StartupNotify=true
+StartupWMClass=com.waraqapps.slideswaraq
+Categories=Office;Presentation;
+MimeType=application/x-slideswaraq;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.openxmlformats-officedocument.presentationml.template;application/vnd.openxmlformats-officedocument.presentationml.slideshow;application/vnd.ms-powerpoint;
+Keywords=presentation;slides;slide show;deck;pptx;keynote;powerpoint;

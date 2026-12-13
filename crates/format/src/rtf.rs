@@ -7,12 +7,12 @@
 //! or the `\li` indent) into the tab-indented outline [`crate::outline_to_slides`] understands, or,
 //! with [`rtf_to_slides`], straight into slides that keep empty titles and titles starting `- `.
 
-use deckcraft_model::Presentation;
-use deckcraft_model::text::Paragraph;
+use slideswaraq_model::Presentation;
+use slideswaraq_model::text::Paragraph;
 
-fn write_runs(w: &mut craft_rtf::OutlineWriter, p: &Paragraph) {
+fn write_runs(w: &mut waraq_rtf::OutlineWriter, p: &Paragraph) {
     for r in &p.runs {
-        if matches!(r.kind, deckcraft_model::text::RunKind::Break) {
+        if matches!(r.kind, slideswaraq_model::text::RunKind::Break) {
             w.line_break();
             continue;
         }
@@ -25,7 +25,7 @@ fn write_runs(w: &mut craft_rtf::OutlineWriter, p: &Paragraph) {
 
 /// The presentation's outline (slide titles and body text) as RTF.
 pub fn slides_to_rtf(p: &Presentation) -> String {
-    let mut w = craft_rtf::OutlineWriter::new("Liberation Sans");
+    let mut w = waraq_rtf::OutlineWriter::new("Liberation Sans");
     for s in &p.slides {
         let title = s.shapes.iter().find(|sh| sh.ph_type().is_some_and(|k| k.is_title())).and_then(|sh| sh.text.as_ref());
         w.begin_title();
@@ -60,7 +60,7 @@ pub fn slides_to_rtf(p: &Presentation) -> String {
 
 /// Whether `bytes` look like RTF.
 pub fn sniff_rtf(bytes: &[u8]) -> bool {
-    craft_rtf::is_rtf(bytes)
+    waraq_rtf::is_rtf(bytes)
 }
 
 /// Destinations whose text is not document text.
@@ -115,7 +115,7 @@ struct Outline {
     line: String,
     /// The document's code page for `\'hh` bytes (Windows-1252 unless `\ansicpg` names a supported page).
     code_page: u16,
-    hex_decoder: craft_rtf::TextDecoder,
+    hex_decoder: waraq_rtf::TextDecoder,
     /// Paragraphs so far: outline level and text (empty only for an empty level-0 title).
     out: Vec<(usize, String)>,
 }
@@ -154,16 +154,16 @@ fn heading_styles(rtf: &str) -> [bool; 10] {
     let mut stylesheet_depth: Option<usize> = None;
     let mut style: Option<i32> = None;
     let mut name = String::new();
-    for token in craft_rtf::Tokens::new(rtf.as_bytes()) {
+    for token in waraq_rtf::Tokens::new(rtf.as_bytes()) {
         match token {
-            craft_rtf::Token::Open => {
+            waraq_rtf::Token::Open => {
                 depth += 1;
                 if stylesheet_depth.is_some_and(|sd| depth == sd + 1) {
                     style = None;
                     name.clear();
                 }
             }
-            craft_rtf::Token::Close => {
+            waraq_rtf::Token::Close => {
                 if stylesheet_depth.is_some_and(|sd| depth == sd + 1)
                     && let Some(n) = style.filter(|&n| (1..=9).contains(&n))
                 {
@@ -174,13 +174,13 @@ fn heading_styles(rtf: &str) -> [bool; 10] {
                     break;
                 }
             }
-            craft_rtf::Token::Word { name: "stylesheet", .. } if stylesheet_depth.is_none() && depth > 0 => {
+            waraq_rtf::Token::Word { name: "stylesheet", .. } if stylesheet_depth.is_none() && depth > 0 => {
                 stylesheet_depth = Some(depth);
             }
-            craft_rtf::Token::Word { name: "s", param: Some(n) } if stylesheet_depth.is_some_and(|sd| depth == sd + 1) => {
+            waraq_rtf::Token::Word { name: "s", param: Some(n) } if stylesheet_depth.is_some_and(|sd| depth == sd + 1) => {
                 style = Some(n);
             }
-            craft_rtf::Token::Text(t) if stylesheet_depth.is_some_and(|sd| depth == sd + 1) => {
+            waraq_rtf::Token::Text(t) if stylesheet_depth.is_some_and(|sd| depth == sd + 1) => {
                 for &b in t {
                     name.push(b as char);
                 }
@@ -203,7 +203,7 @@ fn paragraphs(rtf: &str) -> Vec<(usize, String)> {
         skip_cont: 0,
         line: String::new(),
         code_page: 1252,
-        hex_decoder: craft_rtf::TextDecoder::new(),
+        hex_decoder: waraq_rtf::TextDecoder::new(),
         out: vec![],
     };
     p.run(rtf);
@@ -213,31 +213,31 @@ fn paragraphs(rtf: &str) -> Vec<(usize, String)> {
 
 impl Outline {
     fn run(&mut self, rtf: &str) {
-        let mut tokens = craft_rtf::Tokens::new(rtf.as_bytes());
+        let mut tokens = waraq_rtf::Tokens::new(rtf.as_bytes());
         while let Some(token) = tokens.next() {
             // Text and escaped literals can supply trail bytes. Structural and semantic tokens end the run.
-            if !matches!(token, craft_rtf::Token::Hex(_) | craft_rtf::Token::Text(_) | craft_rtf::Token::Symbol(b'\\' | b'{' | b'}')) {
+            if !matches!(token, waraq_rtf::Token::Hex(_) | waraq_rtf::Token::Text(_) | waraq_rtf::Token::Symbol(b'\\' | b'{' | b'}')) {
                 self.hex_decoder.finish(&mut self.line);
             }
             match token {
-                craft_rtf::Token::Open => self.open_group(),
-                craft_rtf::Token::Close => self.close_group(),
-                craft_rtf::Token::Star => {
+                waraq_rtf::Token::Open => self.open_group(),
+                waraq_rtf::Token::Close => self.close_group(),
+                waraq_rtf::Token::Star => {
                     self.pending_skip = 0;
                     self.skip_cont = 0;
                     self.st.skip = true;
                 }
-                craft_rtf::Token::Word { name, param } => {
+                waraq_rtf::Token::Word { name, param } => {
                     self.skip_cont = 0;
                     self.word(name, param);
                 }
-                craft_rtf::Token::Hex(h) => {
+                waraq_rtf::Token::Hex(h) => {
                     self.skip_cont = 0;
                     self.hex_escape(h);
                 }
-                craft_rtf::Token::Symbol(n) => self.symbol(n, rtf, tokens.offset()),
-                craft_rtf::Token::Text(t) => self.text(t),
-                craft_rtf::Token::Bin(_) => self.skip_cont = 0,
+                waraq_rtf::Token::Symbol(n) => self.symbol(n, rtf, tokens.offset()),
+                waraq_rtf::Token::Text(t) => self.text(t),
+                waraq_rtf::Token::Bin(_) => self.skip_cont = 0,
             }
         }
         self.hex_decoder.finish(&mut self.line);
@@ -284,7 +284,7 @@ impl Outline {
             }
             "li" => self.indent = i64::from(arg.unwrap_or(0)),
             "ansicpg" => {
-                use craft_rtf::codepage::{is_byte_code_page, multibyte_encoding_name};
+                use waraq_rtf::codepage::{is_byte_code_page, multibyte_encoding_name};
                 let cp = arg.and_then(|a| u16::try_from(a).ok());
                 if let Some(cp) = cp.filter(|&cp| is_byte_code_page(cp) || multibyte_encoding_name(cp).is_some()) {
                     self.code_page = cp;
@@ -367,7 +367,7 @@ impl Outline {
         if !self.st.skip {
             // The decoder consumes the first ASCII byte as a trail only when the code page allows it.
             // Any remaining text is already UTF-8.
-            if craft_rtf::codepage::multibyte_encoding_name(self.code_page).is_some()
+            if waraq_rtf::codepage::multibyte_encoding_name(self.code_page).is_some()
                 && let Some(&first) = s.as_bytes().first().filter(|b| b.is_ascii())
             {
                 self.hex_decoder.byte(first, self.code_page, &mut self.line);
@@ -449,11 +449,11 @@ mod tests {
                 '\u{2028}' => "\\u8232?",
                 _ => continue,
             };
-            craft_rtf::push_esc(out, &s[start..i]);
+            waraq_rtf::push_esc(out, &s[start..i]);
             out.push_str(replacement);
             start = i + c.len_utf8();
         }
-        craft_rtf::push_esc(out, &s[start..]);
+        waraq_rtf::push_esc(out, &s[start..]);
     }
 
     fn legacy_escape(out: &mut String, s: &str) {
@@ -515,7 +515,7 @@ mod tests {
     #[test]
     fn shared_cp1252_preserves_all_bytes() {
         for b in 0..=u8::MAX {
-            assert_eq!(craft_rtf::codepage::cp1252(b), legacy_cp1252(b));
+            assert_eq!(waraq_rtf::codepage::cp1252(b), legacy_cp1252(b));
         }
     }
 
@@ -572,7 +572,7 @@ mod tests {
         assert_eq!(rtf_to_outline(r"{\rtf1\pard Year\_end review\par}"), "Year\u{2011}end review\n");
     }
 
-    /// A hostile `\li` near `i32::MAX` (clamped from 10 digits by `craft_rtf::Tokens`) must not overflow.
+    /// A hostile `\li` near `i32::MAX` (clamped from 10 digits by `waraq_rtf::Tokens`) must not overflow.
     #[test]
     fn huge_left_indent_gives_the_deepest_level() {
         let out = rtf_to_outline(r"{\rtf1\pard\li9999999999 deep\par\pard\li-9999999999 flat\par}");
@@ -581,7 +581,7 @@ mod tests {
 
     #[test]
     fn export_reads_back_as_the_same_outline() {
-        let mut p = deckcraft_model::defaults::blank_presentation(deckcraft_model::defaults::WIDE, Default::default(), false);
+        let mut p = slideswaraq_model::defaults::blank_presentation(slideswaraq_model::defaults::WIDE, Default::default(), false);
         let outline = "Plan {Q3}\n\tGrow — fast 😀\n\t\tEurope\\Asia\nCafé résumé\n\tDone\n";
         crate::outline_to_slides(&mut p, outline);
         let rtf = slides_to_rtf(&p);
@@ -593,7 +593,7 @@ mod tests {
     /// A title with two paragraphs: the plain outline keeps both, the RTF export kept only the first.
     #[test]
     fn every_title_paragraph_is_exported() {
-        let mut p = deckcraft_model::defaults::blank_presentation(deckcraft_model::defaults::WIDE, Default::default(), false);
+        let mut p = slideswaraq_model::defaults::blank_presentation(slideswaraq_model::defaults::WIDE, Default::default(), false);
         crate::outline_to_slides(&mut p, "First line\n\tBody\n");
         let slide = std::sync::Arc::make_mut(&mut p.slides[0]);
         let title = slide.shapes.iter_mut().find(|sh| sh.ph_type().is_some_and(|k| k.is_title())).and_then(|sh| sh.text.as_mut()).unwrap();
@@ -609,7 +609,7 @@ mod tests {
     fn reads_powerpoint_outline_with_styles_and_empty_titles() {
         let rtf = r"{\rtf1\ansi{\stylesheet{\s1\li360 heading 1;}{\s2\li1080 heading 2;}{\s3\li1800 heading 3;}}\pard\plain\s1\li0 {\f1 Title one}{\f1 \par }\pard\plain\s2\li360 {\pntext\pard\plain\f3 \'95\tab}{\f2 Body a\par }\pard\plain\s3\li1080 Body b\par\pard\plain\s1 {\f3 \par }\pard\plain\s1 - dash\par\pard\plain\s2 x\par}";
         assert_eq!(rtf_to_outline(rtf), "Title one\n\tBody a\n\t\tBody b\n- dash\n\tx\n");
-        let mut p = deckcraft_model::defaults::blank_presentation(deckcraft_model::defaults::WIDE, Default::default(), false);
+        let mut p = slideswaraq_model::defaults::blank_presentation(slideswaraq_model::defaults::WIDE, Default::default(), false);
         assert_eq!(rtf_to_slides(&mut p, rtf), 3);
         assert_eq!(crate::slides_to_outline(&p), "Title one\n\tBody a\n\t\tBody b\n\n- dash\n\tx\n");
     }
@@ -623,14 +623,14 @@ mod tests {
     #[test]
     fn an_empty_title_after_an_inherited_heading_style_is_kept() {
         let rtf = r"{\rtf1\ansi{\stylesheet{\s1\li360 heading 1;}}\pard\s1 A\par\par B\par}";
-        let mut p = deckcraft_model::defaults::blank_presentation(deckcraft_model::defaults::WIDE, Default::default(), false);
+        let mut p = slideswaraq_model::defaults::blank_presentation(slideswaraq_model::defaults::WIDE, Default::default(), false);
         assert_eq!(rtf_to_slides(&mut p, rtf), 3);
     }
 
     #[test]
     fn outline_rtf_without_heading_styles_keeps_unicode_and_caps_deep_levels() {
         let rtf = r"{\rtf1\ansi\pard\li0 Caf\'e9 \uc1\u233?\par\pard\li3600 Deep\par}";
-        let mut p = deckcraft_model::defaults::blank_presentation(deckcraft_model::defaults::WIDE, Default::default(), false);
+        let mut p = slideswaraq_model::defaults::blank_presentation(slideswaraq_model::defaults::WIDE, Default::default(), false);
         assert_eq!(rtf_to_slides(&mut p, rtf), 1);
         assert_eq!(crate::slides_to_outline(&p), "Café é\n\t\t\t\t\t\t\t\t\tDeep\n");
     }
@@ -638,11 +638,11 @@ mod tests {
     #[test]
     fn escaped_unicode_titles_and_levels_beyond_nine_survive_slide_import() {
         let rtf = r"{\rtf1\ansi\pard\outlinelevel0 Caf\'e9 \uc1\u233?\par\pard\outlinelevel10 Deep\par}";
-        let mut p = deckcraft_model::defaults::blank_presentation(deckcraft_model::defaults::WIDE, Default::default(), false);
+        let mut p = slideswaraq_model::defaults::blank_presentation(slideswaraq_model::defaults::WIDE, Default::default(), false);
         assert_eq!(rtf_to_slides(&mut p, rtf), 1);
         let expected = "Café é\n\t\t\t\t\t\t\t\t\tDeep\n";
         assert_eq!(crate::slides_to_outline(&p), expected);
-        let mut reopened = deckcraft_model::defaults::blank_presentation(deckcraft_model::defaults::WIDE, Default::default(), false);
+        let mut reopened = slideswaraq_model::defaults::blank_presentation(slideswaraq_model::defaults::WIDE, Default::default(), false);
         rtf_to_slides(&mut reopened, &slides_to_rtf(&p));
         assert_eq!(crate::slides_to_outline(&reopened), expected);
     }
@@ -654,7 +654,7 @@ mod tests {
             let rtf = format!(
                 r"{{\rtf1\ansi{cpg}{{\stylesheet{{\s1 heading 1;}}{{\s2 heading 2;}}}}\pard\s1 {title}\par\pard\s2 {body}\par\pard\s1 Plain\par}}"
             );
-            let mut p = deckcraft_model::defaults::blank_presentation(deckcraft_model::defaults::WIDE, Default::default(), false);
+            let mut p = slideswaraq_model::defaults::blank_presentation(slideswaraq_model::defaults::WIDE, Default::default(), false);
             assert_eq!(rtf_to_slides(&mut p, &rtf), 2, "{rtf}");
             crate::slides_to_outline(&p)
         };
@@ -703,7 +703,7 @@ mod tests {
 
     #[test]
     fn export_writes_heading_styles() {
-        let mut p = deckcraft_model::defaults::blank_presentation(deckcraft_model::defaults::WIDE, Default::default(), false);
+        let mut p = slideswaraq_model::defaults::blank_presentation(slideswaraq_model::defaults::WIDE, Default::default(), false);
         crate::outline_to_slides(&mut p, "A\n\tB\n\t\tC\n");
         let rtf = slides_to_rtf(&p);
         assert!(rtf.contains("{\\s9\\li3240") && rtf.contains("\\pard\\s1\\outlinelevel0") && rtf.contains("\\pard\\s3\\outlinelevel2"), "{rtf}");
@@ -727,7 +727,7 @@ mod tests {
     fn surrogate_pairs_bullets_and_binary_groups_survive_tokenization() {
         let rtf = "{\\rtf1\\ansi{\\stylesheet{\\s1\\li360 heading 1;}{\\s2\\li1080 heading 2;}}\\pard\\s1 \\u-10179?\\u-8704? \\u-10179?\\par\\pard\\s1 \\par\\pard\\s2 \\bullet  item\\par{\\pict\\bin5 {\\}\0\\x}\\pard\\s1 - title\\par}";
         assert_eq!(rtf_to_outline(rtf), "😀 \u{fffd}\n\t• item\n- title\n");
-        let mut p = deckcraft_model::defaults::blank_presentation(deckcraft_model::defaults::WIDE, Default::default(), false);
+        let mut p = slideswaraq_model::defaults::blank_presentation(slideswaraq_model::defaults::WIDE, Default::default(), false);
         assert_eq!(rtf_to_slides(&mut p, rtf), 3);
         assert_eq!(crate::slides_to_outline(&p), "😀 \u{fffd}\n\n\t• item\n- title\n");
     }

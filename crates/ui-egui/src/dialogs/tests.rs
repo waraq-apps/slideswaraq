@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use craft::host::ScriptedFiles;
-use craft::text::ui::hyperlink::{CurrentLink, Hyperlink as UiHyperlink, LinkTarget};
-use deckcraft_model::text::{Action, Hyperlink, Run, TextBody};
-use deckcraft_model::{Presentation, Shape, SlideId};
+use waraq::host::ScriptedFiles;
+use waraq::text::ui::hyperlink::{CurrentLink, Hyperlink as UiHyperlink, LinkTarget};
+use slideswaraq_model::text::{Action, Hyperlink, Run, TextBody};
+use slideswaraq_model::{Presentation, Shape, SlideId};
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
@@ -31,7 +31,7 @@ fn dialog_fields(h: &Harness<'_, SlideApp>, key: &str) -> Value {
     crate::control::inspect(h.state(), &h.ctx)["dialogs"].as_array().unwrap().iter().find(|d| d["key"] == key).unwrap()["fields"].clone()
 }
 
-fn export_harness(session: deckcraft_engine::Session, files: Arc<ScriptedFiles>) -> Harness<'static, SlideApp> {
+fn export_harness(session: slideswaraq_engine::Session, files: Arc<ScriptedFiles>) -> Harness<'static, SlideApp> {
     crate::test_harness::harness_with(session, Services::default(), Harness::builder().with_size(vec2(1200.0, 900.0)), |p| {
         p.host = p.host.with_files(files.clone());
     })
@@ -41,7 +41,7 @@ fn export_harness(session: deckcraft_engine::Session, files: Arc<ScriptedFiles>)
 /// its own format instead of rewriting it to the default one.
 #[test]
 fn header_footer_apply_keeps_an_existing_date_format() {
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     session.execute("design.headerFooter", &json!({"date": true, "dateText": "", "dateFormat": "datetime4", "all": true})).unwrap();
     // A file whose document-level format is unset, as an imported deck's is when its date field is not one of the thirteen kinds.
     Arc::make_mut(&mut session.doc_mut().unwrap().doc).header_footer.date_format = String::new();
@@ -53,12 +53,12 @@ fn header_footer_apply_keeps_an_existing_date_format() {
             .slides
             .iter()
             .flat_map(|sl| sl.shapes.iter())
-            .filter(|sh| sh.ph_type() == Some(deckcraft_model::PhType::Date))
+            .filter(|sh| sh.ph_type() == Some(slideswaraq_model::PhType::Date))
             .flat_map(|sh| sh.text.iter())
             .flat_map(|t| t.paragraphs.iter())
             .flat_map(|p| p.runs.iter())
             .filter_map(|r| match &r.kind {
-                deckcraft_model::text::RunKind::Field { field } => Some(field.clone()),
+                slideswaraq_model::text::RunKind::Field { field } => Some(field.clone()),
                 _ => None,
             })
             .collect()
@@ -77,7 +77,7 @@ fn header_footer_apply_keeps_an_existing_date_format() {
 #[test]
 fn export_dialog_writes_an_animated_gif() {
     let files = Arc::new(ScriptedFiles::new().saving_suggested());
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     session.execute("slide.new", &json!({})).unwrap();
     let mut h = export_harness(session, files.clone());
     h.run_steps(2);
@@ -118,7 +118,7 @@ fn export_dialog_writes_an_animated_gif() {
 #[test]
 fn export_dialog_writes_a_png_with_a_transparent_background() {
     let files = Arc::new(ScriptedFiles::new().saving_suggested());
-    let mut h = export_harness(deckcraft_engine::Session::with_new(), files.clone());
+    let mut h = export_harness(slideswaraq_engine::Session::with_new(), files.clone());
     h.run_steps(2);
     h.state_mut().run("app.exportDialog", json!({})).unwrap();
     h.run_steps(2);
@@ -129,7 +129,7 @@ fn export_dialog_writes_a_png_with_a_transparent_background() {
     assert!(super::open_keys(&h.ctx).is_empty(), "the dialog closes after exporting");
     let written = files.written();
     assert_eq!(written.len(), 1);
-    let img = deckcraft_render::decode_image(&files.file(&written[0]).unwrap()).unwrap();
+    let img = slideswaraq_render::decode_image(&files.file(&written[0]).unwrap()).unwrap();
     assert_eq!(img.get_pixel(2, 2).0[3], 0, "the background is left out");
 }
 
@@ -175,8 +175,8 @@ fn the_open_dialog_reads_the_caret_word_and_the_shape_click() {
         slide.shapes[0].text = Some(body);
         slide.shapes[0].id
     };
-    let mut st = deckcraft_engine::DocState::new(doc, None, "t".into());
-    st.selection.text = Some(deckcraft_engine::TextSel { shape: shape_id, anchor: (0, 8), caret: (0, 8), ..Default::default() });
+    let mut st = slideswaraq_engine::DocState::new(doc, None, "t".into());
+    st.selection.text = Some(slideswaraq_engine::TextSel { shape: shape_id, anchor: (0, 8), caret: (0, 8), ..Default::default() });
     assert_eq!(current_link_of(Some(&st)), CurrentLink::One(UiHyperlink::new(LinkTarget::Url(address.into())).tooltip(tip)));
 
     st.selection.text = None;
@@ -195,7 +195,7 @@ fn the_open_dialog_reads_the_caret_word_and_the_shape_click() {
     expected.highlight_click = true;
     assert_eq!(current_link_of(Some(&st)), CurrentLink::One(expected));
 
-    st.selection.text = Some(deckcraft_engine::TextSel { shape: shape_id, anchor: (0, 11), caret: (0, 11), ..Default::default() });
+    st.selection.text = Some(slideswaraq_engine::TextSel { shape: shape_id, anchor: (0, 11), caret: (0, 11), ..Default::default() });
     assert_eq!(current_link_of(Some(&st)), CurrentLink::None, "a caret at the end of the word inserts a new link");
     st.selection.text = None;
     for action in [Action::NextSlide, Action::Slide { slide: SlideId(99) }] {
@@ -205,7 +205,7 @@ fn the_open_dialog_reads_the_caret_word_and_the_shape_click() {
         assert_eq!(current_link_of(Some(&st)), CurrentLink::Other, "an unsupported target is not retargeted to the first slide");
     }
 
-    let mut session = deckcraft_engine::Session::new();
+    let mut session = slideswaraq_engine::Session::new();
     session.add_document(st);
     session.execute("slide.new", &json!({})).unwrap();
     session.execute("slide.new", &json!({})).unwrap();

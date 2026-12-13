@@ -1,10 +1,10 @@
 //! The window title, Quick Access Toolbar and presentation actions.
 
-use craft::keymap::CommandRef;
-use craft::theme::Variant;
-use craft::ui::buttons::{Button, IconButton, ToggleButton};
-use craft::ui::contract::{BodyCx, Props as _, Show as _};
-use craft::ui::shell::{Title, TitleBar, UnsavedMark};
+use waraq::keymap::CommandRef;
+use waraq::theme::Variant;
+use waraq::ui::buttons::{Button, IconButton, ToggleButton};
+use waraq::ui::contract::{BodyCx, Props as _, Show as _};
+use waraq::ui::shell::{Title, TitleBar, UnsavedMark};
 use serde_json::json;
 
 use crate::SlideApp;
@@ -12,7 +12,7 @@ use crate::icons::Icon;
 
 /// Shows the document title and command bars using the host's window frame.
 pub fn title_bar(app: &mut SlideApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
-    let text = app.session.active().map(|doc| doc.title().to_string()).unwrap_or_else(|| "DeckCraft".into());
+    let text = app.session.active().map(|doc| doc.title().to_string()).unwrap_or_else(|| "SlidesWaraq".into());
     let dirty = app.session.active().is_some_and(|doc| doc.is_dirty());
     let title = if dirty { Title::unsaved(text).mark(UnsavedMark::Edited) } else { Title::new(text) };
     let dark = app.ui.brightness == crate::state::Brightness::Dark;

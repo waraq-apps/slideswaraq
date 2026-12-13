@@ -1,8 +1,8 @@
-# DeckCraft: egui 0.37 migration plan
+# SlidesWaraq: egui 0.37 migration plan
 
 Current candidate font pin: `37827adc41fd165f9a9234ac40f94dbad353aa69` restores the complete prior Latin catalog alongside the migration fallbacks. All three workflows use that published revision.
 
-Status update (2026-10-25): the candidate includes main `80f13011d5a3c353369c6e38250df6e5a260f3e0`, preserving its table-cell selection, text AutoFormat, edit-point history, fill controls, status accessibility and GPU-test serialization. IME deletion's undo entry retains main's new point-type state. Status-control assertions locate the actual laid-out status row, avoiding the identically named ribbon control without assuming fixed UI zoom. Managed run `egui037-deckcraft-status-row-ci-20261025-0753` passed the focused status regression and all eight CI stages: 2,045 passing test executions, zero failures and six ignored across 61 summaries. These are execution counts, including repeated tests. Required font coverage was separately validated in run 0724; the merged tree retains it and its tests. Cargo dependency pins and lockfile are unchanged by this refresh. Native/browser GUI, native IME and paired application performance remain open. Publication requires separate explicit approval; human review and human merge are required.
+Status update (2026-10-25): the candidate includes main `80f13011d5a3c353369c6e38250df6e5a260f3e0`, preserving its table-cell selection, text AutoFormat, edit-point history, fill controls, status accessibility and GPU-test serialization. IME deletion's undo entry retains main's new point-type state. Status-control assertions locate the actual laid-out status row, avoiding the identically named ribbon control without assuming fixed UI zoom. Managed run `egui037-slideswaraq-status-row-ci-20261025-0753` passed the focused status regression and all eight CI stages: 2,045 passing test executions, zero failures and six ignored across 61 summaries. These are execution counts, including repeated tests. Required font coverage was separately validated in run 0724; the merged tree retains it and its tests. Cargo dependency pins and lockfile are unchanged by this refresh. Native/browser GUI, native IME and paired application performance remain open. Publication requires separate explicit approval; human review and human merge are required.
 
 Review follow-up (2026-10-25): managed run `egui037-deck-review-green-ci-20261025-0810` passed the required-font regression and all eight CI stages, including WASM: 2,058 passing test executions, zero failures and six ignored across 61 summaries. Native builds now require BIZ UDPGothic Bold while web builds require Regular only; the missing-Bold regression failed with the old acceptance behavior and passed with the fix. Accessibility queries now distinguish combo-box purpose from selected value. Complexity refactors preserve the existing behavior. Long-paragraph IME deletion still scans a prefix/suffix; bounded-cost and paired performance qualification remain open. Remote SonarCloud and CodeRabbit must rerun on the eventual published commit.
 
@@ -14,7 +14,7 @@ The local candidate reconciles `main` through
 `38d2ade2b77de39c0e06278ddfd44d1082ff80a8` with the migration base
 `770f4653bff0700b33d8475181e168da90a7ad4f`. All five source files listed in the
 historical review below belong in the review commit. The source passed full CI
-job `egui037-deckcraft-regression-ci-20261025-0445`: all eight stages, with 1,991
+job `egui037-slideswaraq-regression-ci-20261025-0445`: all eight stages, with 1,991
 test passes, zero failures and six ignored tests across 60 test summaries.
 
 The final regression additions exercise the Notes accessibility toggle, no-document
@@ -34,7 +34,7 @@ app performance remain open. No publication or merge is authorized by these resu
 > release; any eventual commit must include all five untracked files (see the final status section).
 > Build, test, benchmark, commit and publication remain with the parent's managed `task.py`
 > workflow and its separate publication approval.
-> **Implementation checkout:** `/home/codex/work/CraftApps/egui037-migration-20261022/deckcraft-implementation`
+> **Implementation checkout:** `/home/codex/work/WaraqApps/egui037-migration-20261022/slideswaraq-implementation`
 > at local base `770f4653bff0700b33d8475181e168da90a7ad4f` (dirty union). The earlier dirty
 > implementation snapshot `9aef21e627cb447dd2180cd804db85343e73e5cf` and the historical planning
 > baseline `b47195feec0f0fe4220d8943ad1c8add5dad8072` are retained only as review history.
@@ -44,12 +44,12 @@ app performance remain open. No publication or merge is authorized by these resu
 > human approval of the exact contents and validation.
 > **Review:** a fresh adversarial review of this plan, then a separate adversarial review of each
 > implementation PR, is required before landing. This revision resolves the independent review in
-> `plan-reviews/deckcraft-v1.md`: the lifecycle phase model, screenshot ownership, font feature,
+> `plan-reviews/slideswaraq-v1.md`: the lifecycle phase model, screenshot ownership, font feature,
 > E21b/PRIMARY gaps, production pin provenance and performance sampling have been corrected. The
 > final current local review is `final-landing/deck-final-review0045.txt`; its disposition is
 > recorded in the final status section.
 
-This plan is app-specific to DeckCraft. It is grounded in the baseline source and in the 0.37
+This plan is app-specific to SlidesWaraq. It is grounded in the baseline source and in the 0.37
 sources available in the migration workspace; it is not a generic template. The repository rules
 in `AGENTS.md` (asset policy, clean room, never crash, command architecture, quality gates) apply
 in full. The cross-app engineering decision guide
@@ -72,7 +72,7 @@ in-flight and completed images together.
 
 ## 1. Executive decision
 
-DeckCraft already uses the 0.36 `eframe::App::logic` / `App::ui` split and the root `Ui`; the
+SlidesWaraq already uses the 0.36 `eframe::App::logic` / `App::ui` split and the root `Ui`; the
 0.34–0.36 "more `Ui`, less `Context`" transition is **not** new work here. The 0.37 migration is
 therefore mostly:
 
@@ -84,11 +84,11 @@ therefore mostly:
    Wayland clipboard and the egui-wgpu surface fixes;
 4. measured UI regressions and performance, with explicit acceptance thresholds.
 
-Do **not** adopt `craft-ui`, `craft-window`, `egui_dock` or a new generic compatibility layer as part
-of this migration. DeckCraft does not depend on `craft-ui` today; `craft-ui` PR 199 and language
-work #198 are useful precedent and the eventual shared home, not a reason to replace DeckCraft's
-ribbon, panes, canvas, dialogs, commands or persistence. The only `craft-libs` dependencies in
-DeckCraft remain `craft-pdf` and the `krilla` patch at their current immutable revision.
+Do **not** adopt `waraq-ui`, `waraq-window`, `egui_dock` or a new generic compatibility layer as part
+of this migration. SlidesWaraq does not depend on `waraq-ui` today; `waraq-ui` PR 199 and language
+work #198 are useful precedent and the eventual shared home, not a reason to replace SlidesWaraq's
+ribbon, panes, canvas, dialogs, commands or persistence. The only `waraq-libs` dependencies in
+SlidesWaraq remain `waraq-pdf` and the `krilla` patch at their current immutable revision.
 
 ---
 
@@ -98,18 +98,18 @@ DeckCraft remain `craft-pdf` and the `krilla` patch at their current immutable r
 
 | Item | Baseline |
 |---|---|
-| DeckCraft | baseline snapshot of this plan `9aef21e627cb447dd2180cd804db85343e73e5cf` (superseded dirty snapshot); historical planning baseline `b47195feec0f0fe4220d8943ad1c8add5dad8072`. Current reviewed local base is `770f4653bff0700b33d8475181e168da90a7ad4f` (dirty union, not a qualified commit) |
+| SlidesWaraq | baseline snapshot of this plan `9aef21e627cb447dd2180cd804db85343e73e5cf` (superseded dirty snapshot); historical planning baseline `b47195feec0f0fe4220d8943ad1c8add5dad8072`. Current reviewed local base is `770f4653bff0700b33d8475181e168da90a7ad4f` (dirty union, not a qualified commit) |
 | `Cargo.lock` | format 4; `egui`/`eframe`/`egui-wgpu`/`egui-winit`/`egui_kittest`/`epaint`/`ecolor`/`emath`/`epaint_default_fonts` all `0.36.2` |
 | winit | `0.30.13` from crates.io (`a6755fa58a9f8350bd1e472d4c3fcc25f824ec358933bba33306d0b63df5978d`) |
 | wgpu | `30.0.1` in this lock. Upstream egui `0.37.0` holds `30.0.0` (its `Cargo.toml` comment keeps that version for `wasm-bindgen-futures`); they are semver-compatible but a different lock, so the wasm dependency set must be re-verified after the bump |
 | accesskit | `0.24.1`; `accesskit_consumer` 0.35.0, 0.36.0 and 0.38.0 both present; `kittest` 0.4.0 |
-| craft-libs | `craft-pdf = "=0.1.0"` and `[patch.crates-io] krilla = "=0.8.2"`, both at rev `c3487320b2d1de657b860b3c8abb44e1f2b32bd8` |
+| waraq-libs | `waraq-pdf = "=0.1.0"` and `[patch.crates-io] krilla = "=0.8.2"`, both at rev `c3487320b2d1de657b860b3c8abb44e1f2b32bd8` |
 | MSRV | workspace `rust-version = "1.95"`, same as egui 0.37.0 |
 | Stock experiment target | upstream tag `0.37.0`, peeled commit `841a328ba2dd8f6996beb7189ebb7fc00e668a2a`. This is a local comparison experiment, never a staged consumer release |
-| Candidate fork sources (comparison only) | `aiongg/egui` `craft/0.37` at `a4f9a17f64a6bae61350fb85804c9df0d9865916`; `aiongg/winit` `craft/0.30.13-lang` at `8b35388bd719e8cc86a95971ba0bc026c9a8f058`. These personal-fork SHAs are not production pins |
+| Candidate fork sources (comparison only) | `aiongg/egui` `waraq/0.37` at `a4f9a17f64a6bae61350fb85804c9df0d9865916`; `aiongg/winit` `waraq/0.30.13-lang` at `8b35388bd719e8cc86a95971ba0bc026c9a8f058`. These personal-fork SHAs are not production pins |
 | Production pin requirement | reviewed, published, immutable **storytold** full SHAs for the complete egui family **and** winit, including W15P PRIMARY; one coherent atomically landed graph. No `aiongg`/personal fork in a production manifest and no stock-only intermediate release |
-| Prior published 0.36.2 | storytold/egui `craft/0.36.2` at `767b1cad294120689a514bb4bd68c077e46679b9` |
-| craft-libs reference | merged PR 199 base `3832c47ef68a0e6214f2c1e85f3526b6adcb686e` (current shared-library implementation base). Historical plan-only source `8614e4a04fae516fba16c22b31ff1008cb6be10b`/README `1764bca` and main `49190884278f16c9a9f5823d7698a8ffb5deb062` are superseded. Do not use PR head `b68de8c5f4f1c060904d211a7b1320aa0f7bce78` or audit merge `ec8840af8c5fda695cf195cdd05e5ae078415c07` as trees |
+| Prior published 0.36.2 | storytold/egui `waraq/0.36.2` at `767b1cad294120689a514bb4bd68c077e46679b9` |
+| waraq-libs reference | merged PR 199 base `3832c47ef68a0e6214f2c1e85f3526b6adcb686e` (current shared-library implementation base). Historical plan-only source `8614e4a04fae516fba16c22b31ff1008cb6be10b`/README `1764bca` and main `49190884278f16c9a9f5823d7698a8ffb5deb062` are superseded. Do not use PR head `b68de8c5f4f1c060904d211a7b1320aa0f7bce78` or audit merge `ec8840af8c5fda695cf195cdd05e5ae078415c07` as trees |
 
 The contract's `0.37.0` annotated tag object SHA is not the peeled commit SHA; all pins in this
 plan use the peeled commit. A branch name is not a publication pin. The `aiongg` revisions above
@@ -121,13 +121,13 @@ stock 0.37.0 stage exists only to isolate the API diff.
 | Manifest/package | egui-family use | Notes |
 |---|---|---|
 | root `Cargo.toml` | workspace `egui = "0.36"` with no feature, `egui_extras = "0.36"` (unused), `eframe = "0.36"` (`default-features = false`), `egui_kittest = "0.36"`; `[patch.crates-io] krilla` | `egui_extras` has no consumer; do not add or patch it "for completeness" |
-| `crates/ui-egui/Cargo.toml` (`deckcraft-ui-egui`) | `egui = { workspace = true }` with **no `default_fonts`**; dev `egui_kittest` with `wgpu, snapshot`; build `serde_json, toml` | Library and example `examples/icon_gallery.rs`. Add `features = ["default_fonts"]` here (or to a shared workspace feature) so standalone `cargo test -p deckcraft-ui-egui` does not depend on an app's feature unification |
-| `crates/fonts/Cargo.toml` (`deckcraft-fonts`) | direct `epaint_default_fonts = "0.36"` | Must move to 0.37 and be patched to the same fork source when the fork is used, or a second `epaint_default_fonts` source appears |
-| `apps/deckcraft/Cargo.toml` (`deckcraft`) | `eframe` with `default_fonts, wgpu, accesskit, links, wayland, x11`; `egui`; native `rfd, arboard, image, cpal`; macOS `fmv-macos-events`; Linux/BSD direct `winit 0.30` with X11 | `eframe` defaults are off, so the feature list is explicit; winit must be patched consistently with eframe on Linux/BSD |
-| `apps/deckcraft-web/Cargo.toml` (`deckcraft-web`) | wasm-only `eframe` with `default_fonts, wgpu, accesskit`; `rfd`, `wasm-bindgen`, `web-sys` | WebGPU with WebGL2 fallback; trunk build |
-| `apps/deckcraft-cli`, `crates/mcp`, engine and below | no egui | Unaffected except through `deckcraft-ui-egui` tests |
+| `crates/ui-egui/Cargo.toml` (`slideswaraq-ui-egui`) | `egui = { workspace = true }` with **no `default_fonts`**; dev `egui_kittest` with `wgpu, snapshot`; build `serde_json, toml` | Library and example `examples/icon_gallery.rs`. Add `features = ["default_fonts"]` here (or to a shared workspace feature) so standalone `cargo test -p slideswaraq-ui-egui` does not depend on an app's feature unification |
+| `crates/fonts/Cargo.toml` (`slideswaraq-fonts`) | direct `epaint_default_fonts = "0.36"` | Must move to 0.37 and be patched to the same fork source when the fork is used, or a second `epaint_default_fonts` source appears |
+| `apps/slideswaraq/Cargo.toml` (`slideswaraq`) | `eframe` with `default_fonts, wgpu, accesskit, links, wayland, x11`; `egui`; native `rfd, arboard, image, cpal`; macOS `fmv-macos-events`; Linux/BSD direct `winit 0.30` with X11 | `eframe` defaults are off, so the feature list is explicit; winit must be patched consistently with eframe on Linux/BSD |
+| `apps/slideswaraq-web/Cargo.toml` (`slideswaraq-web`) | wasm-only `eframe` with `default_fonts, wgpu, accesskit`; `rfd`, `wasm-bindgen`, `web-sys` | WebGPU with WebGL2 fallback; trunk build |
+| `apps/slideswaraq-cli`, `crates/mcp`, engine and below | no egui | Unaffected except through `slideswaraq-ui-egui` tests |
 | `xtask/Cargo.toml` | no egui | CI/bench/parity tooling |
-| `apps/deckcraft/build.rs` | Windows icon/VERSIONINFO only | No egui change |
+| `apps/slideswaraq/build.rs` | Windows icon/VERSIONINFO only | No egui change |
 
 There are no `vendor/` directories, no nested Cargo workspaces, no `[patch]` sections outside the
 root, and no `egui_extras`, `egui_plot`, `egui_dock`, `egui_tiles` or `egui_system_font_provider`
@@ -136,19 +136,19 @@ forks and the existing `krilla` patch, which must be preserved.
 
 ### 2.3 Entry points and target-specific code
 
-- `apps/deckcraft/src/main.rs:39-62` — `impl eframe::App for App`: `logic`, `raw_input_hook`,
+- `apps/slideswaraq/src/main.rs:39-62` — `impl eframe::App for App`: `logic`, `raw_input_hook`,
   `ui`, `on_exit`. `on_exit` saves preferences and, on macOS, exits before eframe/AccessKit tears
   down the window (#279).
-- `apps/deckcraft/src/main.rs:212-311` — `main`: `NativeOptions`, title bar/fullsize flags,
+- `apps/slideswaraq/src/main.rs:212-311` — `main`: `NativeOptions`, title bar/fullsize flags,
   app id/icon, X11/Wayland choice, Windows DX12/FXC configuration, macOS Apple events, run_native,
   `SlideApp::new`, preferences, AutoRecover open, control server, sample/open files, show start.
-- `apps/deckcraft/src/control_server.rs` — localhost JSON-lines control server; passes a cloned
+- `apps/slideswaraq/src/control_server.rs` — localhost JSON-lines control server; passes a cloned
   `egui::Context` to requests; has tests for timeouts/abandonment.
-- `apps/deckcraft/src/display.rs` — Linux/BSD X11 vs Wayland choice; `with_x11` event-loop hook.
-- `apps/deckcraft/src/graphics.rs` — Windows DX12-only wgpu instance and FXC compiler defaults.
-- `apps/deckcraft/src/apple_events.rs` — Finder/quit Apple events; calls `ctx.request_repaint`.
-- `apps/deckcraft/src/pasteboard.rs` — arboard HTML and image pasteboard.
-- `apps/deckcraft-web/src/main.rs` and `web.rs:76-116` — wasm shell, `WebShell::{logic, raw_input_hook, ui}`;
+- `apps/slideswaraq/src/display.rs` — Linux/BSD X11 vs Wayland choice; `with_x11` event-loop hook.
+- `apps/slideswaraq/src/graphics.rs` — Windows DX12-only wgpu instance and FXC compiler defaults.
+- `apps/slideswaraq/src/apple_events.rs` — Finder/quit Apple events; calls `ctx.request_repaint`.
+- `apps/slideswaraq/src/pasteboard.rs` — arboard HTML and image pasteboard.
+- `apps/slideswaraq-web/src/main.rs` and `web.rs:76-116` — wasm shell, `WebShell::{logic, raw_input_hook, ui}`;
   browser drop-read and picker inbox; downloads.
 - `crates/ui-egui/src/lib.rs` — `SlideApp` state (`:435-518`), `run` (`:656-674`), `run_ui`
   (`:838...`), `logic` (`:1540-1602`), `raw_input_hook` (`:1652-1655`), `keyboard`
@@ -169,20 +169,20 @@ forks and the existing `krilla` patch, which must be preserved.
 - Extensive unit/integration tests live in `crates/ui-egui/src/*_tests.rs` and inline `#[cfg(test)]`
   modules. Most UI tests build `egui_kittest::Harness` with
   `build_ui_state(|ui, app| { app.logic(ui.ctx()); app.ui(ui); }, SlideApp::new(...))`.
-  `ui_soak_tests.rs` has an ignored long soak selected by `DECKCRAFT_UI_SOAK_STEPS`.
+  `ui_soak_tests.rs` has an ignored long soak selected by `SLIDESWARAQ_UI_SOAK_STEPS`.
 - There are no committed snapshot images or snapshot calls in the baseline UI tests; the
   `snapshot` kittest feature is enabled but only a few tests call `h.render()` to `/tmp`.
 - `crates/ui-egui/examples/icon_gallery.rs` renders the icon set; it is not a UI golden test.
 - `cargo xtask ci` is the repository gate: `fmt --check`, `pdf-deps`, `clippy -D warnings`,
   `cargo test --workspace`, asset attribution, layering, wasm32 checks. `cargo xtask bench`
-  wraps `deckcraft-cli bench` and compares against `docs/benchmarks/baseline.json`; **that file
+  wraps `slideswaraq-cli bench` and compares against `docs/benchmarks/baseline.json`; **that file
   does not exist in the baseline**, so the first implementation task is to create a baseline in
   evidence, not to treat a missing file as a pass.
 - GitHub CI is Ubuntu-only for gates; FreeBSD is a reusable workflow; Windows ARM64 and release
   packaging are separate; macOS is release-only. The Windows build/GUI evidence must come from a
-  fresh `VMs/craft-windows` clone under the server workflow, not from Linux cross-compilation.
+  fresh `VMs/waraq-windows` clone under the server workflow, not from Linux cross-compilation.
 - Historical compiler diagnostics under
-  `/home/codex/work/ssd2/task-evidence/egui037-audit-20261022/{fork,stock}/deckcraft.errors`
+  `/home/codex/work/ssd2/task-evidence/egui037-audit-20261022/{fork,stock}/slideswaraq.errors`
   are clues about the old source state, not acceptance for this checkout. They identify `Role`
   renames, `UserData`/`Event::Screenshot`, and `Event::MouseWheel.source`.
 
@@ -203,22 +203,22 @@ checkouts are not this checkout):
 
 ## 3. What actually changes in egui 0.37
 
-### 3.1 Breaking and behavior-changing items used by DeckCraft
+### 3.1 Breaking and behavior-changing items used by SlidesWaraq
 
 Verified against the stock `0.37.0` sources and the suite candidate:
 
-| Area | 0.36.2 baseline | 0.37.0 target | DeckCraft action |
+| Area | 0.36.2 baseline | 0.37.0 target | SlidesWaraq action |
 |---|---|---|---|
 | Widget roles | `egui::WidgetType` | deprecated alias of `accesskit::Role`; `TextEdit -> TextInput`, `Checkbox -> CheckBox`, `SelectableLabel -> Button`, `Other -> Unknown` | Replace imports and variants; keep `ComboBox`, `Button`; choose semantic roles for custom controls where safe |
 | ID API | `Id::new`, `AsId`, `Ui::id` | `Id::unique`; `Ui::scope_id` (with `Ui::id` deprecated); `UiBuilder::scope_id`; `Ui::unique_id` is globally unique but order-dependent and explicitly unstable; `Panel` constructors take `impl AsIdSalt` | Replace `Id::new` with `Id::unique` and every `ui.id()`/`UiBuilder::id` with `scope_id` (38 `ui.id()` references in the baseline; `UiBuilder::id` is not used today). `Ui::scope_id` is the stable rename of the old `Ui::id`; use `Ui::unique_id` only for transient widget/accessibility relations, never persisted state. Deprecations are fatal under `-D warnings`; `Response::id` is not affected |
 | Screenshot | `ViewportCommand::Screenshot(UserData)` + `Event::Screenshot { user_data, image }` | `ViewportCommand::Screenshot(ScreenshotCallback)`; `Context::request_screenshot`; `UserData` and the event are gone | Replace the queue with one bounded completion slot per admitted request (§4.3); preserve token/path/reply/deadline semantics |
 | Wheel events | `Event::MouseWheel { unit, delta, phase, modifiers }` | adds `source: MouseWheelSource` | Add `MouseWheelSource::Wheel` for wheel tests/synthetic input; `Unknown` where the source is genuinely unknown |
 | Clipboard | `Paste(String)`; image workaround in `keyboard` | adds `PasteImage(Arc<ColorImage>)` and `MiddleClickPaste { pos, text }`; PRIMARY support in egui-winit | Handle `PasteImage` directly; keep the image workaround only as a compatibility fallback. Candidate E4 still routes PRIMARY through arboard; the required shared W15P winit/SCTK path is a separate prerequisite (§4.8, §5.2) |
-| IME | 0.36.2 **already has** `ImeEvent::DeleteSurrounding { before_chars, after_chars }` and the deprecated `Enabled` variant | stock 0.37 keeps the same incoming events; the suite fork E21 adds `DeleteSurroundingBytes`; **new E21b** adds outgoing surrounding text to `IMEOutput` | DeckCraft silently ignores `DeleteSurrounding` today (`_ => Ok(Value::Null)`), so this is a pre-existing gap, not a new 0.37 API. Handle the stock and fork variants, and supply the E21b model-aware producer from `canvas::ime_output`; do not claim E21/E21b support without them |
+| IME | 0.36.2 **already has** `ImeEvent::DeleteSurrounding { before_chars, after_chars }` and the deprecated `Enabled` variant | stock 0.37 keeps the same incoming events; the suite fork E21 adds `DeleteSurroundingBytes`; **new E21b** adds outgoing surrounding text to `IMEOutput` | SlidesWaraq silently ignores `DeleteSurrounding` today (`_ => Ok(Value::Null)`), so this is a pre-existing gap, not a new 0.37 API. Handle the stock and fork variants, and supply the E21b model-aware producer from `canvas::ime_output`; do not claim E21/E21b support without them |
 | kittest | unnamed inputs accepted; missing glyphs draw tofu | unnamed visible inputs panic by default; missing glyphs panic by default (`MissingGlyphPolicy::Panic`), `allow_missing_glyphs()` opts out | Audit and label text fields; keep panic policy for curated UI screens; opt out only for arbitrary-script soak tests |
 | Accessibility | `WidgetType`; fewer names/roles | `Role`; `Response::accessible_name`, `labelled_by`, `Ui::name_inputs`, panel resize handles, invisible widgets hidden; `Response::widget_info` **does** register an AccessKit role/label/value | Add names only where missing; keep and repair existing `widget_info` where it already supplies role/label/value. Do not treat `widget_info` as output-only and do not replace a working role with a bare name |
 | Panels/root UI | panels on a root `Ui`, state keyed by the supplied `Id` | same model, but `Panel` stores `IdSalt` and keys by `parent_ui.scope_id().with_salt(self.id_salt)`; panel/Scene clip respects parent (#8562) | Keep the current panel order and nesting; unchanged strings still produce different effective IDs, so keep parent-salted panel identities; assert app-owned UiState dimensions survive save/reopen; no persisted egui panel reset exists (§4.5). Never call `root_ui` inside `App::ui` |
-| Default fonts | egui's default features included `default_fonts` | `default_fonts` is no longer an `egui` default; eframe still enables it by default; only `apps/deckcraft` and `apps/deckcraft-web` enable it explicitly | Add `egui/default_fonts` to `deckcraft-ui-egui` itself or a shared workspace feature, keep the explicit app features, and test the library standalone; `theme::font_definitions` calls `FontDefinitions::default()`, which is empty without the feature |
+| Default fonts | egui's default features included `default_fonts` | `default_fonts` is no longer an `egui` default; eframe still enables it by default; only `apps/slideswaraq` and `apps/slideswaraq-web` enable it explicitly | Add `egui/default_fonts` to `slideswaraq-ui-egui` itself or a shared workspace feature, keep the explicit app features, and test the library standalone; `theme::font_definitions` calls `FontDefinitions::default()`, which is empty without the feature |
 | `AsId` / deprecated APIs | used | removed | Remove any remaining uses; `-D warnings` makes deprecations failures |
 | root UI API | `Context::run` | `Context::run_ui`, `Context::run_pass`, `Context::root_ui`; `root_ui` panics if the root `Ui` is already borrowed (#8535) | Tests/headless use `run_ui`; app code never calls `root_ui` from inside `App::ui`/`run_ui` |
 | hidden windows | eframe has `update` (logic+ui) and `update_logic_only` (logic only) | same contract | Both native and web call `App::logic` and `App::ui` inside `Context::run_ui` per pass. The minimized/occluded root uses `run_logic` only when no paint is wanted; a pending screenshot, `RequestPaintWhileHidden`, or a visible descendant forces a full UI pass. Never use visibility as a logic-only test |
@@ -257,7 +257,7 @@ Verified against the stock `0.37.0` sources and the suite candidate:
 
 ---
 
-## 4. DeckCraft lifecycle and root-Ui design
+## 4. SlidesWaraq lifecycle and root-Ui design
 
 ### 4.1 Frame phases
 
@@ -285,7 +285,7 @@ Keep `SlideApp` as the owner of all app state. Route work by what consumes it, n
 3. **Render-adjacent helpers** (`textures`, `media` texture sync, `screenshots`) — called from `ui`
    or from the app's result-drain path and never own document state.
 
-The `App` wrapper in `apps/deckcraft/src/main.rs` and `WebShell` in `apps/deckcraft-web/src/web.rs`
+The `App` wrapper in `apps/slideswaraq/src/main.rs` and `WebShell` in `apps/slideswaraq-web/src/web.rs`
 remain thin: Apple/drop events, then `app.logic(ctx)`, then `app.ui(ui)`. No generic context
 bridge is added.
 
@@ -338,7 +338,7 @@ Concrete placement:
 ### 4.3 Screenshots and control-channel replies
 
 This is the largest concrete refactor because `UserData`/`Event::Screenshot` is gone. Follow the
-shared completion-slot contract in `craft-libs/docs/egui-037-suite-rollout.md` rather than inventing
+shared completion-slot contract in `waraq-libs/docs/egui-037-suite-rollout.md` rather than inventing
 a second global token map.
 
 **Target design in `crates/ui-egui/src/lib.rs`, `control.rs` and `media.rs`:**
@@ -395,7 +395,7 @@ No command or persistence contract changes:
 - `control::handle` continues to call `app.run`, `app.save_all`, `app.open_path`, etc.
 - `Session` history remains snapshot-based; do not add undo entries for `logic`, screenshots,
   autosave, focus changes, copy/cut, or theme/font installation.
-- `.deckcraft`, `.pptx`, recovery and settings formats are unchanged. `UiState`/`Prefs` serde
+- `.slideswaraq`, `.pptx`, recovery and settings formats are unchanged. `UiState`/`Prefs` serde
   compatibility tests continue.
 - A frame replay (Grid sizing pass) must produce the same document and one undo entry. Add a
   mutation-check test that forces `request_discard` while clicking a mutating control and asserts
@@ -418,7 +418,7 @@ Actions:
 
 - Keep the panel salts (`title_bar`, `ribbon`, `status`, `task_pane`, `thumbs`,
   `outline`, `backstage_nav`, `doc_window_bar`, `notes`). 0.37 changes effective panel
-  IDs to parent-salted values. DeckCraft has no eframe persistence feature, so there is
+  IDs to parent-salted values. SlidesWaraq has no eframe persistence feature, so there is
   no saved egui PanelState blob to migrate or reset. App-owned `UiState` dimensions
   (`pane_width`, `thumbs_width`, `notes_height`) remain the durable source of truth.
   Outline width is session-local at baseline; preserve resizing within the session,
@@ -431,16 +431,16 @@ Actions:
 - 0.37's parent-clip fix (#8562) can change nested panel/Scene clipping. Assert `canvasRect`,
   `slideRect`, pane widths, and that no content draws over the title bar/status bar at 900×560
   and 1440×900, at 1× and 2× DPI.
-- Never overwrite a saved preferred panel size with a clamped displayed size (craft-ui guidance);
+- Never overwrite a saved preferred panel size with a clamped displayed size (waraq-ui guidance);
   keep `pane_width`/`thumbs_width`/`notes_height` semantics unchanged.
 
 ### 4.6 Viewports and docking
 
 There is no docking library. The app's viewports are:
 
-- `view.newWindow`: immediate viewport `Id::from_hash_of("deckcraft_doc_window")`, title `name:2`,
+- `view.newWindow`: immediate viewport `Id::from_hash_of("slideswaraq_doc_window")`, title `name:2`,
   960×640, min 480×360; shows the live document texture, next/previous buttons, close request.
-- Presenter view: immediate viewport `Id::from_hash_of("deckcraft_presenter")`, 1100×700, notes,
+- Presenter view: immediate viewport `Id::from_hash_of("slideswaraq_presenter")`, 1100×700, notes,
   clock, controls.
 - Full-screen show: root viewport enters/exits fullscreen; no child viewport.
 
@@ -460,7 +460,7 @@ Actions:
 
 ### 4.7 Fonts, glyph coverage and accessibility
 
-**Font policy decision:** keep DeckCraft's custom `FontDefinitions` (`theme::font_definitions`),
+**Font policy decision:** keep SlidesWaraq's custom `FontDefinitions` (`theme::font_definitions`),
 keep the explicit `default_fonts` feature on **both the app and the UI library**, and keep
 `UiFonts`' fallback selection. Do **not** enable eframe's `system_fonts` feature in this migration.
 Reasons:
@@ -469,18 +469,18 @@ Reasons:
   color-face rejection policy; enabling `egui_system_font_provider` would add a second, less
   controlled fallback path and the upstream-reported system-font startup cost (#8512 comments).
 - Screenshot/layout determinism across machines is easier with the explicit face order.
-- Color emoji rendering is not a DeckCraft requirement for this migration; slide rendering uses
+- Color emoji rendering is not a SlidesWaraq requirement for this migration; slide rendering uses
   its own text pipeline. If color emoji is later required, make it a separate product decision
   with startup, memory and golden-image evidence.
 
 Actions:
 
-- Add `features = ["default_fonts"]` to `deckcraft-ui-egui`'s `egui` dependency (or a shared
-  workspace feature consumed by both the library and apps). Today only `apps/deckcraft` and
-  `apps/deckcraft-web` enable it; `crates/ui-egui/Cargo.toml:21` does not, and in 0.37
+- Add `features = ["default_fonts"]` to `slideswaraq-ui-egui`'s `egui` dependency (or a shared
+  workspace feature consumed by both the library and apps). Today only `apps/slideswaraq` and
+  `apps/slideswaraq-web` enable it; `crates/ui-egui/Cargo.toml:21` does not, and in 0.37
   `FontDefinitions::default()` is empty without the feature. `theme::font_definitions` builds the
   UI families from it, and `examples/icon_gallery.rs` is affected too. Test
-  `cargo test -p deckcraft-ui-egui` standalone with and without `CRAFT_FONTS_DIR`; do not rely on
+  `cargo test -p slideswaraq-ui-egui` standalone with and without `WARAQ_FONTS_DIR`; do not rely on
   app feature unification.
 - Update `crates/fonts/Cargo.toml` `epaint_default_fonts` to `0.37.0` (or the same reviewed
   storytold source). Its constants (`HACK_REGULAR`, `UBUNTU_LIGHT`) remain the last-resort face.
@@ -494,7 +494,7 @@ Actions:
   adversarial multi-script input, duplicate faces and replacement behaviour.
 - Production missing-glyph policy: egui's default `Tofu` is acceptable (never panic in
   production); do not set `Panic` outside tests. In tests, keep kittest's default `Panic` for
-  curated DeckCraft screens so a literal UI glyph that no interface face draws is caught. Use
+  curated SlidesWaraq screens so a literal UI glyph that no interface face draws is caught. Use
   `HarnessBuilder::allow_missing_glyphs()` only in the soak test that deliberately types
   arbitrary scripts.
 - Inventory literal UI glyphs (`→`, `↘`, `↓`, `↙`, `←`, `↖`, `↑`, `↗`, `•`, `○`, `■`, `□`, `◆`,
@@ -541,7 +541,7 @@ Actions:
   integrations that do not emit `PasteImage`; ensure the same paste does not insert twice when
   both arrive.
 - **PRIMARY:** `Event::MiddleClickPaste { pos, text }` is handled by egui's focused `TextEdit`
-  (notes, dialogs). DeckCraft's custom canvas does not consume it. Test middle-click on notes and
+  (notes, dialogs). SlidesWaraq's custom canvas does not consume it. Test middle-click on notes and
   on the canvas; the canvas must not insert text implicitly. Keep regular clipboard copy/cut
   behavior (`ctx.copy_text`, HTML/image services) unchanged.
 - **PRIMARY backend is not solved by E4.** Candidate E4 routes PRIMARY through arboard
@@ -553,7 +553,7 @@ Actions:
   changes, empty/absent offers, self-paste, password exclusion, no unchanged-selection reclaim and
   canceled/slow transfers on wlroots/KWin/Mutter; ordinary paste is not PRIMARY acceptance.
 - **IME composition (incoming):** `ImeEvent::DeleteSurrounding` is **not** new 0.37 API; 0.36.2
-  already has it and DeckCraft ignores it in `ime_event` (`_ => Ok(Value::Null)`). This is a
+  already has it and SlidesWaraq ignores it in `ime_event` (`_ => Ok(Value::Null)`). This is a
   pre-existing gap. Keep `Preedit`/`Commit` mapping to `Session::compose_text`/`commit_text`,
   handle `DeleteSurrounding { before_chars, after_chars }` (stock) and the fork's
   `DeleteSurroundingBytes` when the fork is pinned, and add one narrow engine range-delete API
@@ -583,7 +583,7 @@ Actions:
   disable/enable boundary on owner/unavailable transitions and clears old pending batches.
   Current-epoch done serial mismatch applies incoming edits once but defers outgoing state
   until a match; stale focus epochs cannot edit a new owner. Test text-to-non-text/password
-  multipass clearing and ordinary updates preserving composition. DeckCraft's custom canvas producer (`crates/ui-egui/src/canvas.rs:321-333`) must supply
+  multipass clearing and ordinary updates preserving composition. SlidesWaraq's custom canvas producer (`crates/ui-egui/src/canvas.rs:321-333`) must supply
   logical model text and convert the slide-text selection/caret to byte indices; setting the new
   field to `None` is not acceptance. Test outgoing text immediately after delete+commit and
   deletion-only batches, preedit exclusion, reversed selection, supplementary/combining/RTL text,
@@ -599,7 +599,7 @@ Actions:
   layouts. Test Ctrl+S/Ctrl+Z/Ctrl+C with a Russian/Arabic/Hebrew layout event sequence (where
   the integration can produce it), and a letter that has no Latin mapping must not fire a
   shortcut.
-- **UI language:** DeckCraft is English-only (`docs/localization-parity.md`). Do not set a global
+- **UI language:** SlidesWaraq is English-only (`docs/localization-parity.md`). Do not set a global
   `Context::set_language` or `Frame::set_ui_language` in this migration unless the UI actually
   localizes; an English root tag on Arabic document titles would be wrong. The fork's E17/E18
   hooks remain available for a later localization task. Per-widget language tagging is an open
@@ -607,7 +607,7 @@ Actions:
 
 ### 4.9 GPU, textures and rendering
 
-- DeckCraft's lock holds wgpu `30.0.1`; upstream egui 0.37.0's lock holds `30.0.0` (held back for
+- SlidesWaraq's lock holds wgpu `30.0.1`; upstream egui 0.37.0's lock holds `30.0.0` (held back for
   `wasm-bindgen-futures`). They are semver-compatible, but do not claim they are the same version:
   verify `egui::wgpu` re-exports, `eframe::wgpu`/`egui_wgpu::WgpuSetup` paths and the wasm
   dependency set after the bump. The Windows `Dx12Compiler::Fxc` setup remains valid in shape.
@@ -615,7 +615,7 @@ Actions:
   linear minification, clamp) because the slide canvas is device-pixel aligned (#184). Do not let
   the 0.37 texture/`ColorImage` or predictable-filtering changes silently switch filtering.
 - E2+E3 (`egui-wgpu` surface fits `max_texture_dimension_2d` and setup errors are returned) are
-  relevant: DeckCraft already bounds its own textures but relies on eframe/egui-wgpu for the
+  relevant: SlidesWaraq already bounds its own textures but relies on eframe/egui-wgpu for the
   surface. Test a window larger than the adapter limit, a zero-sized/minimized surface, and a
   bad adapter/device creation path; assert no panic and a logged/returned error.
 - Windows DX12 FXC: 0.37's `wrap_texel_coord` makes `Renderer::new` slower on FXC (upstream #8736).
@@ -680,7 +680,7 @@ must not be published as an intermediate consumer release; the production graph 
 **Stage B — reviewed storytold production pins.** Add a root `[patch.crates-io]` block pinning
 every used egui-family crate and winit to reviewed, published, immutable **storytold** full SHAs,
 landed as one coherent set. Cargo does not propagate the fork workspace's winit patch into
-DeckCraft. The shape is:
+SlidesWaraq. The shape is:
 
 ```toml
 [patch.crates-io]
@@ -694,7 +694,7 @@ epaint = { git = "https://github.com/storytold/egui", rev = "<same reviewed stor
 epaint_default_fonts = { git = "https://github.com/storytold/egui", rev = "<same reviewed storytold egui full SHA>" }
 ecolor = { git = "https://github.com/storytold/egui", rev = "<same reviewed storytold egui full SHA>" }
 emath = { git = "https://github.com/storytold/egui", rev = "<same reviewed storytold egui full SHA>" }
-krilla = { git = "https://github.com/storytold/craft-libs", rev = "c3487320b2d1de657b860b3c8abb44e1f2b32bd8", version = "=0.8.2" }
+krilla = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "=0.8.2" }
 ```
 
 The `aiongg/egui` `a4f9a17f` and `aiongg/winit` `8b35388b` revisions are source-review inputs, not
@@ -702,12 +702,12 @@ publishable pins. Production waits until the reviewed series (including W15P PRI
 published under storytold with immutable full SHAs. `egui_extras` is unused today; do not add it
 to the patch list unless a real consumer appears. Do not patch `egui_system_font_provider` because
 `system_fonts` stays off; if enabled later, patch it to the same revision. Do not patch
-`egui_plot`, `egui_dock` or `egui_glow`; they are not in DeckCraft's graph. Keep the `krilla`
+`egui_plot`, `egui_dock` or `egui_glow`; they are not in SlidesWaraq's graph. Keep the `krilla`
 patch and its `cargo xtask pdf-deps` check.
 
 **Publication rules.** No machine-local path overrides may be committed. Only public git URLs and
 immutable full SHAs are publishable. A branch name is not acceptable, and an `aiongg` personal-fork
-SHAs must not appear in a production manifest or release. The `deckcraft` app is `publish = false`,
+SHAs must not appear in a production manifest or release. The `slideswaraq` app is `publish = false`,
 so its root patch and lock are not crates.io publication artifacts, but releases and CI must
 still resolve the public storytold revisions. No stage is pushed or published without fresh human
 approval of the exact contents and validation.
@@ -717,12 +717,12 @@ workflow pins currently name `b076417b5880bd4154bd22f00695b1d28c6bea83`, whose t
 reviewed Chinese manifest but has no `fonts/latin-manifest.txt` or Inter. The earlier
 `43913056ce82a3fdad0ef69f6b88d1dc922a8104` tree carried the Latin manifest/Inter but not the
 Chinese input. The parent is restoring the licensed Inter faces in the central
-`craft-fonts-implementation` checkout; that work is unpublished and must not be committed from the
-DeckCraft checkout. Therefore this approval packet is **stale**: do not approve or publish it until
-the reviewed Latin manifest/faces and Chinese manifest are committed together in `craft-fonts`, an
+`waraq-fonts-implementation` checkout; that work is unpublished and must not be committed from the
+SlidesWaraq checkout. Therefore this approval packet is **stale**: do not approve or publish it until
+the reviewed Latin manifest/faces and Chinese manifest are committed together in `waraq-fonts`, an
 immutable full SHA is obtained, and **all three** pins move together:
-`.github/workflows/ci.yml` (`CRAFT_FONTS_REF`), `.github/workflows/freebsd.yml` and
-`.github/workflows/release.yml` (`craft-fonts-ref`). Do not invent or pre-commit a future SHA, and do
+`.github/workflows/ci.yml` (`WARAQ_FONTS_REF`), `.github/workflows/freebsd.yml` and
+`.github/workflows/release.yml` (`waraq-fonts-ref`). Do not invent or pre-commit a future SHA, and do
 not advance only one workflow. `crates/fonts/build.rs` now validates required builds after exclusion
 and, for wasm, the web filter: Inter Regular/Bold (or a supported Variable face) and BIZ UDPGothic
 Regular must actually be embedded, plus BIZ UDPGothic Bold natively for the weight pair; wasm keeps
@@ -733,69 +733,69 @@ The required-input gate is explicit, but CI and FreeBSD qualification remain par
 
 - `ci.yml` runs the `Font pin gate` as a local preflight job before the shared gate. It checks the
   Chinese manifest but not the Latin manifest, so the build script's required-mode validation is
-  the guard for Inter. The shared `gate.yml` job does not accept a `CRAFT_FONTS_REQUIRED` input or
+  the guard for Inter. The shared `gate.yml` job does not accept a `WARAQ_FONTS_REQUIRED` input or
   another workflow's exported environment, so the CI job verifies the pin but cannot yet force
   the required-font environment into `cargo xtask ci`; release and FreeBSD notes below apply.
-- The shared release workflow already sets `CRAFT_FONTS_REQUIRED=1` in every packaging step, so a
+- The shared release workflow already sets `WARAQ_FONTS_REQUIRED=1` in every packaging step, so a
   release on a pin without the Chinese manifest or the required Inter/BIZ faces fails instead of
   shipping without them.
-- The shared FreeBSD workflow passes `CRAFT_FONTS_DIR` to `cargo test` but currently exposes no
-  `CRAFT_FONTS_REQUIRED` input. Its required-font gate therefore remains **pending** until
-  `craft-common-actions` adds one (or the caller can otherwise set that environment); do not cite
+- The shared FreeBSD workflow passes `WARAQ_FONTS_DIR` to `cargo test` but currently exposes no
+  `WARAQ_FONTS_REQUIRED` input. Its required-font gate therefore remains **pending** until
+  `waraq-common-actions` adds one (or the caller can otherwise set that environment); do not cite
   FreeBSD as required-font evidence before then.
 
-The font assets stay in the central `storytold/craft-fonts` repository; no font file is added to
+The font assets stay in the central `waraq-apps/waraq-fonts` repository; no font file is added to
 this checkout.
 
-### 5.2 Fork patch ledger and DeckCraft decisions
+### 5.2 Fork patch ledger and SlidesWaraq decisions
 
 The candidate fork's `PATCHES.md` (base upstream 0.37.0) lists E1–E21; E21b is the new, separately
-reviewed addition. DeckCraft decisions:
+reviewed addition. SlidesWaraq decisions:
 
-| Patch | Provenance / behavior | DeckCraft decision | Test / removal |
+| Patch | Provenance / behavior | SlidesWaraq decision | Test / removal |
 |---|---|---|---|
-| E1 `8f3abf06` eframe `viewport_hooks` | per-viewport native windows and raw input | Not used by DeckCraft; harmless fork API. Do not build craft-tablet behavior on it here. | Remove only with the fork; no app code depends on it |
-| E2+E3 `9dd799ab` egui-wgpu | fit surface to texture limit; surface/renderer errors | Keep. Relevant on Windows/Linux/WebGPU and to DeckCraft's large-window texture policy. | Test oversized/minimized surface, error path; remove when upstream release contains and stock passes |
+| E1 `8f3abf06` eframe `viewport_hooks` | per-viewport native windows and raw input | Not used by SlidesWaraq; harmless fork API. Do not build waraq-tablet behavior on it here. | Remove only with the fork; no app code depends on it |
+| E2+E3 `9dd799ab` egui-wgpu | fit surface to texture limit; surface/renderer errors | Keep. Relevant on Windows/Linux/WebGPU and to SlidesWaraq's large-window texture policy. | Test oversized/minimized surface, error path; remove when upstream release contains and stock passes |
 | E4 `66bacf23` egui-winit | Wayland regular clipboard via winit data device; **candidate PRIMARY still goes through arboard** | Keep the regular clipboard path. PRIMARY is an **unresolved fork gap**: require the shared W15P winit/SCTK per-seat path on the existing connection/event queue before production. | Regular copy/cut/paste, own copy, file-drop-then-paste; PRIMARY lifecycle tests on wlroots/KWin/Mutter. Do not claim #8657/PRIMARY from arboard alone |
-| E5/E12/E13/E14/E15/E16/E20 | bidi shaping/rows, direction, grapheme caret/delete, fallback baseline, line breaker, visual cursor, UI text language | Keep. Relevant to titles, notes, dialogs, RTL/CJK UI text. DeckCraft's slide renderer is separate and unchanged. | Arabic/Hebrew/CJK/Thai/Vietnamese tests; grapheme Delete; screenshots; remove when upstream equivalent lands |
+| E5/E12/E13/E14/E15/E16/E20 | bidi shaping/rows, direction, grapheme caret/delete, fallback baseline, line breaker, visual cursor, UI text language | Keep. Relevant to titles, notes, dialogs, RTL/CJK UI text. SlidesWaraq's slide renderer is separate and unchanged. | Arabic/Hebrew/CJK/Thai/Vietnamese tests; grapheme Delete; screenshots; remove when upstream equivalent lands |
 | E6 `0abfabcf` egui focus/IME | `request_focus` on focused widget does not interrupt IME | Keep. Relevant to notes/dialog TextEdits. | IME composition focus test; remove on upstream fix |
 | E7 `0670c58a` egui-winit | Windows letter keys from virtual-key code on non-A–Z layouts | Keep. Relevant to shortcuts. | Russian/Arabic/Hebrew layout shortcut test; remove on upstream |
 | E8 `1b03c10f` egui TextEdit | no clipping of glyphs above/below row | Keep. Relevant to notes/dialog text. | Thai/Vietnamese/Arabic marks; remove on upstream |
 | E9 `b2f5cafc...` egui RTL style | mirrors menus, scroll bars, headers, title bars, combo boxes, popups, resize grips | Keep. No app code sets `right_to_left`, so LTR must not change. | LTR geometry golden and RTL review; remove on upstream |
-| E10 `dc90c13e...` eframe web | named keys not text; `code`-based letters; `lang` on hidden input/speech | Keep. Relevant to `deckcraft-web`. | Browser keyboard/IME test; wasm compile; remove on upstream |
-| E11 `92e61afd` epaint | glyphs rasterized on single-threaded vello_cpu; no multithreading panic | Keep for egui text. DeckCraft's `deckcraft-render` uses its own vello_cpu and already has a filters/threads regression test. | UI text with filters/emoji; slide renderer tests; remove on upstream |
+| E10 `dc90c13e...` eframe web | named keys not text; `code`-based letters; `lang` on hidden input/speech | Keep. Relevant to `slideswaraq-web`. | Browser keyboard/IME test; wasm compile; remove on upstream |
+| E11 `92e61afd` epaint | glyphs rasterized on single-threaded vello_cpu; no multithreading panic | Keep for egui text. SlidesWaraq's `slideswaraq-render` uses its own vello_cpu and already has a filters/threads regression test. | UI text with filters/emoji; slide renderer tests; remove on upstream |
 | E17 `520435df` egui language | `Context::set_language`, `UiBuilder::language`, AccessKit language | Keep but do not enable an app locale yet. | AccessKit language test only if the app sets it; otherwise compile-only |
-| E18 `89de8f3c` eframe | `Frame::set_ui_language`; web fallback | Keep available; DeckCraft has no localized UI. | No app call in this migration; revisit with localization |
+| E18 `89de8f3c` eframe | `Frame::set_ui_language`; web fallback | Keep available; SlidesWaraq has no localized UI. | No app call in this migration; revisit with localization |
 | E19 `d64047bf...` egui/winit | one Latin letter-key rule; `keyboard_layout_is_latin`, `latin_layout_chars` | Keep. Relevant to shortcuts. | Shortcut tests; remove with winit API |
 | E21 `a70470b0` egui/winit | `ImeEvent::DeleteSurroundingBytes` | Keep; handle it in the custom slide-text path. `DeleteSurrounding` itself already exists in 0.36.2 and is currently ignored, so this is a pre-existing gap plus the byte-range variant, not a new 0.37 API. | macOS press-and-hold/dictation, Wayland text-input; remove with upstream equivalent |
-| **E21b** (new) | `IMEOutput` bounded logical surrounding-text payload, TextEdit producer and Wayland delivery through W27 | **Required new prerequisite**, not existing E21 capability. DeckCraft must implement the model-aware producer for `canvas::ime_output`, with UTF-8 byte cursor/anchor, preedit exclusion, password exclusion and a 4,000-byte bounded extraction. | Outgoing text after delete+commit/deletion-only, preedit/selection/focus/password/long-selection/two-window/multi-pass tests; native Wayland IME trace; measure allocation/time |
+| **E21b** (new) | `IMEOutput` bounded logical surrounding-text payload, TextEdit producer and Wayland delivery through W27 | **Required new prerequisite**, not existing E21 capability. SlidesWaraq must implement the model-aware producer for `canvas::ime_output`, with UTF-8 byte cursor/anchor, preedit exclusion, password exclusion and a 4,000-byte bounded extraction. | Outgoing text after delete+commit/deletion-only, preedit/selection/focus/password/long-selection/two-window/multi-pass tests; native Wayland IME trace; measure allocation/time |
 
 Winit W1–W27 are inherited through the reviewed winit series, plus the new **W15P** PRIMARY support.
-DeckCraft-relevant ones are W1/W11 (DPI/X11 scaling), W2/W3/W5–W10/W12/W13/W18–W27 (IME, clipboard,
+SlidesWaraq-relevant ones are W1/W11 (DPI/X11 scaling), W2/W3/W5–W10/W12/W13/W18–W27 (IME, clipboard,
 drag, shortcuts, hidden windows), W15 (regular Wayland clipboard, needed by E4) and W15P (PRIMARY).
 Do not remove any of them independently; removal is tied to an upstream release and the tests
-named in the craft-libs ledger. W11 can change `pixels_per_point`, so every geometry/perf run
+named in the waraq-libs ledger. W11 can change `pixels_per_point`, so every geometry/perf run
 records the exact winit SHA.
 
-### 5.3 craft-libs PR 199 and language PR 198
+### 5.3 waraq-libs PR 199 and language PR 198
 
-- PR 199 updates `craft-ui` (and its dev dependencies) to 0.37 and applies the same `WidgetType`
+- PR 199 updates `waraq-ui` (and its dev dependencies) to 0.37 and applies the same `WidgetType`
   -> `Role`, `UiBuilder::id` -> `scope_id`, `Id::new` -> `Id::unique` mapping. It is useful
-  precedent and should remain the shared UI library's migration, but DeckCraft does not consume
-  `craft-ui`; do not add it just to align versions.
+  precedent and should remain the shared UI library's migration, but SlidesWaraq does not consume
+  `waraq-ui`; do not add it just to align versions.
 - **Use the reconciled shared-library base.** The implementation builds on merged PR 199 at
   `3832c47ef68a0e6214f2c1e85f3526b6adcb686e`; the reviewed 0.37 API changes are already part of
   that merge. Never merge or cherry-pick PR head `b68de8c`/audit merge `ec8840a` as trees. The
   older `8614e4a`/`1764bca`/`4919088` references were plan-only and are superseded. Preserve
   unrelated vendors and current-main fixes; regenerate the lock with the final reviewed
   storytold set.
-- PR 199 does not add a fork pin or winit pin and does not test hidden `App::logic`. DeckCraft's
+- PR 199 does not add a fork pin or winit pin and does not test hidden `App::logic`. SlidesWaraq's
   root patch and lifecycle tests must stand on their own.
 - Language work (#198) and the fork's E5/E12/E13/E17/E18/E19/E20 are the relevant source for
-  RTL/IME/grapheme behavior. DeckCraft's slide text renderer already has its own bidi/line
+  RTL/IME/grapheme behavior. SlidesWaraq's slide text renderer already has its own bidi/line
   breaking; this migration only changes the egui UI/text-edit layer. Do not move slide layout
-  policy into `craft-ui` or an egui compatibility layer.
-- `craft-pdf`/`krilla` stay at their existing revision. They do not depend on egui; do not update
+  policy into `waraq-ui` or an egui compatibility layer.
+- `waraq-pdf`/`krilla` stay at their existing revision. They do not depend on egui; do not update
   them in this migration.
 
 ### 5.4 Lockfile, compatibility and rollback checks
@@ -808,7 +808,7 @@ Before merging any dependency stage:
   `cargo tree -i winit@0.30.13`, `cargo tree -e features -i eframe`.
 - Inspect `Cargo.lock` git entries: every egui-family git entry must have the exact full **storytold**
   rev and no `branch =` or path; there must be no `aiongg` source. The `krilla` entry and
-  `craft-pdf` source stay unchanged.
+  `waraq-pdf` source stay unchanged.
 - Check the feature graph: native `default_fonts`, `clipboard`, `wgpu`, `accesskit`, `links`, `wayland`,
   `x11`; web `default_fonts`, `wgpu`, `accesskit`; no accidental `system_fonts`, `glow`,
   `persistence`, `inspection` or `experimental`. The library's own `egui` dependency must carry
@@ -834,7 +834,7 @@ stage is published without fresh human approval of contents and validation.
 
 - The before/after harness exists on the **baseline before production**: record `b47195f` source
   identity, `Cargo.lock`, `rustc -Vv`, `cargo -V`, OS, GPU/adapter, DPI, fonts
-  (`CRAFT_FONTS_REF` or embedded face list), window size and feature flags, then capture the paired
+  (`WARAQ_FONTS_REF` or embedded face list), window size and feature flags, then capture the paired
   baseline samples and raw data that every later stage compares against.
 - Capture native screenshots (light/dark, 1×/2×) of: sample editor, ribbon tabs, Format Shape
   pane, Animation Pane, Backstage, start screen, slide sorter, doc window, presenter, symbol
@@ -849,14 +849,14 @@ stage is published without fresh human approval of contents and validation.
 ### D1 — atomic final-fork 0.37 compatibility PR
 
 Dependencies: D0 and final reviewed/published storytold egui/winit including P2b, P7, P7b/E21b, W15P/W27 and P7c. Files: root `Cargo.toml`, `Cargo.lock`, `crates/fonts/Cargo.toml`,
-`crates/ui-egui/Cargo.toml` and `src/*`, `apps/deckcraft*` if the App trait/feature graph requires
+`crates/ui-egui/Cargo.toml` and `src/*`, `apps/slideswaraq*` if the App trait/feature graph requires
 it, tests. Stock 0.37 remains an isolated comparison workspace, never a production stage.
 
 - Bump `egui/eframe/egui_kittest` to 0.37; `epaint_default_fonts` to 0.37. Pin the complete immutable final egui-family/winit patches; preserve krilla.
 - Explicitly enable native `eframe/clipboard` and verify cross-process copy/cut/paste.
 - Include the compatible canvas E21b producer, incoming E21 byte handling and owner/clear/final-pass contract.
-- Add `default_fonts` to `deckcraft-ui-egui`'s `egui` dependency (or a shared workspace feature),
-  not just the apps; verify `cargo test -p deckcraft-ui-egui` standalone.
+- Add `default_fonts` to `slideswaraq-ui-egui`'s `egui` dependency (or a shared workspace feature),
+  not just the apps; verify `cargo test -p slideswaraq-ui-egui` standalone.
 - Replace `WidgetType` imports/variants with `Role`; `TextEdit -> TextInput`,
   `Checkbox -> CheckBox`, `SelectableLabel -> Button`, `Other -> Unknown` initially.
 - Replace egui `Id::new` with `Id::unique`; replace every `ui.id()` and `UiBuilder::id` with
@@ -868,16 +868,16 @@ it, tests. Stock 0.37 remains an isolated comparison workspace, never a producti
   `Event::Screenshot`.
 - Fix kittest fallout in this first green PR: required accessible names for genuinely unnamed
   inputs (keep working `widget_info`), missing-glyph/glyph-coverage replacements, the
-  `default_fonts` feature fix for `deckcraft-ui-egui`, any `ATTRIBUTION.md` rows for changed
+  `default_fonts` feature fix for `slideswaraq-ui-egui`, any `ATTRIBUTION.md` rows for changed
   assets, and all gate updates. Do not defer names/glyph/feature/attribution/gate work to a later
   stage, and verify app-owned settings sizes without an invented PanelState migration.
 - Gate: workspace `cargo xtask ci`; UI kittest suite; wasm check; native smoke; review every
-  changed golden/geometry; standalone library tests with and without `CRAFT_FONTS_DIR`. This is the first publishable coherent compatibility stage.
+  changed golden/geometry; standalone library tests with and without `WARAQ_FONTS_DIR`. This is the first publishable coherent compatibility stage.
 
 ### D2 — Lifecycle, hidden logic, multi-pass and screenshots
 
 Dependencies: D1. Files: `crates/ui-egui/src/lib.rs`, `control.rs`, `media.rs`, `opening.rs`,
-`uifonts.rs`, `textures.rs`, tests; `apps/deckcraft/src/main.rs`, `apps/deckcraft-web/src/web.rs`.
+`uifonts.rs`, `textures.rs`, tests; `apps/slideswaraq/src/main.rs`, `apps/slideswaraq-web/src/web.rs`.
 
 - Add the monotonic app clock; move autosave deadlines, media clock and show/animation advancement
   into `logic` on every call; split video texture sync into `ui`.
@@ -897,7 +897,7 @@ Dependencies: D1 and D2. Use the already pinned final dependency unit; no second
 pinning stage. Exercise E2/E3 surface behavior, bounded E4/W15P transfer cancellation and
 responsiveness, E19 held-key release pairing, E21/E21b IME and native child focus/close.
 Run graph checks, Linux X11/Wayland, Windows clone and browser workflows with exact evidence.
-No fork internals are copied into DeckCraft. Record unqualified native rows as gates.
+No fork internals are copied into SlidesWaraq. Record unqualified native rows as gates.
 
 ### D4 — Language/IME/clipboard app integration
 
@@ -951,7 +951,7 @@ Required new/updated tests:
 1. **Commands/undo:** insert shape, type text, move, undo/redo; assert document state and exactly
    one undo entry per user action. Include a Grid `request_discard` pass and assert no duplicate
    command/undo.
-2. **Save/reopen:** build sample deck, save `.deckcraft` to a temp path via `Services::write`,
+2. **Save/reopen:** build sample deck, save `.slideswaraq` to a temp path via `Services::write`,
    close, reopen, assert slide count, shape text, selection-independent content; repeat for a
    `.pptx` round trip where existing format tests apply.
 3. **Screenshot correlation:** capture the `ScreenshotCallback`s from viewport output and complete
@@ -973,8 +973,8 @@ Required new/updated tests:
    area; title/ribbon/status do not overlap; pane widths persisted; clipped content not drawn
    over neighboring panels; app-owned settings dimensions survive save/reopen without an egui
    PanelState migration, and session-local outline resizing works.
-8. **Fonts/glyphs:** standalone `cargo test -p deckcraft-ui-egui` renders with the library's own
-   `default_fonts`, with and without `CRAFT_FONTS_DIR`; curated screens use kittest's default
+8. **Fonts/glyphs:** standalone `cargo test -p slideswaraq-ui-egui` renders with the library's own
+   `default_fonts`, with and without `WARAQ_FONTS_DIR`; curated screens use kittest's default
    missing-glyph panic; fallback faces added once and `UiFonts` enforces its per-face and aggregate
    budget under adversarial multi-script input; soak test uses `allow_missing_glyphs()` only for
    arbitrary input.
@@ -1007,7 +1007,7 @@ Required new/updated tests:
   geometry shift >1 device pixel for unchanged regions. 0.37's intentional style changes
   (roomier buttons/corner radius) require an explained baseline update; do not silently accept a
   changed golden. Review the `.diff`/`.new` images.
-- Screenshots of DeckCraft are contributor-original; store them under evidence, not as untracked
+- Screenshots of SlidesWaraq are contributor-original; store them under evidence, not as untracked
   repo assets. Do not use PowerPoint screenshots; the private `plan/powerpoint/screenshots/`
   policy remains.
 
@@ -1033,13 +1033,13 @@ Run each as a temporary local patch, never commit, and record the failure output
 
 ### 7.4 Platform gates
 
-- **Linux native:** X11 and Wayland (Hyprland/KWin if available), 1×/2×, `deckcraft --sample
+- **Linux native:** X11 and Wayland (Hyprland/KWin if available), 1×/2×, `slideswaraq --sample
   --control`; `ui.screenshot`, `ui.resize`, input/IME, regular clipboard, W15P PRIMARY, viewports.
-- **Windows native:** fresh clone from `VMs/craft-windows`, new ports, separate source/target,
-  `Build-DesignCraft` equivalent for DeckCraft (`cargo build --release -p deckcraft` with
-  `CRAFT_FONTS_DIR`), DX12/FXC, Windows IME/layout, screenshot/GUI via `vm.py`/`guest-exec.py`,
+- **Windows native:** fresh clone from `VMs/waraq-windows`, new ports, separate source/target,
+  `Build-DesignWaraq` equivalent for SlidesWaraq (`cargo build --release -p slideswaraq` with
+  `WARAQ_FONTS_DIR`), DX12/FXC, Windows IME/layout, screenshot/GUI via `vm.py`/`guest-exec.py`,
   `ui.screenshot`, doc window, save/reopen.
-- **Web:** `trunk build --release` in `apps/deckcraft-web`; Chrome/Chromium with WebGPU and
+- **Web:** `trunk build --release` in `apps/slideswaraq-web`; Chrome/Chromium with WebGPU and
   `?webgl`; load sample, open/save/download, keyboard/IME, CJK/emoji rendering, hidden-tab
   `run_logic`, no console panic. A wasm compile is not browser acceptance.
 - **macOS:** release CI or real hardware only; AccessKit/on_exit, traffic lights, Apple events,
@@ -1054,15 +1054,15 @@ For each implementation stage:
 ```
 cargo xtask ci
 cargo xtask bench          # after a baseline exists; evidence copy
-cargo test -p deckcraft-ui-egui   # with the reviewed CRAFT_FONTS_DIR
-cargo test -p deckcraft-ui-egui   # without CRAFT_FONTS_DIR, separate job
-cargo test -p deckcraft
-cargo check -p deckcraft-web --target wasm32-unknown-unknown
-trunk build --release      # apps/deckcraft-web, when web behavior changed
+cargo test -p slideswaraq-ui-egui   # with the reviewed WARAQ_FONTS_DIR
+cargo test -p slideswaraq-ui-egui   # without WARAQ_FONTS_DIR, separate job
+cargo test -p slideswaraq
+cargo check -p slideswaraq-web --target wasm32-unknown-unknown
+trunk build --release      # apps/slideswaraq-web, when web behavior changed
 ```
 
 Run through `task.py run/status/finish` with the stage's unique task and evidence; do not run a
-build/test directly outside that workflow. Use the repository's `CRAFT_FONTS_DIR` and the same
+build/test directly outside that workflow. Use the repository's `WARAQ_FONTS_DIR` and the same
 font revision for baseline and candidate where the comparison requires fonts.
 
 ---
@@ -1077,7 +1077,7 @@ and investigated regressions, not only the #8731 microbenchmark.
 
 ### 8.1 Environment and fixtures
 
-Record for every run: exact source SHA and lock digest, feature set, `CRAFT_FONTS_DIR`/font SHA,
+Record for every run: exact source SHA and lock digest, feature set, `WARAQ_FONTS_DIR`/font SHA,
 fixture (sample deck, a 20-slide business deck, a 200-slide and 800-slide synthetic deck), OS and
 kernel, CPU/GPU/adapter/driver, renderer (native wgpu DX12/Vulkan/GL vs Microsoft Basic Render
 Driver software), DPI (`pixels_per_point`), viewport size, window state (visible/fullscreen/
@@ -1086,8 +1086,8 @@ samples are captured in D0 before any production change.
 
 ### 8.2 Operations
 
-- Headless (`cargo xtask bench` / `deckcraft-cli bench --runs N --json`): open `.deckcraft`,
-  open `.pptx`, render all slides at 1×, save `.deckcraft`, save `.pptx`, export PDF; peak RSS.
+- Headless (`cargo xtask bench` / `slideswaraq-cli bench --runs N --json`): open `.slideswaraq`,
+  open `.pptx`, render all slides at 1×, save `.slideswaraq`, save `.pptx`, export PDF; peak RSS.
 - UI native via control channel:
   - cold start to first `ui.inspect` (process start → reply), 20+ fresh processes;
   - idle 60 s: CPU time, `perf.fps`, repaint count if exposed;
@@ -1147,7 +1147,7 @@ clamp-only shortcut.
 
 ## 9. Evidence, documentation and cleanup
 
-- Evidence root: `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/deckcraft/`
+- Evidence root: `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/slideswaraq/`
   (or the per-task evidence path returned by `task.py`). Keep baseline/candidate locks, source
   diffs, raw performance JSON, screenshots, test logs, mutation-check logs and exact font/fixture
   identities.
@@ -1156,7 +1156,7 @@ clamp-only shortcut.
   `docs/localization-parity.md` only for actual landed behavior. Do not claim a parity row or
   close a gap from a plan.
 - No new assets: screenshots are evidence, not repo assets; if a font/glyph replacement adds an
-  asset, follow `ATTRIBUTION.md`/`craft-fonts` rules. Do not add Microsoft/Adobe/Avid/Autodesk
+  asset, follow `ATTRIBUTION.md`/`waraq-fonts` rules. Do not add Microsoft/Adobe/Avid/Autodesk
   material.
 - Cleanup: after all stages and reviews, remove only the task's disposable Cargo target and
   rebuildable outputs (see AGENTS.md), preserving source, evidence, screenshots, locks and any
@@ -1181,12 +1181,12 @@ clamp-only shortcut.
 3. **Upstream 0.37 regressions.** #8731 (text tessellation ~+60% instructions) and #8736 (DX12
    FXC pipeline ~+40 ms startup) are open reports, not this task's results; measure them with the
    targeted benchmark and 20+ fresh startup processes. #8763 (TextEdit click-away selection loss)
-   is open; require the fork-owned tested fix and the DeckCraft selection-action regression.
+   is open; require the fork-owned tested fix and the SlidesWaraq selection-action regression.
    The separate `upstream-8764-fresh.json` snapshot verifies #8764 as open/unmerged at
    `6eb460a2a6d537d312a80579cb801895509deaed`; it is a proposal, not a released fix. #8748 is **closed and not merged**, and is not in
    0.37.0; do not claim it fixes hidden-parent/deferred-child behavior. #8512 is a closed
    PR/comment thread; its system-font discovery startup cost is motivation for keeping
-   `system_fonts` off, not a fresh DeckCraft defect or an acceptance result.
+   `system_fonts` off, not a fresh SlidesWaraq defect or an acceptance result.
 4. **Accessibility inventory.** Many `TextEdit::` references and custom `interact` controls need
    names/roles; the actual kittest failures are unknown until the stock 0.37 run. Keep and repair
    working `widget_info` role/label/value rather than replacing it wholesale. Do not disable the
@@ -1212,7 +1212,7 @@ clamp-only shortcut.
 9. **PR 199 / #198 merge state.** They are external work; this plan does not merge, rebase or
    publish them. The implementation is based on merged PR 199 at `3832c47ef68a0e6214f2c1e85f3526b6adcb686e`
    (the older `8614e4a`/`1764bca`/`4919088` references are superseded); never merge
-   `b68de8c`/`ec8840a` as trees. DeckCraft does not depend on `craft-ui`; if that changes,
+   `b68de8c`/`ec8840a` as trees. SlidesWaraq does not depend on `waraq-ui`; if that changes,
    re-plan the DAG.
 10. **Nix/flake.** The repository has a `nix.yml` workflow but no local `flake.nix`/`nix` files in
     this checkout; do not claim Nix packaging validation from this plan.
@@ -1246,7 +1246,7 @@ clamp-only shortcut.
 - [ ] Every visible input has an accessible name; working `widget_info` roles/values retained;
       roles/selected states asserted; missing-name mutation check fails as expected.
 - [ ] Curated glyph coverage passes with kittest panic policy; `UiFonts` per-face and aggregate
-      budgets tested; standalone `deckcraft-ui-egui` tests pass with and without `CRAFT_FONTS_DIR`.
+      budgets tested; standalone `slideswaraq-ui-egui` tests pass with and without `WARAQ_FONTS_DIR`.
 - [ ] PasteImage, W15P PRIMARY, pre-existing DeleteSurrounding + E21b outgoing text, RTL/grapheme/
       non-Latin shortcuts and the #8763 selection-action regression tested.
 - [ ] GPU surface/texture limits, filtering, DX12 FXC and #8731 text tessellation measured; no panic
@@ -1308,11 +1308,11 @@ workspace's read-only copy.
   `https://github.com/aiongg/egui/blob/a4f9a17f64a6bae61350fb85804c9df0d9865916/PATCHES.md`
   and `https://github.com/aiongg/egui/tree/a4f9a17f64a6bae61350fb85804c9df0d9865916`.
 - Winit fork (review input): `https://github.com/aiongg/winit/tree/8b35388bd719e8cc86a95971ba0bc026c9a8f058`,
-  with the W1–W27/W15P ledger recorded in the craft-libs migration planning note and the local
+  with the W1–W27/W15P ledger recorded in the waraq-libs migration planning note and the local
   `PATCHES.md` provenance.
-- craft-libs PR 199 and language work #198 are external work under
-  `https://github.com/storytold/craft-libs/pull/199` and
-  `https://github.com/storytold/craft-libs/pull/198`; their merge state must be rechecked before
+- waraq-libs PR 199 and language work #198 are external work under
+  `https://github.com/waraq-apps/waraq-libs/pull/199` and
+  `https://github.com/waraq-apps/waraq-libs/pull/198`; their merge state must be rechecked before
   any consumer relies on them. This implementation uses merged PR 199 at
   `3832c47ef68a0e6214f2c1e85f3526b6adcb686e`; the older `8614e4a`/`1764bca`/`4919088`
   references are superseded.
@@ -1322,7 +1322,7 @@ workspace's read-only copy.
 
 The user clarified that reviewed plans remain local and implementation proceeds before publication. The earlier requirement to publish/land this plan first is superseded; pushes and PR publication still require explicit approval.
 
-Canonical `storytold/deckcraft` `main` now resolves to `0f4fffcf6c71ffa16029d07ac23752fedd783547`. The owned checkout was fast-forwarded to this revision. Earlier baseline SHAs and line anchors above are retained as historical review evidence; use this new revision and its exact lockfile for current-main integration and paired measurements. The original refs remain reachable.
+Canonical `waraq-apps/slideswaraq` `main` now resolves to `0f4fffcf6c71ffa16029d07ac23752fedd783547`. The owned checkout was fast-forwarded to this revision. Earlier baseline SHAs and line anchors above are retained as historical review evidence; use this new revision and its exact lockfile for current-main integration and paired measurements. The original refs remain reachable.
 
 No migration API redesign required by this delta; preserve the merged packaging, test and chrono changes where present.
 
@@ -1331,7 +1331,7 @@ The complete static delta review and exact old/new object identities are retaine
 ## Local implementation amendment — 2026-10-24 (v17 review findings)
 
 The v16 review found four concrete defects still open. Implementation here stays app-owned:
-DeckCraft has no `craft-ui` dependency, and the reviewed `craft-ui` PR is not part of this
+SlidesWaraq has no `waraq-ui` dependency, and the reviewed `waraq-ui` PR is not part of this
 checkout, so no generic compatibility component is added or copied. The existing `capture.rs`
 bounded registry remains the owner of screenshot admission, memory reservation and completion.
 
@@ -1422,7 +1422,7 @@ real RawInput pointer/key/IME events and production target-selection commands; o
 assertions remain unchanged. These new bytes await parent-managed formatting, focused/full CI and
 fresh independent review. No new native IME or performance acceptance is claimed.
 
-The CI font-pin preflight's CRAFT_FONTS_REF is corrected to the same reviewed b076417b5880bd4154bd22f00695b1d28c6bea83
+The CI font-pin preflight's WARAQ_FONTS_REF is corrected to the same reviewed b076417b5880bd4154bd22f00695b1d28c6bea83
 used by gate/FreeBSD/release; the old43913056 value remains only the historical pending comparator.
 This is a separate one-line workflow correction, not a dependency/lock or font-asset change.
 
@@ -1438,7 +1438,7 @@ earlier snapshot or an open plan-time gap, this section is the current local sta
 The candidate workflows now use `37827adc41fd165f9a9234ac40f94dbad353aa69`, combining
 all prior Latin presentation fonts with the migration's core and Chinese fallbacks.
 This commit must be published before these workflow pins can be fetched remotely.
-The reusable CI gate explicitly sets `require-craft-fonts: true`; its current default
+The reusable CI gate explicitly sets `require-waraq-fonts: true`; its current default
 also enables required mode. The earlier statement that this cannot be passed to the
 shared gate is obsolete.
 
@@ -1456,10 +1456,10 @@ publication packet; old dirty-union hashes below are historical evidence only.
 |---|---|---|
 | egui family (`egui`, `eframe`, `egui-winit`, `egui-wgpu`, `epaint`, `ecolor`, `emath`, `epaint_default_fonts`, `egui_kittest`, …) | `storytold/egui` `6d518fc799681571963842f95b55a6b68431b15a` | `Cargo.toml` patch entries and `Cargo.lock` agree |
 | winit | `storytold/winit` `a517b3846ee8457d84ee4975110bfda6797c44dc` | `Cargo.toml` patch entry |
-| craft-media | `storytold/craft-libs` `f0ad6c1e1d297908915f4be315b0fcfc9be7b5d4` | intentionally separate craft-libs pin |
-| craft-pdf / krilla patch | `storytold/craft-libs` `9f75d3dc19b4b514c4f3d4847ed1ec1b0e86b4ef` | intentionally separate craft-libs pin |
+| waraq-media | `waraq-apps/waraq-libs` `f0ad6c1e1d297908915f4be315b0fcfc9be7b5d4` | intentionally separate waraq-libs pin |
+| waraq-pdf / krilla patch | `waraq-apps/waraq-libs` `9f75d3dc19b4b514c4f3d4847ed1ec1b0e86b4ef` | intentionally separate waraq-libs pin |
 
-The craft-media `f0ad6c1e…` and craft-pdf `9f75d3dc…` pins are intentionally separate from the
+The waraq-media `f0ad6c1e…` and waraq-pdf `9f75d3dc…` pins are intentionally separate from the
 egui/winit pins; they are **not** required to move to `25da1314…`. The font inputs bundled by
 `epaint_default_fonts` at `6d518fc7…` are byte-identical to those at the superseded `173cc737…`
 reviewed source (all files in `crates/epaint_default_fonts/fonts/` hash the same), so

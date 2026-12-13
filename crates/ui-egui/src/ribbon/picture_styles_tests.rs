@@ -1,8 +1,8 @@
 //! Picture Format ▸ Picture Styles: the ribbon row follows the window width.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use deckcraft_engine::Session;
-use deckcraft_engine::cmd::picture_style::STYLES;
+use slideswaraq_engine::Session;
+use slideswaraq_engine::cmd::picture_style::STYLES;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
@@ -15,8 +15,8 @@ pub(super) fn picture_format(width: f32) -> Harness<'static, SlideApp> {
     s.execute("slide.layout", &json!({"layout": "blank"})).unwrap();
     // This fixture's pixels are generated here and belong to this test.
     let pixels = (0..4).flat_map(|_| [40, 120, 200, 255]).collect();
-    let png = deckcraft_render::Image { width: 2, height: 2, pixels }.to_png();
-    let data = deckcraft_engine::cmd::base64_encode(&png);
+    let png = slideswaraq_render::Image { width: 2, height: 2, pixels }.to_png();
+    let data = slideswaraq_engine::cmd::base64_encode(&png);
     let id = s.execute("insert.picture", &json!({"data": data, "name": "a.png", "rect": [200, 100, 400, 250]})).unwrap()["id"].clone();
     s.execute("edit.select", &json!({"ids": [id]})).unwrap();
     let mut h = crate::test_harness::harness_with(s, Services::default(), Harness::builder().with_size(egui::vec2(width, 900.0)), |_| {});

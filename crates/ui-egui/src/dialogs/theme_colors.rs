@@ -1,15 +1,15 @@
-use craft::behavior::ColumnWidth;
-use craft::theme::{Rgba, Srgba};
-use craft::ui::choice::Swatch;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::DialogHost;
-use craft::ui::display::Text;
-use craft::ui::layout::GridFit;
-use craft::ui::layout_components::{Grid, Row};
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
-use craft::ui::runtime::env::Label;
-use craft::ui::text::TextField;
-use deckcraft_color::SchemeSlot;
+use waraq::behavior::ColumnWidth;
+use waraq::theme::{Rgba, Srgba};
+use waraq::ui::choice::Swatch;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::display::Text;
+use waraq::ui::layout::GridFit;
+use waraq::ui::layout_components::{Grid, Row};
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::TextField;
+use slideswaraq_color::SchemeSlot;
 use serde_json::{Value, json};
 
 use crate::SlideApp;
@@ -24,7 +24,7 @@ const SLOT_ROWS: [[SchemeSlot; 2]; 6] = [
     [SchemeSlot::FolHlink, SchemeSlot::Accent6],
 ];
 
-fn hex(rgb: deckcraft_color::Rgba) -> String {
+fn hex(rgb: slideswaraq_color::Rgba) -> String {
     format!("#{}", rgb.hex())
 }
 
@@ -34,7 +34,7 @@ pub(crate) fn open(_app: &SlideApp, ctx: &egui::Context, params: &Value) -> Host
     fields.set("schemeName", params.get("name").and_then(Value::as_str).unwrap_or("Custom"));
     for slot in SchemeSlot::THEME {
         let raw = params.get("colors").and_then(|colors| colors.get(slot.xml_name())).and_then(Value::as_str).unwrap_or("000000");
-        fields.set(slot.xml_name(), hex(deckcraft_color::Rgba::from_hex(raw).unwrap_or(deckcraft_color::Rgba::BLACK)));
+        fields.set(slot.xml_name(), hex(slideswaraq_color::Rgba::from_hex(raw).unwrap_or(slideswaraq_color::Rgba::BLACK)));
     }
     HostedParamDialog::new(ctx, "themeColors", fields, |fields| {
         let colors = Param::custom("colors", "Colors", |ui, fields, context| {
@@ -45,8 +45,8 @@ pub(crate) fn open(_app: &SlideApp, ctx: &egui::Context, params: &Value) -> Host
                         for slot in pair {
                             Row::new().id_salt(slot.xml_name()).show(ui, |ui, _| {
                                 let label = slot.label();
-                                let rgb = deckcraft_color::Rgba::from_hex(fields.text(slot.xml_name()).unwrap_or("000000"))
-                                    .unwrap_or(deckcraft_color::Rgba::BLACK);
+                                let rgb = slideswaraq_color::Rgba::from_hex(fields.text(slot.xml_name()).unwrap_or("000000"))
+                                    .unwrap_or(slideswaraq_color::Rgba::BLACK);
                                 let mut rgba = Rgba([rgb.r, rgb.g, rgb.b, 255]);
                                 Text::new(label).show(ui);
                                 Swatch::new(label, Srgba::from(rgba)).show(ui);
@@ -54,7 +54,7 @@ pub(crate) fn open(_app: &SlideApp, ctx: &egui::Context, params: &Value) -> Host
                                 context.unparsed(edit.unparsed);
                                 if edit.value().is_some() {
                                     let [r, g, b, _] = rgba.0;
-                                    fields.set(slot.xml_name(), hex(deckcraft_color::Rgba::rgb(r, g, b)));
+                                    fields.set(slot.xml_name(), hex(slideswaraq_color::Rgba::rgb(r, g, b)));
                                 }
                             });
                         }
@@ -87,7 +87,7 @@ pub(crate) fn finish(app: &mut SlideApp, result: &ParamResult, _host: &mut Dialo
     let mut colors = serde_json::Map::new();
     for slot in SchemeSlot::THEME {
         let raw = result.fields.text(slot.xml_name()).unwrap_or_default();
-        let rgb = deckcraft_color::Rgba::from_hex(raw).ok_or_else(|| "Not a hex color".to_string())?;
+        let rgb = slideswaraq_color::Rgba::from_hex(raw).ok_or_else(|| "Not a hex color".to_string())?;
         colors.insert(slot.xml_name().into(), json!(hex(rgb)));
     }
     app.run("design.colors", json!({"name": name, "colors": colors})).map(|_| ())

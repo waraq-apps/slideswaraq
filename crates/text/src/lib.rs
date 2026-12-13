@@ -25,13 +25,13 @@ pub mod datetime;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use deckcraft_color::Rgba;
-use deckcraft_fonts::script::{self, joins_following, joins_preceding};
-use deckcraft_fonts::{FontDb, FontFace, FontSlot, ScriptTag, ShapeParams};
-use deckcraft_geom::{Point, Rect};
-use deckcraft_model::resolve::{self, Ctx};
-use deckcraft_model::text::{Align, Anchor, AutoFit, BodyProps, Bullet, Caps, ParaProps, RunKind, RunProps, Spacing, Strike, TextBody, TextDir};
-use deckcraft_model::{Fill, Shape};
+use slideswaraq_color::Rgba;
+use slideswaraq_fonts::script::{self, joins_following, joins_preceding};
+use slideswaraq_fonts::{FontDb, FontFace, FontSlot, ScriptTag, ShapeParams};
+use slideswaraq_geom::{Point, Rect};
+use slideswaraq_model::resolve::{self, Ctx};
+use slideswaraq_model::text::{Align, Anchor, AutoFit, BodyProps, Bullet, Caps, ParaProps, RunKind, RunProps, Spacing, Strike, TextBody, TextDir};
+use slideswaraq_model::{Fill, Shape};
 use unicode_segmentation::UnicodeSegmentation;
 
 mod breaking;
@@ -43,7 +43,7 @@ mod symbol;
 
 #[cfg(test)]
 use breaking::{LINE_PITCH, break_opportunities, measure_str};
-pub use craft::text::lists::autonum;
+pub use waraq::text::lists::autonum;
 #[cfg(test)]
 pub(crate) use layout::LAYOUT_PASSES;
 pub use layout::layout;

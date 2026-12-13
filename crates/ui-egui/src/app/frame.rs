@@ -1,5 +1,5 @@
 use super::{SlideApp, json, media};
-use craft::platform::autosave::{Autosave, AutosaveDoc, INTERVAL_CHOICES_MINUTES, interval_for_minutes};
+use waraq::platform::autosave::{Autosave, AutosaveDoc, INTERVAL_CHOICES_MINUTES, interval_for_minutes};
 use std::time::{Duration, Instant};
 
 impl SlideApp {
@@ -52,7 +52,7 @@ impl SlideApp {
         if self.show.is_none()
             && let Some(d) = self.session.active()
         {
-            let here: Vec<deckcraft_model::ShapeId> = if d.selection.target == deckcraft_engine::Target::Slides {
+            let here: Vec<slideswaraq_model::ShapeId> = if d.selection.target == slideswaraq_engine::Target::Slides {
                 media::slide_media(&d.doc, d.selection.slide).into_iter().map(|m| m.0).collect()
             } else {
                 vec![]

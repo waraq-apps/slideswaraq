@@ -1,7 +1,7 @@
-use craft::font_manager::picker::FontPicker;
-use craft::ui::contract::{Bind, Show as _};
-use craft::ui::dialog::DialogHost;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
+use waraq::font_manager::picker::FontPicker;
+use waraq::ui::contract::{Bind, Show as _};
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
 use serde_json::{Value, json};
 
 use crate::SlideApp;

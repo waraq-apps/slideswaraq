@@ -5,9 +5,9 @@
 
 use std::io::{Cursor, Read, Write};
 
-use deckcraft_geom::Xfrm;
-use deckcraft_model::anim::AnimStart;
-use deckcraft_model::{Shape, ShapeId, defaults};
+use slideswaraq_geom::Xfrm;
+use slideswaraq_model::anim::AnimStart;
+use slideswaraq_model::{Shape, ShapeId, defaults};
 
 /// An "appear"/"disappear" effect (preset 1) in its own `p:par`, as PowerPoint writes it.
 fn eff(id: u32, class: &str, node: &str, delay: u32, spid: u32) -> String {
@@ -37,7 +37,7 @@ fn import_with_timing(build: impl Fn(&[u32]) -> String) -> Vec<(String, AnimStar
         })
         .collect();
     std::sync::Arc::make_mut(&mut p.slides[0]).shapes = shapes;
-    let mut z = zip::ZipArchive::new(Cursor::new(deckcraft_pptx::export(&p).expect("export"))).expect("zip");
+    let mut z = zip::ZipArchive::new(Cursor::new(slideswaraq_pptx::export(&p).expect("export"))).expect("zip");
     let mut out = zip::ZipWriter::new(Cursor::new(Vec::new()));
     for i in 0..z.len() {
         let mut f = z.by_index(i).expect("entry");
@@ -69,7 +69,7 @@ fn import_with_timing(build: impl Fn(&[u32]) -> String) -> Vec<(String, AnimStar
         out.start_file(name, zip::write::SimpleFileOptions::default()).expect("start");
         out.write_all(&d).expect("write");
     }
-    let q = deckcraft_pptx::import(&out.finish().expect("finish").into_inner()).expect("import");
+    let q = slideswaraq_pptx::import(&out.finish().expect("finish").into_inner()).expect("import");
     let s = &q.slides[0];
     s.animations
         .iter()

@@ -1,8 +1,8 @@
 //! PPTX import and export: Office Open XML PresentationML / DrawingML, delegated to the shared
-//! `craft-pptx` crate.
+//! `waraq-pptx` crate.
 //!
 //! [`import`] reads a package leniently (unknown parts are skipped, malformed parts are logged and
-//! ignored, every size and depth is bounded) into the DeckCraft model; [`export`] writes a valid
+//! ignored, every size and depth is bounded) into the SlidesWaraq model; [`export`] writes a valid
 //! package that PowerPoint opens without repair.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
@@ -11,12 +11,12 @@ mod cfb;
 mod convert;
 mod xml;
 
-pub use craft_pptx::MAX_TAG_BYTES;
+pub use waraq_pptx::MAX_TAG_BYTES;
 /// The bounded XML reader the importer uses, for callers that read kept fragments (a shape's
 /// 3-D settings) instead of scanning strings.
 pub use xml::{Doc as XmlDoc, El as XmlEl, parse as parse_xml};
 
-use deckcraft_model::{Presentation, Shape, ShapeKind, defaults};
+use slideswaraq_model::{Presentation, Shape, ShapeKind, defaults};
 
 #[derive(Debug, thiserror::Error)]
 pub enum PptxError {
@@ -30,37 +30,37 @@ pub enum PptxError {
     Xml(String),
 }
 
-impl From<craft_pptx::Error> for PptxError {
-    fn from(e: craft_pptx::Error) -> Self {
+impl From<waraq_pptx::Error> for PptxError {
+    fn from(e: waraq_pptx::Error) -> Self {
         match e {
-            craft_pptx::Error::NotPptx(m) => PptxError::NotPptx(m),
-            craft_pptx::Error::Unsupported(m) => PptxError::Unsupported(m),
-            craft_pptx::Error::Write(m) => PptxError::Write(m),
-            craft_pptx::Error::Xml(m) => PptxError::Xml(m),
+            waraq_pptx::Error::NotPptx(m) => PptxError::NotPptx(m),
+            waraq_pptx::Error::Unsupported(m) => PptxError::Unsupported(m),
+            waraq_pptx::Error::Write(m) => PptxError::Write(m),
+            waraq_pptx::Error::Xml(m) => PptxError::Xml(m),
         }
     }
 }
 
 struct DeckDefaults;
 
-impl craft_pptx::Defaults for DeckDefaults {
-    fn master(&self, size: deckcraft_geom::Size, after: u32) -> (craft_pptx::Master, u32) {
+impl waraq_pptx::Defaults for DeckDefaults {
+    fn master(&self, size: slideswaraq_geom::Size, after: u32) -> (waraq_pptx::Master, u32) {
         let (m, last) = defaults::build_master(size, Default::default(), after);
-        (convert::master_to_craft(&m), last)
+        (convert::master_to_waraq(&m), last)
     }
 
-    fn theme(&self) -> craft_drawingml::theme::Theme {
-        convert::theme_to_craft(&deckcraft_model::theme::Theme::default())
+    fn theme(&self) -> waraq_drawingml::theme::Theme {
+        convert::theme_to_waraq(&slideswaraq_model::theme::Theme::default())
     }
 
-    fn master_styles(&self) -> (craft_drawingml::text::ListStyle, craft_drawingml::text::ListStyle, craft_drawingml::text::ListStyle) {
+    fn master_styles(&self) -> (waraq_drawingml::text::ListStyle, waraq_drawingml::text::ListStyle, waraq_drawingml::text::ListStyle) {
         // An imported empty master style must stay empty on save; new decks already carry their
         // populated master styles in the model.
         Default::default()
     }
 
     fn application(&self) -> &str {
-        "DeckCraft"
+        "SlidesWaraq"
     }
 }
 
@@ -69,7 +69,7 @@ impl craft_pptx::Defaults for DeckDefaults {
 /// The part is looked up in the archive's central directory, not in the leading bytes: writers may
 /// store it anywhere in the archive (recent PowerPoint builds put it last, megabytes in).
 pub fn sniff(bytes: &[u8]) -> bool {
-    craft_pptx::sniff(bytes)
+    waraq_pptx::sniff(bytes)
 }
 
 /// Is this a password-protected presentation (an encrypted package inside a compound file)?
@@ -83,29 +83,29 @@ const MAX_SLIDE_ENTRIES: usize = 10_000;
 /// and collects any `sldId` entries whose relationship is missing so `import_checked` /
 /// `import_report` report them as lost slides.
 fn preflight_slides(bytes: &[u8]) -> Result<Vec<String>, PptxError> {
-    let Ok(mut pkg) = craft_opc::LazyPackage::open(bytes, &craft_pptx::LIMITS) else {
+    let Ok(mut pkg) = waraq_opc::LazyPackage::open(bytes, &waraq_pptx::LIMITS) else {
         return Ok(vec![]);
     };
     let root_rels = pkg.rels("").unwrap_or_default();
     let pres_path = root_rels.first("officeDocument").map(|r| r.target.clone()).unwrap_or_else(|| "ppt/presentation.xml".into());
-    let Ok(Some(pres_bytes)) = pkg.read_limited(&pres_path, craft_pptx::MAX_XML_PART as u64) else {
+    let Ok(Some(pres_bytes)) = pkg.read_limited(&pres_path, waraq_pptx::MAX_XML_PART as u64) else {
         return Ok(vec![]);
     };
-    let Ok(pres_el) = craft_drawingml::xmlx::parse(&pres_bytes) else {
+    let Ok(pres_el) = waraq_drawingml::xmlx::parse(&pres_bytes) else {
         return Ok(vec![]);
     };
     let pres_rels = pkg.rels(&pres_path).unwrap_or_default();
     let mut lost = Vec::new();
-    if let Some(list) = pres_el.child(craft_xml::Local("sldIdLst")) {
+    if let Some(list) = pres_el.child(waraq_xml::Local("sldIdLst")) {
         let mut count = 0usize;
-        for s in list.children(craft_xml::Local("sldId")) {
+        for s in list.children(waraq_xml::Local("sldId")) {
             count += 1;
             if count > MAX_SLIDE_ENTRIES {
                 return Err(PptxError::Unsupported(format!("presentation has more than {MAX_SLIDE_ENTRIES} slides")));
             }
             let rid = s.attr_local("r:id").unwrap_or("");
             if pres_rels.target(rid).is_none() {
-                let id = s.attr_local("id").and_then(craft_xml::value::to_u32_lossy).unwrap_or(0);
+                let id = s.attr_local("id").and_then(waraq_xml::value::to_u32_lossy).unwrap_or(0);
                 lost.push(format!("slide {id} (missing relationship {rid})"));
             }
         }
@@ -123,7 +123,7 @@ struct SlideTimingInfo {
     offsets: std::collections::HashMap<(u32, u32), u32>,
 }
 
-fn timing_ms(e: &craft_xml::El, name: &str) -> Option<u32> {
+fn timing_ms(e: &waraq_xml::El, name: &str) -> Option<u32> {
     let v = e.attr_local(name)?.trim();
     if v == "indefinite" {
         return None;
@@ -131,26 +131,26 @@ fn timing_ms(e: &craft_xml::El, name: &str) -> Option<u32> {
     v.parse::<f64>().ok().filter(|n| n.is_finite() && *n >= 0.0).map(|n| n.min(u32::MAX as f64) as u32)
 }
 
-fn collect_timing_offsets(e: &craft_xml::El, offset: u32, out: &mut std::collections::HashMap<(u32, u32), u32>, depth: usize) {
+fn collect_timing_offsets(e: &waraq_xml::El, offset: u32, out: &mut std::collections::HashMap<(u32, u32), u32>, depth: usize) {
     if depth > 64 {
         return;
     }
     for c in e.elements() {
-        if c.is(craft_xml::Local("cTn")) && c.attr_local("presetClass").is_some() {
-            if let Some(sp) = c.find(craft_xml::Local("spTgt"))
-                && let Some(spid) = sp.attr_local("spid").and_then(craft_xml::value::to_u32_lossy)
+        if c.is(waraq_xml::Local("cTn")) && c.attr_local("presetClass").is_some() {
+            if let Some(sp) = c.find(waraq_xml::Local("spTgt"))
+                && let Some(spid) = sp.attr_local("spid").and_then(waraq_xml::value::to_u32_lossy)
                 && let Some(p) = sp
-                    .path(&[craft_xml::Local("txEl"), craft_xml::Local("pRg")])
+                    .path(&[waraq_xml::Local("txEl"), waraq_xml::Local("pRg")])
                     .and_then(|r| r.attr_local("st"))
-                    .and_then(craft_xml::value::to_u32_lossy)
+                    .and_then(waraq_xml::value::to_u32_lossy)
             {
                 out.entry((spid, p)).or_insert(offset);
             }
             continue;
         }
         let mut next_offset = offset;
-        if c.is(craft_xml::Local("cTn"))
-            && let Some(cond) = c.path(&[craft_xml::Local("stCondLst"), craft_xml::Local("cond")])
+        if c.is(waraq_xml::Local("cTn"))
+            && let Some(cond) = c.path(&[waraq_xml::Local("stCondLst"), waraq_xml::Local("cond")])
         {
             if cond.attr_local("delay").map(str::trim) == Some("indefinite") {
                 next_offset = 0;
@@ -162,54 +162,54 @@ fn collect_timing_offsets(e: &craft_xml::El, offset: u32, out: &mut std::collect
     }
 }
 
-fn defers_start(st: &craft_xml::El) -> bool {
-    let is_auto_begin = |c: &craft_xml::El| {
+fn defers_start(st: &waraq_xml::El) -> bool {
+    let is_auto_begin = |c: &waraq_xml::El| {
         c.attr_local("evt") == Some("onBegin")
             && c.attr_local("delay").map(str::trim) == Some("0")
-            && c.child(craft_xml::Local("tgtEl")).is_none()
-            && c.child(craft_xml::Local("tn")).is_none()
-            && c.child(craft_xml::Local("rtn")).is_none()
+            && c.child(waraq_xml::Local("tgtEl")).is_none()
+            && c.child(waraq_xml::Local("tn")).is_none()
+            && c.child(waraq_xml::Local("rtn")).is_none()
     };
-    let has_on_begin = st.children(craft_xml::Local("cond")).any(is_auto_begin);
-    st.children(craft_xml::Local("cond"))
+    let has_on_begin = st.children(waraq_xml::Local("cond")).any(is_auto_begin);
+    st.children(waraq_xml::Local("cond"))
         .any(|c| (c.attr_local("evt").is_some() && !is_auto_begin(c)) || (!has_on_begin && c.attr_local("delay").map(str::trim) != Some("0")))
 }
 
-fn is_main_seq_auto(st: &craft_xml::El, main_seq_id: Option<u32>) -> bool {
+fn is_main_seq_auto(st: &waraq_xml::El, main_seq_id: Option<u32>) -> bool {
     let Some(ms_id) = main_seq_id else {
         return false;
     };
-    let is_indefinite = |d: &craft_xml::El| {
+    let is_indefinite = |d: &waraq_xml::El| {
         d.attr_local("evt").is_none()
             && d.attr_local("delay").map(str::trim) == Some("indefinite")
-            && d.child(craft_xml::Local("tgtEl")).is_none()
-            && d.child(craft_xml::Local("tn")).is_none()
-            && d.child(craft_xml::Local("rtn")).is_none()
+            && d.child(waraq_xml::Local("tgtEl")).is_none()
+            && d.child(waraq_xml::Local("tn")).is_none()
+            && d.child(waraq_xml::Local("rtn")).is_none()
     };
-    let is_main_seq_on_begin = |d: &craft_xml::El| {
+    let is_main_seq_on_begin = |d: &waraq_xml::El| {
         d.attr_local("evt") == Some("onBegin")
             && d.attr_local("delay").map(str::trim) == Some("0")
-            && d.child(craft_xml::Local("tgtEl")).is_none()
-            && d.child(craft_xml::Local("rtn")).is_none()
-            && d.child(craft_xml::Local("tn")).and_then(|tn| tn.attr_local("val")).and_then(craft_xml::value::to_u32_lossy) == Some(ms_id)
+            && d.child(waraq_xml::Local("tgtEl")).is_none()
+            && d.child(waraq_xml::Local("rtn")).is_none()
+            && d.child(waraq_xml::Local("tn")).and_then(|tn| tn.attr_local("val")).and_then(waraq_xml::value::to_u32_lossy) == Some(ms_id)
     };
-    st.children(craft_xml::Local("cond")).any(is_indefinite)
-        && st.children(craft_xml::Local("cond")).any(is_main_seq_on_begin)
-        && st.children(craft_xml::Local("cond")).all(|d| is_indefinite(d) || is_main_seq_on_begin(d))
+    st.children(waraq_xml::Local("cond")).any(is_indefinite)
+        && st.children(waraq_xml::Local("cond")).any(is_main_seq_on_begin)
+        && st.children(waraq_xml::Local("cond")).all(|d| is_indefinite(d) || is_main_seq_on_begin(d))
 }
 
-fn collect_media_nodes<'a>(e: &'a craft_xml::El, deferred: bool, out: &mut Vec<(&'a craft_xml::El, bool)>, depth: usize) {
+fn collect_media_nodes<'a>(e: &'a waraq_xml::El, deferred: bool, out: &mut Vec<(&'a waraq_xml::El, bool)>, depth: usize) {
     if depth > 64 || out.len() >= 10_000 {
         return;
     }
     let mut deferred = deferred;
-    if e.is(craft_xml::Local("cTn"))
-        && let Some(st) = e.child(craft_xml::Local("stCondLst"))
+    if e.is(waraq_xml::Local("cTn"))
+        && let Some(st) = e.child(waraq_xml::Local("stCondLst"))
         && defers_start(st)
     {
         deferred = true;
     }
-    if e.is(craft_xml::Local("video")) || e.is(craft_xml::Local("audio")) {
+    if e.is(waraq_xml::Local("video")) || e.is(waraq_xml::Local("audio")) {
         out.push((e, deferred));
         return;
     }
@@ -226,34 +226,34 @@ struct MediaPlayAt {
     deferred: bool,
 }
 
-fn collect_media_plays<'a>(e: &'a craft_xml::El, at: MediaPlayAt, out: &mut Vec<(&'a craft_xml::El, MediaPlayAt)>, depth: usize) {
+fn collect_media_plays<'a>(e: &'a waraq_xml::El, at: MediaPlayAt, out: &mut Vec<(&'a waraq_xml::El, MediaPlayAt)>, depth: usize) {
     if depth > 64 || out.len() > 10_000 {
         return;
     }
     for c in e.elements() {
-        if c.is(craft_xml::Local("cTn")) && c.attr_local("presetClass").is_some() {
-            let deferred = at.deferred || c.child(craft_xml::Local("stCondLst")).is_some_and(defers_start);
+        if c.is(waraq_xml::Local("cTn")) && c.attr_local("presetClass").is_some() {
+            let deferred = at.deferred || c.child(waraq_xml::Local("stCondLst")).is_some_and(defers_start);
             out.push((c, MediaPlayAt { deferred, ..at }));
             continue;
         }
         let mut next = at;
-        if c.is(craft_xml::Local("seq"))
-            && let Some(ctn) = c.child(craft_xml::Local("cTn"))
+        if c.is(waraq_xml::Local("seq"))
+            && let Some(ctn) = c.child(waraq_xml::Local("cTn"))
             && ctn.attr_local("nodeType") == Some("interactiveSeq")
         {
             next.trigger = ctn
-                .path(&[craft_xml::Local("stCondLst"), craft_xml::Local("cond"), craft_xml::Local("tgtEl"), craft_xml::Local("spTgt")])
+                .path(&[waraq_xml::Local("stCondLst"), waraq_xml::Local("cond"), waraq_xml::Local("tgtEl"), waraq_xml::Local("spTgt")])
                 .and_then(|s| s.attr_local("spid"))
-                .and_then(craft_xml::value::to_u32_lossy);
+                .and_then(waraq_xml::value::to_u32_lossy);
             next.main_seq_id = None;
         }
-        if c.is(craft_xml::Local("cTn")) {
+        if c.is(waraq_xml::Local("cTn")) {
             let is_main_seq = c.attr_local("nodeType") == Some("mainSeq");
-            if let Some(st) = c.child(craft_xml::Local("stCondLst")) {
+            if let Some(st) = c.child(waraq_xml::Local("stCondLst")) {
                 if !(!is_main_seq && !next.deferred && is_main_seq_auto(st, next.main_seq_id)) && defers_start(st) {
                     next.deferred = true;
                 }
-                if let Some(cond) = st.child(craft_xml::Local("cond")) {
+                if let Some(cond) = st.child(waraq_xml::Local("cond")) {
                     if cond.attr_local("delay").map(str::trim) == Some("indefinite") {
                         next.offset = 0;
                     } else {
@@ -261,58 +261,58 @@ fn collect_media_plays<'a>(e: &'a craft_xml::El, at: MediaPlayAt, out: &mut Vec<
                     }
                 }
             }
-            next.main_seq_id = if is_main_seq && !next.deferred { c.attr_local("id").and_then(craft_xml::value::to_u32_lossy) } else { None };
+            next.main_seq_id = if is_main_seq && !next.deferred { c.attr_local("id").and_then(waraq_xml::value::to_u32_lossy) } else { None };
         }
         collect_media_plays(c, next, out, depth + 1);
     }
 }
 
-fn apply_media_timing(timing: &craft_xml::El, shapes: &mut [Shape]) {
+fn apply_media_timing(timing: &waraq_xml::El, shapes: &mut [Shape]) {
     let mut nodes = Vec::new();
     collect_media_nodes(timing, false, &mut nodes, 0);
     for (node, deferred) in nodes {
-        let Some(cm) = node.child(craft_xml::Local("cMediaNode")) else { continue };
+        let Some(cm) = node.child(waraq_xml::Local("cMediaNode")) else { continue };
         let Some(spid) = cm
-            .path(&[craft_xml::Local("tgtEl"), craft_xml::Local("spTgt")])
+            .path(&[waraq_xml::Local("tgtEl"), waraq_xml::Local("spTgt")])
             .and_then(|t| t.attr_local("spid"))
-            .and_then(craft_xml::value::to_u32_lossy)
+            .and_then(waraq_xml::value::to_u32_lossy)
         else {
             continue;
         };
-        let Some(ShapeKind::Media(clip)) = deckcraft_model::find_shape_mut(shapes, deckcraft_model::ShapeId(spid)).map(|s| &mut s.kind) else {
+        let Some(ShapeKind::Media(clip)) = slideswaraq_model::find_shape_mut(shapes, slideswaraq_model::ShapeId(spid)).map(|s| &mut s.kind) else {
             continue;
         };
-        if cm.child(craft_xml::Local("cTn")).and_then(|c| c.attr_local("fill")) == Some("remove") {
+        if cm.child(waraq_xml::Local("cTn")).and_then(|c| c.attr_local("fill")) == Some("remove") {
             clip.rewind = true;
         }
-        if cm.attr_local("numSld").and_then(craft_xml::value::to_u32_lossy).is_some_and(|n| n > 1) {
+        if cm.attr_local("numSld").and_then(waraq_xml::value::to_u32_lossy).is_some_and(|n| n > 1) {
             clip.play_across_slides = true;
         }
         if !deferred
             && cm
-                .path(&[craft_xml::Local("cTn"), craft_xml::Local("stCondLst"), craft_xml::Local("cond")])
+                .path(&[waraq_xml::Local("cTn"), waraq_xml::Local("stCondLst"), waraq_xml::Local("cond")])
                 .is_some_and(|c| c.attr_local("evt").is_none() && c.attr_local("delay").map(str::trim) == Some("0"))
         {
             clip.autoplay = true;
         }
     }
     let root_deferred = timing
-        .path(&[craft_xml::Local("tnLst"), craft_xml::Local("par"), craft_xml::Local("cTn"), craft_xml::Local("stCondLst")])
+        .path(&[waraq_xml::Local("tnLst"), waraq_xml::Local("par"), waraq_xml::Local("cTn"), waraq_xml::Local("stCondLst")])
         .is_some_and(defers_start);
-    if !root_deferred && let Some(tn) = timing.child(craft_xml::Local("tnLst")) {
+    if !root_deferred && let Some(tn) = timing.child(waraq_xml::Local("tnLst")) {
         let mut found = Vec::new();
         collect_media_plays(tn, MediaPlayAt { trigger: None, main_seq_id: None, offset: 0, deferred: false }, &mut found, 0);
         for (c, f) in found.into_iter().filter(|(_, f)| f.trigger.is_none()) {
             if c.attr_local("nodeType") == Some("clickEffect") || f.deferred {
                 break;
             }
-            let delay = c.path(&[craft_xml::Local("stCondLst"), craft_xml::Local("cond")]).and_then(|d| timing_ms(d, "delay")).unwrap_or(0);
+            let delay = c.path(&[waraq_xml::Local("stCondLst"), waraq_xml::Local("cond")]).and_then(|d| timing_ms(d, "delay")).unwrap_or(0);
             if c.attr_local("presetClass") == Some("mediacall")
-                && c.attr_local("presetID").and_then(craft_xml::value::to_u32_lossy) == Some(1)
+                && c.attr_local("presetID").and_then(waraq_xml::value::to_u32_lossy) == Some(1)
                 && f.offset == 0
                 && delay == 0
-                && let Some(spid) = c.find(craft_xml::Local("spTgt")).and_then(|t| t.attr_local("spid")).and_then(craft_xml::value::to_u32_lossy)
-                && let Some(ShapeKind::Media(clip)) = deckcraft_model::find_shape_mut(shapes, deckcraft_model::ShapeId(spid)).map(|s| &mut s.kind)
+                && let Some(spid) = c.find(waraq_xml::Local("spTgt")).and_then(|t| t.attr_local("spid")).and_then(waraq_xml::value::to_u32_lossy)
+                && let Some(ShapeKind::Media(clip)) = slideswaraq_model::find_shape_mut(shapes, slideswaraq_model::ShapeId(spid)).map(|s| &mut s.kind)
             {
                 clip.autoplay = true;
             }
@@ -370,11 +370,11 @@ fn strip_vml_conditionals(bytes: &[u8]) -> std::borrow::Cow<'_, [u8]> {
     if changed { std::borrow::Cow::Owned(out) } else { std::borrow::Cow::Borrowed(bytes) }
 }
 
-fn collect_vml_shapes<'a>(e: &'a craft_xml::El, out: &mut Vec<&'a craft_xml::El>, depth: usize) {
+fn collect_vml_shapes<'a>(e: &'a waraq_xml::El, out: &mut Vec<&'a waraq_xml::El>, depth: usize) {
     if depth > 64 || out.len() >= 10_000 {
         return;
     }
-    if e.is(craft_xml::Local("shape")) {
+    if e.is(waraq_xml::Local("shape")) {
         out.push(e);
     }
     for c in e.elements() {
@@ -382,20 +382,20 @@ fn collect_vml_shapes<'a>(e: &'a craft_xml::El, out: &mut Vec<&'a craft_xml::El>
     }
 }
 
-fn vml_index(pkg: &mut craft_opc::LazyPackage, vml: &str) -> std::collections::HashMap<String, String> {
+fn vml_index(pkg: &mut waraq_opc::LazyPackage, vml: &str) -> std::collections::HashMap<String, String> {
     let mut out = std::collections::HashMap::new();
-    let Ok(Some(raw)) = pkg.read_limited(vml, craft_pptx::MAX_XML_PART as u64) else {
+    let Ok(Some(raw)) = pkg.read_limited(vml, waraq_pptx::MAX_XML_PART as u64) else {
         return out;
     };
     let cleaned = strip_vml_conditionals(&raw);
-    let Ok(root) = craft_drawingml::xmlx::parse(&cleaned) else {
+    let Ok(root) = waraq_drawingml::xmlx::parse(&cleaned) else {
         return out;
     };
     let rels = pkg.rels(vml).unwrap_or_default();
     let mut shapes = Vec::new();
     collect_vml_shapes(&root, &mut shapes, 0);
     for s in shapes {
-        let Some(img) = s.find(craft_xml::Local("imagedata")) else { continue };
+        let Some(img) = s.find(waraq_xml::Local("imagedata")) else { continue };
         let Some(rid) = img.attr_local("relid").or_else(|| img.attr_local("id")) else { continue };
         let Some(target) = rels.target(rid) else { continue };
         let keys = [s.attr_local("spid"), s.attr_local("id")];
@@ -406,16 +406,16 @@ fn vml_index(pkg: &mut craft_opc::LazyPackage, vml: &str) -> std::collections::H
     out
 }
 
-fn collect_ole_spids(e: &craft_xml::El, out: &mut Vec<(u32, String)>, depth: usize) {
+fn collect_ole_spids(e: &waraq_xml::El, out: &mut Vec<(u32, String)>, depth: usize) {
     if depth > 64 || out.len() >= 10_000 {
         return;
     }
-    if e.is(craft_xml::Local("graphicFrame"))
+    if e.is(waraq_xml::Local("graphicFrame"))
         && let Some(id) = e
-            .path(&[craft_xml::Local("nvGraphicFramePr"), craft_xml::Local("cNvPr")])
+            .path(&[waraq_xml::Local("nvGraphicFramePr"), waraq_xml::Local("cNvPr")])
             .and_then(|c| c.attr_local("id"))
-            .and_then(craft_xml::value::to_u32_lossy)
-        && let Some(ole) = e.find(craft_xml::Local("oleObj"))
+            .and_then(waraq_xml::value::to_u32_lossy)
+        && let Some(ole) = e.find(waraq_xml::Local("oleObj"))
         && let Some(spid) = ole.attr_local("spid").filter(|s| !s.is_empty())
     {
         out.push((id, spid.to_string()));
@@ -437,7 +437,7 @@ fn media_content_type(path: &str) -> &'static str {
     }
 }
 
-fn apply_ole_vml_previews(pkg: &mut craft_opc::LazyPackage, slide_path: &str, se: &craft_xml::El, pres: &mut Presentation, slide_idx: usize) {
+fn apply_ole_vml_previews(pkg: &mut waraq_opc::LazyPackage, slide_path: &str, se: &waraq_xml::El, pres: &mut Presentation, slide_idx: usize) {
     let mut ole_spids = Vec::new();
     collect_ole_spids(se, &mut ole_spids, 0);
     if ole_spids.is_empty() {
@@ -456,7 +456,7 @@ fn apply_ole_vml_previews(pkg: &mut craft_opc::LazyPackage, slide_path: &str, se
         let needs_preview = pres
             .slides
             .get(slide_idx)
-            .and_then(|sl| deckcraft_model::find_shape(&sl.shapes, deckcraft_model::ShapeId(shape_id)))
+            .and_then(|sl| slideswaraq_model::find_shape(&sl.shapes, slideswaraq_model::ShapeId(shape_id)))
             .is_some_and(|sh| matches!(&sh.kind, ShapeKind::Opaque { preview: None, .. }));
         if !needs_preview {
             continue;
@@ -473,7 +473,7 @@ fn apply_ole_vml_previews(pkg: &mut craft_opc::LazyPackage, slide_path: &str, se
             continue;
         };
         if let Some(slide_arc) = pres.slides.get_mut(slide_idx)
-            && let Some(sh) = deckcraft_model::find_shape_mut(&mut std::sync::Arc::make_mut(slide_arc).shapes, deckcraft_model::ShapeId(shape_id))
+            && let Some(sh) = slideswaraq_model::find_shape_mut(&mut std::sync::Arc::make_mut(slide_arc).shapes, slideswaraq_model::ShapeId(shape_id))
             && let ShapeKind::Opaque { preview, .. } = &mut sh.kind
         {
             *preview = Some(media_id);
@@ -488,40 +488,40 @@ fn post_import_timing(bytes: &[u8], pres: &mut Presentation) {
     if !need_builds && !need_media && !need_ole {
         return;
     }
-    let Ok(mut pkg) = craft_opc::LazyPackage::open(bytes, &craft_pptx::LIMITS) else {
+    let Ok(mut pkg) = waraq_opc::LazyPackage::open(bytes, &waraq_pptx::LIMITS) else {
         return;
     };
     let root_rels = pkg.rels("").unwrap_or_default();
     let pres_path = root_rels.first("officeDocument").map(|r| r.target.clone()).unwrap_or_else(|| "ppt/presentation.xml".into());
-    let Ok(Some(pres_bytes)) = pkg.read_limited(&pres_path, craft_pptx::MAX_XML_PART as u64) else {
+    let Ok(Some(pres_bytes)) = pkg.read_limited(&pres_path, waraq_pptx::MAX_XML_PART as u64) else {
         return;
     };
-    let Ok(pres_el) = craft_drawingml::xmlx::parse(&pres_bytes) else {
+    let Ok(pres_el) = waraq_drawingml::xmlx::parse(&pres_bytes) else {
         return;
     };
     let pres_rels = pkg.rels(&pres_path).unwrap_or_default();
-    let Some(list) = pres_el.child(craft_xml::Local("sldIdLst")) else {
+    let Some(list) = pres_el.child(waraq_xml::Local("sldIdLst")) else {
         return;
     };
-    for (i, s) in list.children(craft_xml::Local("sldId")).take(MAX_SLIDE_ENTRIES).enumerate() {
+    for (i, s) in list.children(waraq_xml::Local("sldId")).take(MAX_SLIDE_ENTRIES).enumerate() {
         let Some(target) = s.attr_local("r:id").and_then(|rid| pres_rels.target(rid)).map(str::to_string) else { continue };
-        let Ok(Some(sb)) = pkg.read_limited(&target, craft_pptx::MAX_XML_PART as u64) else { continue };
-        let Ok(se) = craft_drawingml::xmlx::parse(&sb) else { continue };
+        let Ok(Some(sb)) = pkg.read_limited(&target, waraq_pptx::MAX_XML_PART as u64) else { continue };
+        let Ok(se) = waraq_drawingml::xmlx::parse(&sb) else { continue };
         if need_ole && pres.slides.get(i).is_some_and(|sl| has_unpreviewed_ole_shapes(&sl.shapes)) {
             apply_ole_vml_previews(&mut pkg, &target, &se, pres, i);
         }
         let Some(slide_arc) = pres.slides.get_mut(i) else { break };
-        let Some(timing) = se.child(craft_xml::Local("timing")) else { continue };
+        let Some(timing) = se.child(waraq_xml::Local("timing")) else { continue };
         if need_media && has_media_shapes(&slide_arc.shapes) {
             apply_media_timing(timing, &mut std::sync::Arc::make_mut(slide_arc).shapes);
         }
         if need_builds {
             let mut info = SlideTimingInfo::default();
             collect_timing_offsets(timing, 0, &mut info.offsets, 0);
-            if let Some(bld_lst) = timing.child(craft_xml::Local("bldLst")) {
-                for b in bld_lst.children(craft_xml::Local("bldP")) {
+            if let Some(bld_lst) = timing.child(waraq_xml::Local("bldLst")) {
+                for b in bld_lst.children(waraq_xml::Local("bldP")) {
                     if b.attr_local("build").unwrap_or("") != "p"
-                        && let Some(spid) = b.attr_local("spid").and_then(craft_xml::value::to_u32_lossy)
+                        && let Some(spid) = b.attr_local("spid").and_then(waraq_xml::value::to_u32_lossy)
                     {
                         info.opt_out.insert(spid);
                     }
@@ -532,17 +532,17 @@ fn post_import_timing(bytes: &[u8], pres: &mut Presentation) {
     }
 }
 
-fn span_ms(a: &deckcraft_model::anim::Animation) -> u32 {
+fn span_ms(a: &slideswaraq_model::anim::Animation) -> u32 {
     let iterations = if a.repeat == u32::MAX || a.repeat <= 1 { 1 } else { a.repeat.min(1_000) };
     a.duration_ms.saturating_mul(if a.auto_reverse { 2 } else { 1 }).saturating_mul(iterations)
 }
 
-fn flat_starts(anims: &[&deckcraft_model::anim::Animation]) -> Vec<u32> {
+fn flat_starts(anims: &[&slideswaraq_model::anim::Animation]) -> Vec<u32> {
     let (mut begin, mut end) = (0u32, 0u32);
     anims
         .iter()
         .map(|a| {
-            if a.start == deckcraft_model::anim::AnimStart::AfterPrevious {
+            if a.start == slideswaraq_model::anim::AnimStart::AfterPrevious {
                 begin = end;
             }
             let start = begin.saturating_add(a.delay_ms);
@@ -552,8 +552,8 @@ fn flat_starts(anims: &[&deckcraft_model::anim::Animation]) -> Vec<u32> {
         .collect()
 }
 
-fn plays_as_build(effects: &[&deckcraft_model::anim::Animation], offsets: &[u32], text: &deckcraft_model::text::TextBody) -> bool {
-    use deckcraft_model::anim::{AnimStart, Animation, BuildRole, build_filled, paragraph_build_roles};
+fn plays_as_build(effects: &[&slideswaraq_model::anim::Animation], offsets: &[u32], text: &slideswaraq_model::text::TextBody) -> bool {
+    use slideswaraq_model::anim::{AnimStart, Animation, BuildRole, build_filled, paragraph_build_roles};
     let Some(first) = effects.first() else { return false };
     let off0 = offsets.first().copied().unwrap_or(0);
     let flat = flat_starts(effects);
@@ -590,8 +590,8 @@ fn plays_as_build(effects: &[&deckcraft_model::anim::Animation], offsets: &[u32]
     matched == effects.len()
 }
 
-fn fold_slide_paragraph_builds(slide: &mut deckcraft_model::Slide, info: &SlideTimingInfo) {
-    use deckcraft_model::anim::{Animation, TextBuild};
+fn fold_slide_paragraph_builds(slide: &mut slideswaraq_model::Slide, info: &SlideTimingInfo) {
+    use slideswaraq_model::anim::{Animation, TextBuild};
     let same = |x: &Animation, y: &Animation| {
         x.paragraph.is_some()
             && y.paragraph.is_some()
@@ -605,7 +605,7 @@ fn fold_slide_paragraph_builds(slide: &mut deckcraft_model::Slide, info: &SlideT
     for run in slide.animations.chunk_by(same) {
         let effects: Vec<&Animation> = run.iter().collect();
         let offsets: Vec<u32> = run.iter().map(|a| a.paragraph.and_then(|p| info.offsets.get(&(a.shape.0, p)).copied()).unwrap_or(0)).collect();
-        let text = effects.first().and_then(|a| deckcraft_model::find_shape(&slide.shapes, a.shape)).and_then(|s| s.text.as_ref());
+        let text = effects.first().and_then(|a| slideswaraq_model::find_shape(&slide.shapes, a.shape)).and_then(|s| s.text.as_ref());
         if run.len() > 1
             && let (Some(first), Some(text)) = (effects.first(), text)
             && !info.opt_out.contains(&first.shape.0)
@@ -622,7 +622,7 @@ fn fold_slide_paragraph_builds(slide: &mut deckcraft_model::Slide, info: &SlideT
 /// Read a `.pptx` / `.potx` / `.ppsx` package.
 pub fn import(bytes: &[u8]) -> Result<Presentation, PptxError> {
     preflight_slides(bytes)?;
-    let mut pres = craft_pptx::import(bytes, &DeckDefaults).map(convert::pres_from_craft)?;
+    let mut pres = waraq_pptx::import(bytes, &DeckDefaults).map(convert::pres_from_waraq)?;
     post_import_timing(bytes, &mut pres);
     Ok(pres)
 }
@@ -639,9 +639,9 @@ pub fn import_checked(bytes: &[u8]) -> Result<(Presentation, Vec<String>), PptxE
 /// keeps its leading rows); the file still opens.
 pub fn import_report(bytes: &[u8]) -> Result<(Presentation, Vec<String>, Vec<String>), PptxError> {
     let mut missing = preflight_slides(bytes)?;
-    let (p, lost, warnings) = craft_pptx::import_report(bytes, &DeckDefaults)?;
+    let (p, lost, warnings) = waraq_pptx::import_report(bytes, &DeckDefaults)?;
     missing.extend(lost);
-    let mut pres = convert::pres_from_craft(p);
+    let mut pres = convert::pres_from_waraq(p);
     post_import_timing(bytes, &mut pres);
     Ok((pres, missing, warnings))
 }
@@ -651,15 +651,15 @@ pub fn import_report(bytes: &[u8]) -> Result<(Presentation, Vec<String>, Vec<Str
 #[doc(hidden)]
 pub fn import_with_chart_budget(bytes: &[u8], points: usize) -> Result<Presentation, PptxError> {
     preflight_slides(bytes)?;
-    let mut pres = craft_pptx::import_with_chart_budget(bytes, &DeckDefaults, points).map(convert::pres_from_craft)?;
+    let mut pres = waraq_pptx::import_with_chart_budget(bytes, &DeckDefaults, points).map(convert::pres_from_waraq)?;
     post_import_timing(bytes, &mut pres);
     Ok(pres)
 }
 
 /// Read the theme of a `.thmx` file, or of a `.pptx` / `.potx`'s first master, with its media.
-pub fn import_theme(bytes: &[u8]) -> Result<(deckcraft_model::theme::Theme, Vec<deckcraft_model::MediaItem>), PptxError> {
-    let (theme, media) = craft_pptx::import_theme(bytes)?;
-    Ok((convert::theme_from_craft(theme), media.into_iter().map(convert::media_item_from_craft).collect()))
+pub fn import_theme(bytes: &[u8]) -> Result<(slideswaraq_model::theme::Theme, Vec<slideswaraq_model::MediaItem>), PptxError> {
+    let (theme, media) = waraq_pptx::import_theme(bytes)?;
+    Ok((convert::theme_from_waraq(theme), media.into_iter().map(convert::media_item_from_waraq).collect()))
 }
 
 fn shapes_have_over_cap_table(shapes: &[Shape]) -> bool {
@@ -678,13 +678,13 @@ fn check_table_caps(p: &Presentation) -> Result<(), PptxError> {
     if over {
         return Err(PptxError::Unsupported(format!(
             "a table has more than {} cells; export refused rather than drop rows",
-            deckcraft_model::table::MAX_CELLS
+            slideswaraq_model::table::MAX_CELLS
         )));
     }
     Ok(())
 }
 
-fn media_needs_timing(clip: &deckcraft_model::MediaClip) -> bool {
+fn media_needs_timing(clip: &slideswaraq_model::MediaClip) -> bool {
     clip.autoplay
         || (clip.volume - 1.0).abs() > 1e-6
         || clip.hide_while_not_playing
@@ -697,13 +697,13 @@ fn media_needs_timing(clip: &deckcraft_model::MediaClip) -> bool {
 fn assign_spids<'a>(shapes: &'a [Shape], mut visit: impl FnMut(u32, &'a Shape)) {
     let mut used = std::collections::HashSet::new();
     let mut max = 1u32;
-    deckcraft_model::walk(shapes, &mut |s, _| {
+    slideswaraq_model::walk(shapes, &mut |s, _| {
         if s.id.0 >= 2 && s.id.0 < i32::MAX as u32 {
             max = max.max(s.id.0);
         }
     });
     let mut next = max;
-    deckcraft_model::walk(shapes, &mut |s, _| {
+    slideswaraq_model::walk(shapes, &mut |s, _| {
         let spid = if s.id.0 >= 2 && s.id.0 < i32::MAX as u32 && !used.contains(&s.id.0) {
             s.id.0
         } else {
@@ -715,7 +715,7 @@ fn assign_spids<'a>(shapes: &'a [Shape], mut visit: impl FnMut(u32, &'a Shape)) 
     });
 }
 
-fn collect_export_media(shapes: &[Shape]) -> Vec<(u32, &deckcraft_model::MediaClip)> {
+fn collect_export_media(shapes: &[Shape]) -> Vec<(u32, &slideswaraq_model::MediaClip)> {
     let mut media = Vec::new();
     assign_spids(shapes, |spid, s| {
         if let ShapeKind::Media(clip) = &s.kind
@@ -730,7 +730,7 @@ fn collect_export_media(shapes: &[Shape]) -> Vec<(u32, &deckcraft_model::MediaCl
 fn collect_grp_fill_pic_spids(shapes: &[Shape]) -> std::collections::HashSet<u32> {
     let mut spids = std::collections::HashSet::new();
     assign_spids(shapes, |spid, s| {
-        if s.fill == Some(deckcraft_model::style::Fill::Group)
+        if s.fill == Some(slideswaraq_model::style::Fill::Group)
             && matches!(s.kind, ShapeKind::Picture { .. } | ShapeKind::Opaque { preview: Some(_), .. })
         {
             spids.insert(spid);
@@ -739,7 +739,7 @@ fn collect_grp_fill_pic_spids(shapes: &[Shape]) -> std::collections::HashSet<u32
     spids
 }
 
-fn write_media_node(w: &mut craft_xml::Writer, id: &mut u32, spid: u32, clip: &deckcraft_model::MediaClip) {
+fn write_media_node(w: &mut waraq_xml::Writer, id: &mut u32, spid: u32, clip: &slideswaraq_model::MediaClip) {
     let tag = if clip.video { "p:video" } else { "p:audio" };
     let mut t = w.tag(tag);
     if clip.video && clip.full_screen {
@@ -775,12 +775,12 @@ fn write_media_node(w: &mut craft_xml::Writer, id: &mut u32, spid: u32, clip: &d
     w.close();
 }
 
-fn max_ctn_id(e: &craft_xml::El, max_id: &mut u32, depth: usize) {
+fn max_ctn_id(e: &waraq_xml::El, max_id: &mut u32, depth: usize) {
     if depth > 64 {
         return;
     }
-    if e.is(craft_xml::Local("cTn"))
-        && let Some(id) = e.attr_local("id").and_then(craft_xml::value::to_u32_lossy)
+    if e.is(waraq_xml::Local("cTn"))
+        && let Some(id) = e.attr_local("id").and_then(waraq_xml::value::to_u32_lossy)
     {
         *max_id = (*max_id).max(id);
     }
@@ -789,15 +789,15 @@ fn max_ctn_id(e: &craft_xml::El, max_id: &mut u32, depth: usize) {
     }
 }
 
-fn patch_slide_media_timing(xml_bytes: &[u8], media: &[(u32, &deckcraft_model::MediaClip)]) -> Vec<u8> {
+fn patch_slide_media_timing(xml_bytes: &[u8], media: &[(u32, &slideswaraq_model::MediaClip)]) -> Vec<u8> {
     let Ok(mut xml) = String::from_utf8(xml_bytes.to_vec()) else {
         return xml_bytes.to_vec();
     };
     let mut next_id = 1u32;
-    if let Ok(el) = craft_drawingml::xmlx::parse(xml_bytes) {
+    if let Ok(el) = waraq_drawingml::xmlx::parse(xml_bytes) {
         max_ctn_id(&el, &mut next_id, 0);
     }
-    let mut w = craft_xml::Writer::new();
+    let mut w = waraq_xml::Writer::new();
     for &(spid, clip) in media {
         write_media_node(&mut w, &mut next_id, spid, clip);
     }
@@ -890,7 +890,7 @@ fn patch_pic_grp_fill(xml_bytes: &[u8], spids: &std::collections::HashSet<u32>) 
 fn collect_large_geom_adjs(shapes: &[Shape]) -> Vec<(u32, &[f64])> {
     let mut out = Vec::new();
     assign_spids(shapes, |spid, s| {
-        if let deckcraft_model::Geom::Preset { adj, .. } = &s.geom
+        if let slideswaraq_model::Geom::Preset { adj, .. } = &s.geom
             && adj.iter().any(|v| v.is_finite() && (v.round() < -2.0e9 || v.round() > 2.0e9))
         {
             out.push((spid, adj.as_slice()));
@@ -948,23 +948,23 @@ fn patch_large_geom_adjs(xml_bytes: &[u8], adjs: &[(u32, &[f64])]) -> Vec<u8> {
 }
 
 fn patch_exported_slides(p: &Presentation, bytes: Vec<u8>) -> Result<Vec<u8>, PptxError> {
-    let slide_media: Vec<Vec<(u32, &deckcraft_model::MediaClip)>> = p.slides.iter().map(|s| collect_export_media(&s.shapes)).collect();
+    let slide_media: Vec<Vec<(u32, &slideswaraq_model::MediaClip)>> = p.slides.iter().map(|s| collect_export_media(&s.shapes)).collect();
     let slide_grp_pics: Vec<std::collections::HashSet<u32>> = p.slides.iter().map(|s| collect_grp_fill_pic_spids(&s.shapes)).collect();
     let slide_adjs: Vec<Vec<(u32, &[f64])>> = p.slides.iter().map(|s| collect_large_geom_adjs(&s.shapes)).collect();
     if slide_media.iter().all(Vec::is_empty) && slide_grp_pics.iter().all(std::collections::HashSet::is_empty) && slide_adjs.iter().all(Vec::is_empty)
     {
         return Ok(bytes);
     }
-    let pkg = craft_opc::Package::open(&bytes, &craft_pptx::LIMITS).map_err(|e| PptxError::Write(e.to_string()))?;
+    let pkg = waraq_opc::Package::open(&bytes, &waraq_pptx::LIMITS).map_err(|e| PptxError::Write(e.to_string()))?;
     let root_rels = pkg.rels("");
     let pres_path = root_rels.first("officeDocument").map(|r| r.target.clone()).unwrap_or_else(|| "ppt/presentation.xml".into());
     let pres_rels = pkg.rels(&pres_path);
     let mut patches: std::collections::HashMap<String, Vec<u8>> = std::collections::HashMap::new();
     if let Some(pres_bytes) = pkg.get(&pres_path)
-        && let Ok(pres_el) = craft_drawingml::xmlx::parse(pres_bytes)
-        && let Some(list) = pres_el.child(craft_xml::Local("sldIdLst"))
+        && let Ok(pres_el) = waraq_drawingml::xmlx::parse(pres_bytes)
+        && let Some(list) = pres_el.child(waraq_xml::Local("sldIdLst"))
     {
-        for (i, s) in list.children(craft_xml::Local("sldId")).enumerate() {
+        for (i, s) in list.children(waraq_xml::Local("sldId")).enumerate() {
             let media = slide_media.get(i).map(Vec::as_slice).unwrap_or(&[]);
             let grp_pics = slide_grp_pics.get(i);
             let adjs = slide_adjs.get(i).map(Vec::as_slice).unwrap_or(&[]);
@@ -998,13 +998,13 @@ fn patch_exported_slides(p: &Presentation, bytes: Vec<u8>) -> Result<Vec<u8>, Pp
             Some((name.to_string(), data))
         })
         .collect();
-    craft_opc::zip_entries(&entries).map_err(|e| PptxError::Write(e.to_string()))
+    waraq_opc::zip_entries(&entries).map_err(|e| PptxError::Write(e.to_string()))
 }
 
 /// Write a `.pptx` package.
 pub fn export(p: &Presentation) -> Result<Vec<u8>, PptxError> {
     check_table_caps(p)?;
-    let bytes = craft_pptx::export(&convert::pres_to_craft(p), &DeckDefaults)?;
+    let bytes = waraq_pptx::export(&convert::pres_to_waraq(p), &DeckDefaults)?;
     patch_exported_slides(p, bytes)
 }
 
@@ -1013,7 +1013,7 @@ pub fn export(p: &Presentation) -> Result<Vec<u8>, PptxError> {
 pub fn export_as(p: &Presentation, ext: &str) -> Result<Vec<u8>, PptxError> {
     check_table_caps(p)?;
     let ext = ext.trim_start_matches('.').to_ascii_lowercase();
-    let bytes = craft_pptx::export_as(&convert::pres_to_craft(p), &DeckDefaults, &ext)?;
+    let bytes = waraq_pptx::export_as(&convert::pres_to_waraq(p), &DeckDefaults, &ext)?;
     patch_exported_slides(p, bytes)
 }
 
@@ -1021,7 +1021,7 @@ pub fn export_as(p: &Presentation, ext: &str) -> Result<Vec<u8>, PptxError> {
 mod import_theme_tests {
     use std::io::{Read, Write};
 
-    use deckcraft_model::Presentation;
+    use slideswaraq_model::Presentation;
 
     fn custom() -> Presentation {
         let mut p = Presentation::default();
@@ -1029,7 +1029,7 @@ mod import_theme_tests {
         m.theme.name = "Harbour".into();
         m.theme.fonts.major.latin = "Lato".into();
         m.theme.fonts.minor.latin = "Source Sans 3".into();
-        m.theme.colors.set(deckcraft_color::SchemeSlot::Accent1, deckcraft_color::Rgba::rgb(0x12, 0x34, 0x56));
+        m.theme.colors.set(slideswaraq_color::SchemeSlot::Accent1, slideswaraq_color::Rgba::rgb(0x12, 0x34, 0x56));
         p
     }
 
@@ -1057,7 +1057,7 @@ mod import_theme_tests {
             assert_eq!(t.name, "Harbour");
             assert_eq!(t.fonts.major.latin, "Lato");
             assert_eq!(t.fonts.minor.latin, "Source Sans 3");
-            assert_eq!(t.colors.get(deckcraft_color::SchemeSlot::Accent1), deckcraft_color::Rgba::rgb(0x12, 0x34, 0x56));
+            assert_eq!(t.colors.get(slideswaraq_color::SchemeSlot::Accent1), slideswaraq_color::Rgba::rgb(0x12, 0x34, 0x56));
         }
     }
 
@@ -1073,8 +1073,8 @@ mod import_theme_tests {
 
 #[cfg(test)]
 mod table_direction_tests {
-    use deckcraft_model::table::{Cell, Table};
-    use deckcraft_model::{Presentation, Shape, ShapeId, ShapeKind, defaults};
+    use slideswaraq_model::table::{Cell, Table};
+    use slideswaraq_model::{Presentation, Shape, ShapeId, ShapeKind, defaults};
     use std::sync::Arc;
 
     fn table(p: &Presentation) -> &Table {
@@ -1114,7 +1114,7 @@ mod table_direction_tests {
     fn over_cap_table_export_is_refused() {
         let mut p = defaults::new_presentation(None);
         let mut t = Table::new(1, 2, 200.0, 30.0);
-        t.rows.resize_with(deckcraft_model::table::MAX_CELLS / 2 + 1, || deckcraft_model::table::Row {
+        t.rows.resize_with(slideswaraq_model::table::MAX_CELLS / 2 + 1, || slideswaraq_model::table::Row {
             height: 20.0,
             cells: vec![Cell::new("x"), Cell::new("y")],
         });
@@ -1127,18 +1127,18 @@ mod table_direction_tests {
     #[test]
     fn over_cap_table_on_notes_and_handout_master_is_refused() {
         let mut t = Table::new(1, 2, 200.0, 30.0);
-        t.rows.resize_with(deckcraft_model::table::MAX_CELLS / 2 + 1, || deckcraft_model::table::Row {
+        t.rows.resize_with(slideswaraq_model::table::MAX_CELLS / 2 + 1, || slideswaraq_model::table::Row {
             height: 20.0,
             cells: vec![Cell::new("x"), Cell::new("y")],
         });
         let mut p_notes = defaults::new_presentation(None);
         let shape = Shape { id: ShapeId(p_notes.alloc_id().expect("id")), kind: ShapeKind::Table(t.clone()), ..Default::default() };
-        p_notes.notes_master = Some(Arc::new(deckcraft_model::Master { name: "Notes".into(), shapes: vec![shape], ..Default::default() }));
+        p_notes.notes_master = Some(Arc::new(slideswaraq_model::Master { name: "Notes".into(), shapes: vec![shape], ..Default::default() }));
         assert!(matches!(crate::export(&p_notes), Err(crate::PptxError::Unsupported(_))));
 
         let mut p_handout = defaults::new_presentation(None);
         let shape = Shape { id: ShapeId(p_handout.alloc_id().expect("id")), kind: ShapeKind::Table(t), ..Default::default() };
-        p_handout.handout_master = Some(Arc::new(deckcraft_model::Master { name: "Handout".into(), shapes: vec![shape], ..Default::default() }));
+        p_handout.handout_master = Some(Arc::new(slideswaraq_model::Master { name: "Handout".into(), shapes: vec![shape], ..Default::default() }));
         assert!(matches!(crate::export(&p_handout), Err(crate::PptxError::Unsupported(_))));
     }
 }
@@ -1180,8 +1180,8 @@ mod shape_owner_scoping_tests {
 mod group_fill_roundtrip_tests {
     use std::io::Read;
 
-    use deckcraft_model::style::{Fill, PictureFill, PictureMode};
-    use deckcraft_model::{Shape, ShapeId, ShapeKind, Xfrm, defaults};
+    use slideswaraq_model::style::{Fill, PictureFill, PictureMode};
+    use slideswaraq_model::{Shape, ShapeId, ShapeKind, Xfrm, defaults};
     use std::sync::Arc;
 
     #[test]

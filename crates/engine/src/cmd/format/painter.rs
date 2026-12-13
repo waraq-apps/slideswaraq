@@ -11,7 +11,7 @@ pub struct Painted {
     pub fill: Option<Fill>,
     pub line: Option<Line>,
     pub effects: Option<Effects>,
-    pub style: Option<deckcraft_model::ShapeStyle>,
+    pub style: Option<slideswaraq_model::ShapeStyle>,
 }
 
 /// Keeps disarming available when the source selection has gone away.
@@ -140,16 +140,16 @@ pub(super) fn font_add(_s: &mut Session, p: &Value) -> Result<Value> {
     if data.len() > 64 << 20 {
         return Err(bad("font.add", "font file larger than 64 MB"));
     }
-    let faces = deckcraft_fonts::FontDb::global().add_font(data);
+    let faces = slideswaraq_fonts::FontDb::global().add_font(data);
     if faces == 0 {
-        return Err(bad("font.add", "not a font DeckCraft can read (or already added)"));
+        return Err(bad("font.add", "not a font SlidesWaraq can read (or already added)"));
     }
     Ok(json!({"faces": faces}))
 }
 
 /// Refreshes installed fonts through the catalogue adapter shared by rendering and the picker.
 pub(super) fn font_rescan(_s: &mut Session, _p: &Value) -> Result<Value> {
-    let db = deckcraft_fonts::FontDb::global();
+    let db = slideswaraq_fonts::FontDb::global();
     let faces = db.load_system_fonts();
     Ok(json!({"faces": faces, "families": db.families().len()}))
 }

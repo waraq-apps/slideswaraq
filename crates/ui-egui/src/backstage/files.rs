@@ -1,21 +1,21 @@
 use std::borrow::Cow;
 
-use craft::behavior::{Selection, keyed};
-use craft::ui::buttons::{Button, ControlPlace, Link};
-use craft::ui::contract::{
+use waraq::behavior::{Selection, keyed};
+use waraq::ui::buttons::{Button, ControlPlace, Link};
+use waraq::ui::contract::{
     ActivateOn, Bind, BodyCx, CollectionEvent, LeastWidth, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing,
     clicked,
 };
-use craft::ui::display::{Divider, Picture, PictureSize, Shade, Text};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow, ThumbAspect, ThumbSize};
-use craft::ui::runtime::env::with_env;
+use waraq::ui::display::{Divider, Picture, PictureSize, Shade, Text};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow, ThumbAspect, ThumbSize};
+use waraq::ui::runtime::env::with_env;
 
-use craft::ui::sections::{HeaderStrength, Section};
-use craft::ui::shell::{RecentFile, RecentList, RecentRemove, StartAction};
-use craft::ui::style::TypeRole;
-use craft::ui::text::TextField;
-use craft::ui::tile_grid::{CaptionPlace, CaptionType, GridZoom, Tile, TileGrid};
+use waraq::ui::sections::{HeaderStrength, Section};
+use waraq::ui::shell::{RecentFile, RecentList, RecentRemove, StartAction};
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::TextField;
+use waraq::ui::tile_grid::{CaptionPlace, CaptionType, GridZoom, Tile, TileGrid};
 
 use super::{Backstage, Icon, Outcome, Page, SlideApp, Ui, Value, json};
 
@@ -31,7 +31,7 @@ struct NewTile {
     key: NewChoice,
     label: String,
     detail: String,
-    theme: Option<deckcraft_model::Theme>,
+    theme: Option<slideswaraq_model::Theme>,
 }
 
 impl NewTile {
@@ -46,7 +46,7 @@ fn theme_tiles(query: &str, limit: usize, blank: bool) -> Vec<NewTile> {
     if blank {
         tiles.push(NewTile::blank());
     }
-    let themes = deckcraft_model::theme::builtin_themes();
+    let themes = slideswaraq_model::theme::builtin_themes();
     tiles.extend(themes.iter().filter(|theme| query.is_empty() || theme.name.to_lowercase().contains(&query)).take(limit).map(|theme| NewTile {
         key: NewChoice::Theme(theme.name.clone()),
         label: theme.name.clone(),
@@ -58,15 +58,15 @@ fn theme_tiles(query: &str, limit: usize, blank: bool) -> Vec<NewTile> {
             key: NewChoice::Sample,
             label: tl!("Sample deck: Northern Lights").into(),
             detail: String::new(),
-            theme: themes.into_iter().find(|theme| theme.name == "DeckCraft"),
+            theme: themes.into_iter().find(|theme| theme.name == "SlidesWaraq"),
         });
     }
     tiles
 }
 
 fn template_tiles(query: &str, limit: usize) -> Vec<NewTile> {
-    let themes = deckcraft_model::theme::builtin_themes();
-    deckcraft_engine::templates::matching(query)
+    let themes = slideswaraq_model::theme::builtin_themes();
+    slideswaraq_engine::templates::matching(query)
         .into_iter()
         .take(limit)
         .map(|starter| NewTile {
@@ -127,7 +127,7 @@ fn show_tiles(app: &mut SlideApp, ui: &mut Ui, label: &'static str, tiles: &[New
                     let _ = app.run("file.new", json!({"template": name}));
                 }
                 NewChoice::Sample => {
-                    if let Err(error) = deckcraft_engine::sample::open_sample(&mut app.session) {
+                    if let Err(error) = slideswaraq_engine::sample::open_sample(&mut app.session) {
                         app.set_status(error.to_string());
                     }
                 }
@@ -175,7 +175,7 @@ fn recent_actions(app: &mut SlideApp, actions: Vec<StartAction>) {
             }
             StartAction::ClearRecent => app.ui.recent.clear(),
             #[cfg(not(target_arch = "wasm32"))]
-            StartAction::RevealRecent(path) if craft::platform::open::CAN_REVEAL => {
+            StartAction::RevealRecent(path) if waraq::platform::open::CAN_REVEAL => {
                 // PLAN: assumed SlideApp::reveal_file(&mut self, path: std::path::PathBuf) (shell-w11)
                 app.reveal_file(path);
             }
@@ -187,11 +187,11 @@ fn recent_actions(app: &mut SlideApp, actions: Vec<StartAction>) {
 /// Home is also the start screen when no presentation is open.
 pub(super) fn home(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &mut Backstage, out: &mut Outcome) {
     Row::new().show(ui, |ui, _| {
-        // PLAN: assumed assets/app-icon/deckcraft-mark.svg (dialogs-w18)
-        let _ = Picture::svg(tl!("DeckCraft"), include_bytes!("../../../../assets/app-icon/deckcraft-mark.svg"))
+        // PLAN: assumed assets/app-icon/slideswaraq-mark.svg (dialogs-w18)
+        let _ = Picture::svg(tl!("SlidesWaraq"), include_bytes!("../../../../assets/app-icon/slideswaraq-mark.svg"))
             .extent(PictureSize::Thumb(ThumbSize::Medium))
             .show(ui);
-        let _ = Text::new(tl!("DeckCraft")).role(TypeRole::Display).show(ui);
+        let _ = Text::new(tl!("SlidesWaraq")).role(TypeRole::Display).show(ui);
     });
     // Plain page headings, as the New page's, with the link to the rest at their end.
     let heading = |title: &'static str| Section::fixed(tl!(title)).strength(HeaderStrength::Heading).quiet_header();
@@ -223,7 +223,6 @@ pub(super) fn home(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &m
     if app.ui.recent.len() > 8 && clicked(&Link::new(tl!("More presentations")).show(ui)) {
         out.page = Some(Page::Open);
     }
-    let _ = Link::new(tl!("Join the ArtCraft community on Discord")).url(deckcraft_engine::links::DISCORD).show(ui);
 }
 
 /// A blank presentation, every matching theme and the starter templates.

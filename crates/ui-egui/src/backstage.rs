@@ -7,9 +7,9 @@
 //! [`SlideApp::print_pdf`], [`SlideApp::save_as_dialog`]); the state here is UI-only and never
 //! saved. Recent presentations are listed by path: nothing on disk is read until one is picked.
 
-use craft::menu::ribbon::{BackLook, BackstageEntry, BackstageEvent, BackstageView};
-use craft::ui::contract::{BodyCx, Show as _};
-use craft::ui::display::Text;
+use waraq::menu::ribbon::{BackLook, BackstageEntry, BackstageEvent, BackstageView};
+use waraq::ui::contract::{BodyCx, Show as _};
+use waraq::ui::display::Text;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -200,7 +200,7 @@ pub struct Backstage {
     pub print_hidden: bool,
     /// Draws a frame around slides in printed output.
     pub print_frame: bool,
-    /// Notes and handouts: a paper id from [`deckcraft_engine::cmd::file::PAPERS`] and its orientation.
+    /// Notes and handouts: a paper id from [`slideswaraq_engine::cmd::file::PAPERS`] and its orientation.
     pub print_paper: &'static str,
     /// Uses landscape paper for notes and handouts.
     pub print_landscape: bool,
@@ -315,7 +315,7 @@ pub(crate) fn page(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
     let document = view_entries(document);
     let bottom = view_entries(bottom);
     // Measuring does not consume the request: the real pass takes it once.
-    let focus_shown = !craft::ui::runtime::measure::active(ui.ctx()) && std::mem::take(&mut bs.focus_shown);
+    let focus_shown = !waraq::ui::runtime::measure::active(ui.ctx()) && std::mem::take(&mut bs.focus_shown);
     let mut view = BackstageView::new(Nav::Page(bs.page))
         .back(has_doc)
         .back_look(BackLook::Glyph)
@@ -329,7 +329,7 @@ pub(crate) fn page(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
     let mut out = Outcome::default();
     let shown = view.show(ui, cx, |ui, cx| {
         if let Some(message) = app.fresh_status() {
-            let _ = Text::new(message.to_owned()).tone(craft::theme::variant::Tone::Accent).show(ui);
+            let _ = Text::new(message.to_owned()).tone(waraq::theme::variant::Tone::Accent).show(ui);
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
         }
         match bs.page {

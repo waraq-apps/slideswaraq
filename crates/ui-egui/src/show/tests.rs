@@ -10,10 +10,10 @@ use super::zoom::GOTO_DIGITS;
 use super::{BackKey, Blank, Show, ShowZoomInputs, state_for};
 use crate::test_harness::{harness, harness_with};
 use crate::{Services, SlideApp};
-use craft::behavior::kurbo::{Point, Size};
-use craft::behavior::{Cursor, CursorIcon, PaintedCursor};
-use deckcraft_anim::{ShowAction, ShowState, StepStamp, Timeline, TriggerPlay};
-use deckcraft_model::{Presentation, ShapeId};
+use waraq::behavior::kurbo::{Point, Size};
+use waraq::behavior::{Cursor, CursorIcon, PaintedCursor};
+use slideswaraq_anim::{ShowAction, ShowState, StepStamp, Timeline, TriggerPlay};
+use slideswaraq_model::{Presentation, ShapeId};
 use egui::{Pos2, Rect, pos2, vec2};
 use serde_json::json;
 use std::sync::Arc;
@@ -22,7 +22,7 @@ use std::sync::Arc;
 /// is below it and other videos stay out of that overlay.
 #[test]
 fn shapes_above_a_playing_video_are_the_overlay() {
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     for _ in 0..3 {
         session.execute("shape.insert", &json!({"preset": "rect", "rect": [0.0, 0.0, 100.0, 100.0]})).unwrap();
     }
@@ -32,7 +32,7 @@ fn shapes_above_a_playing_video_are_the_overlay() {
     let keep = slide.shapes.len() - 3;
     slide.shapes.drain(..keep);
     let ids: Vec<ShapeId> = slide.shapes.iter().map(|s| s.id).collect();
-    slide.shapes[1].kind = deckcraft_model::ShapeKind::Media(deckcraft_model::MediaClip { video: true, ..Default::default() });
+    slide.shapes[1].kind = slideswaraq_model::ShapeKind::Media(slideswaraq_model::MediaClip { video: true, ..Default::default() });
     // Video in the middle: the shape above it is drawn over it.
     assert_eq!(below_playing_video(&doc, 0, &[ids[1]]), vec![ids[0], ids[1]]);
     // Video on top: nothing above it, the frame is painted last as before.
@@ -46,10 +46,10 @@ fn shapes_above_a_playing_video_are_the_overlay() {
 /// the group. The overlay must keep group transforms and inherited fills, but not redraw lower siblings.
 #[test]
 fn grouped_video_preserves_caption_and_sibling_pixels() {
-    use deckcraft_color::Rgba;
-    use deckcraft_geom::Xfrm;
-    use deckcraft_model::style::{ColorRef, Fill};
-    use deckcraft_model::{Shape, ShapeKind};
+    use slideswaraq_color::Rgba;
+    use slideswaraq_geom::Xfrm;
+    use slideswaraq_model::style::{ColorRef, Fill};
+    use slideswaraq_model::{Shape, ShapeKind};
 
     let rect = |id, x, y, w, h, fill| Shape { id: ShapeId(id), xfrm: Some(Xfrm::new(x, y, w, h)), fill: Some(fill), ..Default::default() };
     let solid = |r, g, b| Fill::solid(ColorRef::rgb(Rgba::rgb(r, g, b)));
@@ -57,7 +57,7 @@ fn grouped_video_preserves_caption_and_sibling_pixels() {
     let video = Shape {
         id: ShapeId(7001),
         xfrm: Some(Xfrm::new(0.0, 0.0, 80.0, 40.0)),
-        kind: ShapeKind::Media(deckcraft_model::MediaClip { video: true, ..Default::default() }),
+        kind: ShapeKind::Media(slideswaraq_model::MediaClip { video: true, ..Default::default() }),
         ..Default::default()
     };
     let sibling = rect(7002, 10.0, 10.0, 10.0, 10.0, Fill::Group);
@@ -76,7 +76,7 @@ fn grouped_video_preserves_caption_and_sibling_pixels() {
         ..Default::default()
     };
     let caption = rect(7006, 120.0, 40.0, 20.0, 20.0, solid(220, 180, 0));
-    let mut doc = Presentation { slide_size: deckcraft_geom::Size::new(200.0, 120.0), ..Default::default() };
+    let mut doc = Presentation { slide_size: slideswaraq_geom::Size::new(200.0, 120.0), ..Default::default() };
     Arc::make_mut(&mut doc.slides[0]).shapes = vec![outer, caption];
     let skip = below_playing_video(&doc, 0, &[ShapeId(7001)]);
     assert!(skip.contains(&ShapeId(7000)) && skip.contains(&ShapeId(7001)), "lower sibling and video stay below the overlay");
@@ -95,7 +95,7 @@ fn grouped_video_preserves_caption_and_sibling_pixels() {
 /// #968: idle hiding also applies to the pointing hand over a clickable link or clip.
 #[test]
 fn a_still_cursor_hides_over_a_clickable_shape() {
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     let size = session.active().unwrap().doc.slide_size;
     let r = session.execute("shape.insert", &json!({"preset": "rect", "rect": [0.0, 0.0, size.width, size.height]})).unwrap();
     session.execute("insert.hyperlink", &json!({"url": "https://example.org", "ids": [r["id"]]})).unwrap();
@@ -107,9 +107,9 @@ fn a_still_cursor_hides_over_a_clickable_shape() {
     harness.run_steps(2);
     harness.hover_at(pos2(500.0, 350.0));
     harness.run_steps(2);
-    assert_eq!(craft::ui::runtime::cursor::current(&harness.ctx), Some(Cursor::System(CursorIcon::PointingHand)));
+    assert_eq!(waraq::ui::runtime::cursor::current(&harness.ctx), Some(Cursor::System(CursorIcon::PointingHand)));
     harness.run_steps(12);
-    assert_eq!(craft::ui::runtime::cursor::current(&harness.ctx), Some(Cursor::Painted(PaintedCursor::Hidden)), "still for 3 s: hidden");
+    assert_eq!(waraq::ui::runtime::cursor::current(&harness.ctx), Some(Cursor::Painted(PaintedCursor::Hidden)), "still for 3 s: hidden");
 }
 
 /// `ui.show.hold {t}` reads every clock `t` seconds after the show's start, the page's included: held past the idle
@@ -117,7 +117,7 @@ fn a_still_cursor_hides_over_a_clickable_shape() {
 #[test]
 fn a_held_show_hides_its_bar_by_the_held_clock() {
     use egui_kittest::kittest::Queryable;
-    let session = deckcraft_engine::Session::with_new();
+    let session = slideswaraq_engine::Session::with_new();
     let mut harness =
         harness_with(session, Services::default(), egui_kittest::Harness::builder().with_size(vec2(1000.0, 700.0)).with_step_dt(0.25), |_| {});
     harness.state_mut().ui.presenter_view = false;
@@ -147,7 +147,7 @@ fn the_show_letterboxes_the_slide_in_black() {
             }
         }
     }
-    let session = deckcraft_engine::Session::with_new();
+    let session = slideswaraq_engine::Session::with_new();
     let mut harness = harness_with(session, Services::default(), egui_kittest::Harness::builder().with_size(vec2(1000.0, 700.0)), |_| {});
     harness.state_mut().ui.presenter_view = false;
     harness.run_steps(3);
@@ -166,7 +166,7 @@ fn the_show_letterboxes_the_slide_in_black() {
 /// deck's choices stay targetable; the setting outlives the show and the link still follows.
 #[test]
 fn keep_cursor_visible_leaves_a_still_cursor_over_a_link() {
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     let size = session.active().unwrap().doc.slide_size;
     session.execute("slide.new", &json!({})).unwrap();
     session.execute("slide.go", &json!({"index": 0})).unwrap();
@@ -181,7 +181,7 @@ fn keep_cursor_visible_leaves_a_still_cursor_over_a_link() {
     harness.run_steps(2);
     harness.hover_at(pos2(500.0, 350.0));
     harness.run_steps(14);
-    assert_eq!(craft::ui::runtime::cursor::current(&harness.ctx), Some(Cursor::System(CursorIcon::PointingHand)), "still for 3 s: kept");
+    assert_eq!(waraq::ui::runtime::cursor::current(&harness.ctx), Some(Cursor::System(CursorIcon::PointingHand)), "still for 3 s: kept");
     click_at(&mut harness, pos2(500.0, 350.0));
     harness.run_steps(2);
     assert_eq!(harness.state().show.as_ref().map(|s| s.state.slide), Some(1), "the link still follows");
@@ -197,7 +197,7 @@ fn set_up_slide_show_keeps_the_cursor_visible() {
     use egui_kittest::kittest::Queryable;
 
     let mut harness = harness_with(
-        deckcraft_engine::Session::with_new(),
+        slideswaraq_engine::Session::with_new(),
         Services::default(),
         egui_kittest::Harness::builder().with_size(vec2(1200.0, 800.0)),
         |_| {},
@@ -219,7 +219,7 @@ fn set_up_slide_show_keeps_the_cursor_visible() {
 fn presenter_all_slides_does_not_cover_the_audience_screen() {
     use egui_kittest::kittest::Queryable;
 
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     session.execute("slide.new", &json!({})).unwrap();
     let doc = session.active().unwrap().doc.clone();
     let mut harness = harness_with(session, Services::default(), egui_kittest::Harness::builder().with_size(vec2(1100.0, 700.0)), |_| {});
@@ -248,7 +248,7 @@ fn presenter_all_slides_does_not_cover_the_audience_screen() {
 fn the_reported_grid_cells_are_the_drawn_tiles() {
     use egui_kittest::kittest::Queryable;
 
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     for _ in 0..5 {
         session.execute("slide.new", &json!({})).unwrap();
     }
@@ -295,16 +295,16 @@ fn silent_wav(secs: u32) -> Vec<u8> {
 /// A running show with a seekable clip and a point on its seek track.
 fn show_with_clip() -> (egui_kittest::Harness<'static, SlideApp>, ShapeId, Pos2) {
     let size = vec2(1000.0, 700.0);
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     let id = ShapeId(4000);
     session
         .edit(|doc, _| {
             let media = doc.add_media("clip.wav", "audio/wav", silent_wav(10)).unwrap();
             let (w, h) = (doc.slide_size.width, doc.slide_size.height);
-            let clip = deckcraft_model::MediaClip { media, video: true, volume: 1.0, duration_ms: 10_000, ..Default::default() };
-            let xfrm = deckcraft_geom::Xfrm::new(w * 0.2, h * 0.2, w * 0.6, h * 0.6);
+            let clip = slideswaraq_model::MediaClip { media, video: true, volume: 1.0, duration_ms: 10_000, ..Default::default() };
+            let xfrm = slideswaraq_geom::Xfrm::new(w * 0.2, h * 0.2, w * 0.6, h * 0.6);
             let slide = std::sync::Arc::make_mut(&mut doc.slides[0]);
-            slide.shapes.push(deckcraft_model::Shape { id, xfrm: Some(xfrm), kind: deckcraft_model::ShapeKind::Media(clip), ..Default::default() });
+            slide.shapes.push(slideswaraq_model::Shape { id, xfrm: Some(xfrm), kind: slideswaraq_model::ShapeKind::Media(clip), ..Default::default() });
             Ok(())
         })
         .unwrap();
@@ -316,7 +316,7 @@ fn show_with_clip() -> (egui_kittest::Harness<'static, SlideApp>, ShapeId, Pos2)
     harness.run_steps(2);
     let doc = harness.state().session.active().unwrap().doc.clone();
     let view = harness.state().show.as_ref().unwrap().view;
-    let height = media_bar_height(&harness.ctx, &craft::ui::runtime::env::Env::of_root(&harness.ctx));
+    let height = media_bar_height(&harness.ctx, &waraq::ui::runtime::env::Env::of_root(&harness.ctx));
     let bar = slide_media_bars(view, &doc, 0, height, &[])[0].3;
     let track = pos2(bar.min.x + bar.width() * 0.8, bar.center().y);
     (harness, id, track)
@@ -379,7 +379,7 @@ fn two_frame_gif() -> Vec<u8> {
 /// A running show on the first of two slides; slide 1 holds a large animated GIF. Returns the
 /// harness, the GIF, and its play/pause button's centre.
 fn show_with_gif() -> (egui_kittest::Harness<'static, SlideApp>, ShapeId, Pos2) {
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     // The GIF is on slide 1, the slide the editor has selected, with a slide after it.
     session.execute("slide.new", &json!({"layout": "blank"})).unwrap();
     session.execute("slide.new", &json!({"layout": "blank"})).unwrap();
@@ -390,10 +390,10 @@ fn show_with_gif() -> (egui_kittest::Harness<'static, SlideApp>, ShapeId, Pos2) 
             let media = doc.add_media("a.gif", "image/gif", two_frame_gif()).unwrap();
             let (w, h) = (doc.slide_size.width, doc.slide_size.height);
             let slide = std::sync::Arc::make_mut(&mut doc.slides[1]);
-            slide.shapes.push(deckcraft_model::Shape {
+            slide.shapes.push(slideswaraq_model::Shape {
                 id,
-                xfrm: Some(deckcraft_geom::Xfrm::new(w * 0.2, h * 0.2, w * 0.6, h * 0.6)),
-                kind: deckcraft_model::ShapeKind::Picture { fill: deckcraft_model::style::PictureFill { media, ..Default::default() } },
+                xfrm: Some(slideswaraq_geom::Xfrm::new(w * 0.2, h * 0.2, w * 0.6, h * 0.6)),
+                kind: slideswaraq_model::ShapeKind::Picture { fill: slideswaraq_model::style::PictureFill { media, ..Default::default() } },
                 ..Default::default()
             });
             Ok(())
@@ -441,7 +441,7 @@ fn gif_button_click_needs_an_awake_pointer() {
 fn presenter_navigation_uses_its_own_keyboard_events() {
     use egui_kittest::kittest::Queryable;
 
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     session.execute("slide.new", &json!({})).unwrap();
     session.execute("slide.new", &json!({})).unwrap();
     let doc = session.active().unwrap().doc.clone();
@@ -505,7 +505,7 @@ fn presenter_navigation_uses_its_own_keyboard_events() {
 fn slideshow_navigation_advances_once_with_presenter_view() {
     use egui_kittest::kittest::Queryable;
 
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     session.execute("slide.new", &json!({})).unwrap();
     session.execute("slide.new", &json!({})).unwrap();
     let mut harness = harness_with(session, Services::default(), egui_kittest::Harness::builder().with_size(vec2(1000.0, 700.0)), |_| {});
@@ -529,7 +529,7 @@ fn slideshow_navigation_advances_once_with_presenter_view() {
 
 #[test]
 fn the_prefetched_frame_is_the_frame_shown_on_entry() {
-    let mut s = deckcraft_engine::Session::with_new();
+    let mut s = slideswaraq_engine::Session::with_new();
     s.execute("slide.new", &json!({"title": "Second"})).unwrap();
     let doc = s.active().unwrap().doc.clone();
     let size = (96, 54);
@@ -552,8 +552,8 @@ fn the_prefetched_frame_is_the_frame_shown_on_entry() {
     assert_eq!(got.pixels, want.pixels);
 }
 
-fn initialize_inline_frames(show: &mut Show, ctx: &egui::Context, host: &craft::host::Host) {
-    use craft::host::queue::QueueOptions;
+fn initialize_inline_frames(show: &mut Show, ctx: &egui::Context, host: &waraq::host::Host) {
+    use waraq::host::queue::QueueOptions;
 
     show.frames.initialize(
         ctx,
@@ -569,17 +569,17 @@ fn initialize_inline_frames(show: &mut Show, ctx: &egui::Context, host: &craft::
 /// A glowing layout is expensive to render; reusing its backdrop must preserve the animation's pixels.
 #[test]
 fn an_animation_frame_over_the_kept_backdrop_matches_a_full_render() {
-    let mut s = deckcraft_engine::Session::with_new();
+    let mut s = slideswaraq_engine::Session::with_new();
     let r = s.execute("shape.insert", &json!({"preset": "star5", "rect": [100.0, 100.0, 300.0, 200.0]})).unwrap();
     s.execute("animation.set", &json!({"effect": "fade", "ids": [r["id"]]})).unwrap();
     let mut doc = (*s.active().unwrap().doc).clone();
     // A glowing master graphic under the animated star.
     let mut deco = doc.slides[0].shapes.last().unwrap().clone();
     deco.id = ShapeId(9000);
-    deco.xfrm = deco.xfrm.map(|x| deckcraft_geom::Xfrm { x: x.x - 60.0, y: x.y + 40.0, ..x });
-    deco.effects = Some(deckcraft_model::Effects {
-        glow: Some(deckcraft_model::style::Glow {
-            color: deckcraft_model::style::ColorRef::rgb(deckcraft_color::Rgba::rgb(0, 120, 255)),
+    deco.xfrm = deco.xfrm.map(|x| slideswaraq_geom::Xfrm { x: x.x - 60.0, y: x.y + 40.0, ..x });
+    deco.effects = Some(slideswaraq_model::Effects {
+        glow: Some(slideswaraq_model::style::Glow {
+            color: slideswaraq_model::style::ColorRef::rgb(slideswaraq_color::Rgba::rgb(0, 120, 255)),
             radius: 12.0,
         }),
         ..Default::default()
@@ -615,7 +615,7 @@ fn an_animation_frame_over_the_kept_backdrop_matches_a_full_render() {
 #[test]
 fn a_transition_keeps_the_old_slide_in_its_own_texture() {
     // #33: the incoming render must not overwrite the transition's old picture.
-    let mut s = deckcraft_engine::Session::with_new();
+    let mut s = slideswaraq_engine::Session::with_new();
     s.execute("slide.new", &json!({})).unwrap();
     s.execute("transition.set", &json!({"kind": "fade", "index": 1})).unwrap();
     let doc = s.active().unwrap().doc.clone();
@@ -644,7 +644,7 @@ fn a_transition_keeps_the_old_slide_in_its_own_texture() {
 /// PowerPoint, instead of playing under it.
 #[test]
 fn animations_start_after_the_slides_transition() {
-    let mut s = deckcraft_engine::Session::with_new();
+    let mut s = slideswaraq_engine::Session::with_new();
     s.execute("slide.new", &json!({})).unwrap();
     s.execute("transition.set", &json!({"kind": "fade", "index": 1, "duration": 400})).unwrap();
     let id = s.active().unwrap().doc.slides[1].shapes[0].id;
@@ -677,7 +677,7 @@ fn animations_start_after_the_slides_transition() {
 
 #[test]
 fn paragraph_animations_follow_the_order_their_triggers_were_clicked() {
-    use deckcraft_model::{AnimClass, Animation, Shape, Slide, TextBody};
+    use slideswaraq_model::{AnimClass, Animation, Shape, Slide, TextBody};
 
     let text = ShapeId(1);
     let reveal = ShapeId(2);
@@ -709,7 +709,7 @@ fn paragraph_animations_follow_the_order_their_triggers_were_clicked() {
 fn a_slow_first_frame_does_not_use_up_the_transition() {
     // #1385: the clock started at the key press, so rendering the new slide for longer than the
     // transition's duration showed the next slide with no transition at all.
-    let mut s = deckcraft_engine::Session::with_new();
+    let mut s = slideswaraq_engine::Session::with_new();
     s.execute("slide.new", &json!({})).unwrap();
     s.execute("transition.set", &json!({"kind": "fade", "index": 1, "duration": 500})).unwrap();
     let doc = s.active().unwrap().doc.clone();
@@ -731,7 +731,7 @@ fn a_slow_first_frame_does_not_use_up_the_transition() {
 #[test]
 fn going_back_plays_the_left_slides_transition_reversed() {
     // #1531: Back plays the transition of the slide being left, in reverse.
-    let mut s = deckcraft_engine::Session::with_new();
+    let mut s = slideswaraq_engine::Session::with_new();
     s.execute("slide.new", &json!({})).unwrap();
     s.execute("transition.set", &json!({"kind": "fade", "index": 0})).unwrap();
     s.execute("transition.set", &json!({"kind": "push", "index": 1})).unwrap();
@@ -774,12 +774,12 @@ fn going_back_plays_the_left_slides_transition_reversed() {
 #[test]
 fn media_in_the_click_sequence_plays_with_its_step() {
     // #116: media set to play in the click sequence never started; only a click on it did.
-    let s = deckcraft_engine::Session::with_new();
+    let s = slideswaraq_engine::Session::with_new();
     let mut doc = s.active().unwrap().doc.clone();
     let id = doc.slides[0].shapes[0].id;
-    let play = |delay_ms| deckcraft_model::Animation {
+    let play = |delay_ms| slideswaraq_model::Animation {
         shape: id,
-        class: deckcraft_model::AnimClass::Media,
+        class: slideswaraq_model::AnimClass::Media,
         effect: "play".into(),
         duration_ms: 5000,
         delay_ms,
@@ -816,13 +816,13 @@ fn media_in_the_click_sequence_plays_with_its_step() {
     assert!(show.media_cues.is_empty());
 }
 
-fn deck_with_first_animation(start: deckcraft_model::anim::AnimStart) -> Presentation {
-    let mut s = deckcraft_engine::Session::with_new();
+fn deck_with_first_animation(start: slideswaraq_model::anim::AnimStart) -> Presentation {
+    let mut s = slideswaraq_engine::Session::with_new();
     s.execute("slide.new", &json!({})).unwrap();
     let mut doc = Presentation::clone(&s.active().unwrap().doc);
     let slide = std::sync::Arc::make_mut(&mut doc.slides[1]);
     let shape = slide.shapes[0].id;
-    slide.animations = vec![deckcraft_model::anim::Animation { shape, start, duration_ms: 3000, ..Default::default() }];
+    slide.animations = vec![slideswaraq_model::anim::Animation { shape, start, duration_ms: 3000, ..Default::default() }];
     doc
 }
 
@@ -830,7 +830,7 @@ fn deck_with_first_animation(start: deckcraft_model::anim::AnimStart) -> Present
 fn a_first_animation_after_or_with_previous_plays_when_the_slide_appears() {
     // #631: it was started twice and the second start finished it, so the slide appeared
     // fully built.
-    use deckcraft_model::anim::AnimStart;
+    use slideswaraq_model::anim::AnimStart;
     for start in [AnimStart::AfterPrevious, AnimStart::WithPrevious] {
         let doc = deck_with_first_animation(start);
         // Starting the show on the slide.
@@ -860,7 +860,7 @@ fn show_of_three() -> egui_kittest::Harness<'static, SlideApp> {
 
 /// A running show on the first of `slides`, with `hidden` slides hidden.
 fn show_of_with_hidden(slides: usize, hidden: &[usize]) -> egui_kittest::Harness<'static, SlideApp> {
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     for _ in 1..slides {
         session.execute("slide.new", &json!({})).unwrap();
     }
@@ -1095,7 +1095,7 @@ fn a_forward_wheel_notch_past_the_last_slide_reaches_the_end_screen() {
 /// stays on the slide: its top edge stays at the picture's, not pushed up to the window's.
 #[test]
 fn a_zoom_at_the_slides_top_stays_over_the_fitted_picture() {
-    use craft::behavior::kurbo::Point;
+    use waraq::behavior::kurbo::Point;
     let mut h = show_of_three();
     let fitted = h.state().show.as_ref().unwrap().view;
     let top = fitted.to_screen(Point::ZERO).y;
@@ -1160,7 +1160,7 @@ fn typed_digits_go_to_a_slide(presenter: bool) {
 #[test]
 fn show_keys_move_the_show_state_in_order() {
     use ShowCommands::*;
-    use craft::ui::canvas::{CanvasTool, ToolContext, ToolKey};
+    use waraq::ui::canvas::{CanvasTool, ToolContext, ToolKey};
 
     #[derive(Clone, Debug, Default, PartialEq)]
     struct State {
@@ -1224,9 +1224,9 @@ fn show_keys_move_the_show_state_in_order() {
     let doc = h.state().session.active().unwrap().doc.clone();
     let view = h.state().show.as_ref().unwrap().view;
     let pixels_per_point = h.ctx.pixels_per_point();
-    let scheme = craft::ui::runtime::env::Env::of_root(&h.ctx)
+    let scheme = waraq::ui::runtime::env::Env::of_root(&h.ctx)
         .view()
-        .get::<craft::behavior::ZoomScheme>()
+        .get::<waraq::behavior::ZoomScheme>()
         .with_hundred(view.zoom * f64::from(pixels_per_point));
     let zoom = ShowZoomInputs { size: Size::new(doc.slide_size.width, doc.slide_size.height), pixels_per_point, scheme: &scheme };
     let digits = [Digit0, Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9];
@@ -1296,7 +1296,7 @@ fn show_keys_move_the_show_state_in_order() {
 /// time at the last visible frame. A visible pass re-anchors instead of shifting a pause.
 #[test]
 fn hidden_logic_advances_the_show_and_visible_frames_reanchor() {
-    let mut s = deckcraft_engine::Session::with_new();
+    let mut s = slideswaraq_engine::Session::with_new();
     s.execute("slide.new", &json!({})).unwrap();
     let doc = s.active().unwrap().doc.clone();
     let mut show = Show::new(&doc, 0, false, true);
@@ -1342,7 +1342,7 @@ fn presenter_timer_pauses_resets_and_notes_size_clamps() {
 
 #[test]
 fn a_typed_slide_number_jumps_and_then_expires() {
-    let mut s = deckcraft_engine::Session::with_new();
+    let mut s = slideswaraq_engine::Session::with_new();
     s.execute("slide.new", &json!({})).unwrap();
     let doc = s.active().unwrap().doc.clone();
     let mut show = Show::new(&doc, 0, false, false);
@@ -1373,7 +1373,7 @@ fn a_typed_slide_number_jumps_and_then_expires() {
 fn back_leaves_a_slide_whose_first_animation_is_with_previous() {
     // #844: Back on such a slide undid its first step, and the next frame played that step
     // again by itself, so Back never reached the slide before.
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     session.execute("slide.new", &json!({})).unwrap();
     let id = session.active().unwrap().doc.slides[1].shapes[0].id;
     session
@@ -1462,8 +1462,8 @@ fn step_until(h: &mut egui_kittest::Harness<'static, SlideApp>, done: impl Fn() 
 #[test]
 fn remote_presenter_uses_the_audience_state_and_closes_with_the_show() {
     use crate::presenter::{Command, Snapshot, SnapshotDelta, merge};
-    use craft::ui::runtime::commands::CommandSet;
-    use craft::web_host::link::{LinkError, LinkState, WindowLink};
+    use waraq::ui::runtime::commands::CommandSet;
+    use waraq::web_host::link::{LinkError, LinkState, WindowLink};
     use std::{cell::RefCell, rc::Rc};
     #[derive(Default)]
     struct Bridge {
@@ -1513,7 +1513,7 @@ fn remote_presenter_uses_the_audience_state_and_closes_with_the_show() {
         }
     }
     let bridge = Rc::new(RefCell::new(Bridge::default()));
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     session.execute("slide.new", &json!({})).unwrap();
     session.execute("slide.new", &json!({})).unwrap();
     let services = Services { presenter: Some(Box::new(Mock(bridge.clone()))) };
@@ -1604,7 +1604,7 @@ fn remote_presenter_uses_the_audience_state_and_closes_with_the_show() {
 /// and the preview is rendered again from the new one.
 #[test]
 fn a_preview_of_an_edited_presentation_is_rendered_again() {
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     session.execute("slide.new", &json!({})).unwrap();
     let doc = session.active().unwrap().doc.clone();
     let mut harness = harness_with(session, Services::default(), egui_kittest::Harness::builder().with_size(vec2(1100.0, 700.0)), |_| {});
@@ -1638,7 +1638,7 @@ fn a_preview_of_an_edited_presentation_is_rendered_again() {
 /// the slide enters with.
 #[test]
 fn the_next_preview_shows_the_shapes_that_build_in() {
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     session.execute("slide.new", &json!({"layout": "blank"})).unwrap();
     session.execute("shape.insert", &json!({"preset": "rect", "rect": [100.0, 100.0, 300.0, 200.0]})).unwrap();
     session.execute("animation.set", &json!({"effect": "fade", "duration": 500})).unwrap();
@@ -1662,7 +1662,7 @@ fn the_next_preview_shows_the_shapes_that_build_in() {
         let (x, y) = ((200.0 / doc.slide_size.width * w as f64) as usize, (150.0 / doc.slide_size.height * h as f64) as usize);
         image.pixels[y * image.size[0] + x]
     };
-    let entry = super::render::prefetch_job(doc.clone(), 1, (w as u32, h as u32))(&craft::host::queue::Cancel::default());
+    let entry = super::render::prefetch_job(doc.clone(), 1, (w as u32, h as u32))(&waraq::host::queue::Cancel::default());
     assert_eq!(inside(&entry), entry.pixels[0], "the slide enters without its shape");
     assert_ne!(inside(&preview), preview.pixels[0], "the preview shows the shape that builds in");
 }
@@ -1671,7 +1671,7 @@ fn the_next_preview_shows_the_shapes_that_build_in() {
 /// previous slide into the current slide, and exits when finished.
 #[test]
 fn transition_preview_plays_from_the_previous_slide() {
-    let mut s = deckcraft_engine::Session::with_new();
+    let mut s = slideswaraq_engine::Session::with_new();
     s.execute("slide.new", &json!({})).unwrap();
     s.execute("transition.set", &json!({"kind": "push", "index": 1, "duration": 1000})).unwrap();
     let doc = s.active().unwrap().doc.clone();
@@ -1689,7 +1689,7 @@ fn transition_preview_plays_from_the_previous_slide() {
 /// #1654: Transition preview for slide 0 plays with from = None (transitioning from black).
 #[test]
 fn transition_preview_for_first_slide_transitions_from_black() {
-    let mut s = deckcraft_engine::Session::with_new();
+    let mut s = slideswaraq_engine::Session::with_new();
     s.execute("transition.set", &json!({"kind": "fade", "index": 0, "duration": 500})).unwrap();
     let doc = s.active().unwrap().doc.clone();
     let mut show = Show::new(&doc, 0, true, false);
@@ -1706,13 +1706,13 @@ fn transition_preview_for_first_slide_transitions_from_black() {
 #[test]
 fn audio_with_hide_during_show_stays_hidden_in_presentation_mode() {
     let size = vec2(1000.0, 700.0);
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     let id = ShapeId(5000);
     session
         .edit(|doc, _| {
             let media = doc.add_media("audio.wav", "audio/wav", silent_wav(5)).unwrap();
             let (w, h) = (doc.slide_size.width, doc.slide_size.height);
-            let clip = deckcraft_model::MediaClip {
+            let clip = slideswaraq_model::MediaClip {
                 media,
                 video: false,
                 hide_while_not_playing: true,
@@ -1722,19 +1722,19 @@ fn audio_with_hide_during_show_stays_hidden_in_presentation_mode() {
                 duration_ms: 5000,
                 ..Default::default()
             };
-            let xfrm = deckcraft_geom::Xfrm::new(w * 0.4, h * 0.4, 48.0, 48.0);
+            let xfrm = slideswaraq_geom::Xfrm::new(w * 0.4, h * 0.4, 48.0, 48.0);
             let slide = std::sync::Arc::make_mut(&mut doc.slides[0]);
-            slide.shapes.push(deckcraft_model::Shape { id, xfrm: Some(xfrm), kind: deckcraft_model::ShapeKind::Media(clip), ..Default::default() });
-            let grouped = deckcraft_model::Shape {
+            slide.shapes.push(slideswaraq_model::Shape { id, xfrm: Some(xfrm), kind: slideswaraq_model::ShapeKind::Media(clip), ..Default::default() });
+            let grouped = slideswaraq_model::Shape {
                 id: ShapeId(5001),
-                xfrm: Some(deckcraft_geom::Xfrm::new(0.0, 0.0, 24.0, 24.0)),
+                xfrm: Some(slideswaraq_geom::Xfrm::new(0.0, 0.0, 24.0, 24.0)),
                 kind: slide.shapes.last().unwrap().kind.clone(),
                 ..Default::default()
             };
-            slide.shapes.push(deckcraft_model::Shape {
+            slide.shapes.push(slideswaraq_model::Shape {
                 id: ShapeId(5002),
                 xfrm: Some(xfrm),
-                kind: deckcraft_model::ShapeKind::Group { children: vec![grouped], child: deckcraft_geom::Xfrm::new(0.0, 0.0, 24.0, 24.0) },
+                kind: slideswaraq_model::ShapeKind::Group { children: vec![grouped], child: slideswaraq_geom::Xfrm::new(0.0, 0.0, 24.0, 24.0) },
                 ..Default::default()
             });
             Ok(())
@@ -1759,18 +1759,18 @@ fn audio_with_hide_during_show_stays_hidden_in_presentation_mode() {
     harness.run_steps(2);
     let show = harness.state().show.as_ref().unwrap();
     let at = show.view.to_doc(shape_pos);
-    let height = media_bar_height(&harness.ctx, &craft::ui::runtime::env::Env::of_root(&harness.ctx));
+    let height = media_bar_height(&harness.ctx, &waraq::ui::runtime::env::Env::of_root(&harness.ctx));
     assert!(super::media::media_bar_target(&doc, show, show.view, at, height).is_none(), "hidden audio has no active media bar under the cursor");
     assert!(super::media::media_hit(&doc, show, at).is_none(), "hidden audio cannot intercept media clicks");
     let now = harness.ctx.input(|input| input.time);
     let show = harness.state_mut().show.as_mut().unwrap();
     let under = super::media::shapes_under_pointer(show, &doc, at, now).unwrap();
     assert!(!under.visible(id) && !under.visible(ShapeId(5001)), "hidden audio must not be visible in ordinary shape hit-testing");
-    let preview = super::render::preview_job(doc.clone(), 0, (480, 270))(&craft::host::queue::Cancel::default());
+    let preview = super::render::preview_job(doc.clone(), 0, (480, 270))(&waraq::host::queue::Cancel::default());
     assert_eq!(preview.size, [480, 270]);
     let mut without_audio = (*doc).clone();
     std::sync::Arc::make_mut(&mut without_audio.slides[0]).shapes.retain(|shape| shape.id != id && shape.id != ShapeId(5002));
-    let no_audio_preview = super::render::preview_job(Arc::new(without_audio), 0, (480, 270))(&craft::host::queue::Cancel::default());
+    let no_audio_preview = super::render::preview_job(Arc::new(without_audio), 0, (480, 270))(&waraq::host::queue::Cancel::default());
     assert_eq!(preview.pixels, no_audio_preview.pixels, "hidden audio must not paint the presenter preview");
 }
 
@@ -1778,13 +1778,13 @@ fn audio_with_hide_during_show_stays_hidden_in_presentation_mode() {
 #[test]
 fn paused_video_with_hide_stays_targetable() {
     let size = vec2(1000.0, 700.0);
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     let id = ShapeId(6000);
     session
         .edit(|doc, _| {
             let media = doc.add_media("clip.wav", "audio/wav", silent_wav(10)).unwrap();
             let (w, h) = (doc.slide_size.width, doc.slide_size.height);
-            let clip = deckcraft_model::MediaClip {
+            let clip = slideswaraq_model::MediaClip {
                 media,
                 video: true,
                 hide_while_not_playing: true,
@@ -1792,24 +1792,24 @@ fn paused_video_with_hide_stays_targetable() {
                 duration_ms: 10_000,
                 ..Default::default()
             };
-            let xfrm = deckcraft_geom::Xfrm::new(w * 0.2, h * 0.2, w * 0.6, h * 0.6);
+            let xfrm = slideswaraq_geom::Xfrm::new(w * 0.2, h * 0.2, w * 0.6, h * 0.6);
             let slide = std::sync::Arc::make_mut(&mut doc.slides[0]);
-            let video = deckcraft_model::Shape {
+            let video = slideswaraq_model::Shape {
                 id,
-                xfrm: Some(deckcraft_geom::Xfrm::new(10.0, 10.0, 30.0, 30.0)),
-                kind: deckcraft_model::ShapeKind::Media(clip),
+                xfrm: Some(slideswaraq_geom::Xfrm::new(10.0, 10.0, 30.0, 30.0)),
+                kind: slideswaraq_model::ShapeKind::Media(clip),
                 ..Default::default()
             };
-            let inner = deckcraft_model::Shape {
+            let inner = slideswaraq_model::Shape {
                 id: ShapeId(6001),
-                xfrm: Some(deckcraft_geom::Xfrm::new(0.0, 0.0, 50.0, 50.0)),
-                kind: deckcraft_model::ShapeKind::Group { children: vec![video], child: deckcraft_geom::Xfrm::new(0.0, 0.0, 50.0, 50.0) },
+                xfrm: Some(slideswaraq_geom::Xfrm::new(0.0, 0.0, 50.0, 50.0)),
+                kind: slideswaraq_model::ShapeKind::Group { children: vec![video], child: slideswaraq_geom::Xfrm::new(0.0, 0.0, 50.0, 50.0) },
                 ..Default::default()
             };
-            slide.shapes.push(deckcraft_model::Shape {
+            slide.shapes.push(slideswaraq_model::Shape {
                 id: ShapeId(6002),
                 xfrm: Some(xfrm),
-                kind: deckcraft_model::ShapeKind::Group { children: vec![inner], child: deckcraft_geom::Xfrm::new(0.0, 0.0, 50.0, 50.0) },
+                kind: slideswaraq_model::ShapeKind::Group { children: vec![inner], child: slideswaraq_geom::Xfrm::new(0.0, 0.0, 50.0, 50.0) },
                 ..Default::default()
             });
             Ok(())
@@ -1843,7 +1843,7 @@ fn paused_video_with_hide_stays_targetable() {
         super::media::media_hit(&doc, show, at).is_some_and(|(hit_id, _)| hit_id == id),
         "paused video must remain targetable to resume playback"
     );
-    let height = media_bar_height(&harness.ctx, &craft::ui::runtime::env::Env::of_root(&harness.ctx));
+    let height = media_bar_height(&harness.ctx, &waraq::ui::runtime::env::Env::of_root(&harness.ctx));
     let bars = slide_media_bars(show.view, &doc, 0, height, hidden);
     assert!(
         bars.iter().any(|(bar_id, _, shape, _)| *bar_id == id && shape.contains(pos2(size.x * 0.5, size.y * 0.5))),
@@ -1862,7 +1862,7 @@ fn paused_video_with_hide_stays_targetable() {
 
 /// A two-slide show whose second slide comes in with a 3 s fade, played at 0.25 s a frame.
 fn show_with_slow_fade(after_ms: Option<u32>) -> egui_kittest::Harness<'static, SlideApp> {
-    let mut session = deckcraft_engine::Session::with_new();
+    let mut session = slideswaraq_engine::Session::with_new();
     session.execute("slide.new", &json!({})).unwrap();
     session.execute("transition.set", &json!({"kind": "fade", "index": 1, "duration": 3000})).unwrap();
     session.execute("transition.timing", &json!({"index": 1, "after": after_ms})).unwrap();

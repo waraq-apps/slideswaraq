@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use craft::automation::agents::{AgentSettings, Connection, TOKEN_FILE, WhenAppClosed, write_connection};
-use craft::automation::security::{AuthStep, ServerHandshake};
+use waraq::automation::agents::{AgentSettings, Connection, TOKEN_FILE, WhenAppClosed, write_connection};
+use waraq::automation::security::{AuthStep, ServerHandshake};
 use serde_json::{Value, json};
 
 use super::{FOLDERS_METHOD, LiveBackend, LiveConfig};
@@ -85,7 +85,7 @@ fn publish(dir: &Path, port: u16) {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&token_file, std::fs::Permissions::from_mode(0o600)).unwrap();
     }
-    write_connection(dir, &Connection::new(port, token_file, "DeckCraft test")).unwrap();
+    write_connection(dir, &Connection::new(port, token_file, "SlidesWaraq test")).unwrap();
 }
 
 /// A port nothing listens on.
@@ -171,7 +171,7 @@ fn a_connection_file_with_nothing_listening_follows_the_closed_app_choice() {
     assert!(!b.has_ui());
     let folders = b.call(FOLDERS_METHOD, json!({})).unwrap();
     assert_eq!(folders["read_folder"], json!(std::fs::canonicalize(dir.file("Agents")).map(shown).unwrap()));
-    let outside = dir.file("outside.deckcraft");
+    let outside = dir.file("outside.slideswaraq");
     std::fs::write(&outside, b"not a deck").unwrap();
     let e = b.call("engine.execute", json!({"command": "file.open", "params": {"path": outside.to_string_lossy()}})).unwrap_err();
     assert!(e.contains("outside the read roots"), "{e}");
@@ -188,7 +188,7 @@ fn an_agent_session_without_any_folder_may_use_no_files() {
     let mut b = LiveBackend::new(cfg);
     let folders = b.call(FOLDERS_METHOD, json!({})).unwrap();
     assert_ne!(folders["unrestricted"], true, "{folders}");
-    let outside = dir.file("outside.deckcraft");
+    let outside = dir.file("outside.slideswaraq");
     std::fs::write(&outside, b"not a deck").unwrap();
     let e = b.call("engine.execute", json!({"command": "file.open", "params": {"path": outside.to_string_lossy()}})).unwrap_err();
     assert!(e.contains("not granted"), "{e}");

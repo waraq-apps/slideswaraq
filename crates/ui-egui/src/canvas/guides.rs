@@ -1,12 +1,12 @@
-use craft::behavior::kurbo::{Point, Rect, Vec2};
-use craft::behavior::{Axis, EditEvent};
-use craft::theme::Rgba;
-use craft::ui::canvas::{CanvasSpace, Guide, GuideKey, GuideLine};
-use craft::ui::canvas_controls::{CanvasGrid, GridCrowding, GuideReadout, Guides};
-use craft::ui::contract::{Bind, Show as _};
-use craft::ui::style::DataColor;
-use deckcraft_engine::ToolKind;
-use deckcraft_model::DrawGuide;
+use waraq::behavior::kurbo::{Point, Rect, Vec2};
+use waraq::behavior::{Axis, EditEvent};
+use waraq::theme::Rgba;
+use waraq::ui::canvas::{CanvasSpace, Guide, GuideKey, GuideLine};
+use waraq::ui::canvas_controls::{CanvasGrid, GridCrowding, GuideReadout, Guides};
+use waraq::ui::contract::{Bind, Show as _};
+use waraq::ui::style::DataColor;
+use slideswaraq_engine::ToolKind;
+use slideswaraq_model::DrawGuide;
 use serde_json::json;
 
 use crate::SlideApp;
@@ -86,7 +86,7 @@ pub(crate) fn show_guides(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasS
         .map_or_else(|| app.guide_selection.guides.clone(), |key| key.and_then(|key| usize::try_from(key.get()).ok()).into_iter().collect());
     for event in &output.edit.events {
         if let EditEvent::Commit { after, .. } | EditEvent::Set { after, .. } = event {
-            let round = app.session.prefs.snap_to_grid && !craft::ui::runtime::pointer::frame(ui.ctx()).pick_mods.alt;
+            let round = app.session.prefs.snap_to_grid && !waraq::ui::runtime::pointer::frame(ui.ctx()).pick_mods.alt;
             match commit_guides(app, &original, after, round) {
                 Ok(keys) => {
                     selected = selected.into_iter().filter_map(|index| keys.iter().position(|key| key.get() == index as u64)).collect();

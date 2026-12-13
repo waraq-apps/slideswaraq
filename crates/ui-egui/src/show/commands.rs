@@ -1,7 +1,7 @@
 use super::presenter::NOTES_STEP;
 use super::zoom::toggle_blank;
 use super::{Blank, Show, ShowZoomInputs};
-use deckcraft_model::Presentation;
+use slideswaraq_model::Presentation;
 use std::sync::Arc;
 
 /// The show window a command targets.
@@ -14,7 +14,7 @@ pub(crate) enum ShowWindow {
 }
 
 /// Commands resolved by each live show scope, including the presenter popup.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, craft::ui::contract::CommandSet)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, waraq::ui::contract::CommandSet)]
 #[command(prefix = "show", scope = "show")]
 pub(crate) enum ShowCommands {
     /// Finish a step, start the next one, advance, or exit the end screen.

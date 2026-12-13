@@ -1,13 +1,13 @@
-use craft::text::ui::hyperlink::{CurrentLink, Hyperlink, HyperlinkAnswer, HyperlinkDialog, HyperlinkParts, LinkPlace, LinkPlaceGroup, LinkTarget};
-use craft::ui::dialog::{DialogHost, DialogId};
-use deckcraft_model::SlideId;
+use waraq::text::ui::hyperlink::{CurrentLink, Hyperlink, HyperlinkAnswer, HyperlinkDialog, HyperlinkParts, LinkPlace, LinkPlaceGroup, LinkTarget};
+use waraq::ui::dialog::{DialogHost, DialogId};
+use slideswaraq_model::SlideId;
 use egui::Context;
 use serde_json::{Value, json};
 
 use crate::SlideApp;
 
-fn current_of_link(link: &deckcraft_model::text::Hyperlink, slide_ids: &[SlideId]) -> CurrentLink {
-    use deckcraft_model::text::Action;
+fn current_of_link(link: &slideswaraq_model::text::Hyperlink, slide_ids: &[SlideId]) -> CurrentLink {
+    use slideswaraq_model::text::Action;
     let target = match &link.action {
         Action::Url { url } => match url.strip_prefix("mailto:") {
             Some(address) => LinkTarget::email(address, None),
@@ -26,11 +26,11 @@ fn current_of_link(link: &deckcraft_model::text::Hyperlink, slide_ids: &[SlideId
 
 /// Links on the half-open span `[a, b)`. A point span is a new link: Insert Hyperlink inserts
 /// there instead of editing a neighbouring run.
-pub(crate) fn link_covering(body: &deckcraft_model::text::TextBody, a: (usize, usize), b: (usize, usize), slides: &[SlideId]) -> CurrentLink {
+pub(crate) fn link_covering(body: &slideswaraq_model::text::TextBody, a: (usize, usize), b: (usize, usize), slides: &[SlideId]) -> CurrentLink {
     if a == b {
         return CurrentLink::None;
     }
-    let mut seen: Option<Option<deckcraft_model::text::Hyperlink>> = None;
+    let mut seen: Option<Option<slideswaraq_model::text::Hyperlink>> = None;
     for (pi, para) in body.paragraphs.iter().enumerate() {
         if pi < a.0 || pi > b.0 {
             continue;
@@ -70,7 +70,7 @@ pub(crate) fn link_covering(body: &deckcraft_model::text::TextBody, a: (usize, u
 }
 
 /// Compares complete model links before converting their shared action to an editable target.
-pub(crate) fn common_click(clicks: impl IntoIterator<Item = Option<deckcraft_model::text::Hyperlink>>, slides: &[SlideId]) -> CurrentLink {
+pub(crate) fn common_click(clicks: impl IntoIterator<Item = Option<slideswaraq_model::text::Hyperlink>>, slides: &[SlideId]) -> CurrentLink {
     let mut clicks = clicks.into_iter();
     let Some(first) = clicks.next() else { return CurrentLink::None };
     for next in clicks {
@@ -86,13 +86,13 @@ pub(crate) fn common_click(clicks: impl IntoIterator<Item = Option<deckcraft_mod
 
 /// The link Insert Hyperlink would edit: text when a caret or selection is active, otherwise the
 /// click action shared by the selected shapes.
-pub(crate) fn current_link_of(st: Option<&deckcraft_engine::DocState>) -> CurrentLink {
+pub(crate) fn current_link_of(st: Option<&slideswaraq_engine::DocState>) -> CurrentLink {
     let Some(st) = st else { return CurrentLink::None };
-    let ids: Vec<deckcraft_model::SlideId> = st.doc.slides.iter().map(|s| s.id).collect();
+    let ids: Vec<slideswaraq_model::SlideId> = st.doc.slides.iter().map(|s| s.id).collect();
     if let Some(t) = &st.selection.text {
-        match deckcraft_engine::cmd::text::body_of(st, t) {
+        match slideswaraq_engine::cmd::text::body_of(st, t) {
             Some(body) => {
-                let (a, b) = deckcraft_engine::cmd::text::format_range(st, t);
+                let (a, b) = slideswaraq_engine::cmd::text::format_range(st, t);
                 link_covering(body, a, b, &ids)
             }
             None => CurrentLink::None,

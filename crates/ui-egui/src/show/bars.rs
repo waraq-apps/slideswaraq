@@ -1,15 +1,15 @@
 use super::Show;
 use super::commands::ShowCommands;
-use craft::behavior::IconId;
-use craft::theme::Mode;
-use craft::ui::bars::{Bar, BarBackgroundPress, BarKind};
-use craft::ui::buttons::{Button, IconButton, ToggleButton};
-use craft::ui::contract::{Props as _, Show as _, ShowContainer as _, ThemeScope};
-use craft::ui::display::Text;
-use craft::ui::layout_components::Stack;
-use craft::ui::runtime::env::{Env, Word};
-use craft::ui::style::SurfaceKind;
-use deckcraft_model::Presentation;
+use waraq::behavior::IconId;
+use waraq::theme::Mode;
+use waraq::ui::bars::{Bar, BarBackgroundPress, BarKind};
+use waraq::ui::buttons::{Button, IconButton, ToggleButton};
+use waraq::ui::contract::{Props as _, Show as _, ShowContainer as _, ThemeScope};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::runtime::env::{Env, Word};
+use waraq::ui::style::SurfaceKind;
+use slideswaraq_model::Presentation;
 use egui::{Rect, Ui, UiBuilder, pos2, vec2};
 
 const STRIP_HEIGHT: f32 = 34.0;

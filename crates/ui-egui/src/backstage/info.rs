@@ -1,27 +1,27 @@
 use super::{Backstage, Icon, Outcome, Page, SlideApp, Ui, Value, json};
 use crate::app::files::SaveOutcome;
-use craft::behavior::ColumnWidth;
-use craft::theme::variant::Tone;
-use craft::ui::buttons::{Arrangement, Button, Link};
-use craft::ui::contract::{
+use waraq::behavior::ColumnWidth;
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::{Arrangement, Button, Link};
+use waraq::ui::contract::{
     Bind, BodyCx, Entry, FieldLayout, Gap, LabelGap, LabelScheme, Props as _, Show as _, ShowContainer as _, Sizing, WrapWidth,
 };
-use craft::ui::display::{Picture, Shade, Text};
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout::CellAlign;
-use craft::ui::layout_components::{Grid, Row, Stack};
-use craft::ui::pickers::Select;
-use craft::ui::primitives::Span;
-use craft::ui::runtime::commands::{ClipItem, ClipboardHandle};
-use craft::ui::runtime::env::{Overrides, with_env};
-use craft::ui::runtime::focus;
-use craft::ui::style::{TypeRole, Variant};
-use craft::ui::text::TextField;
+use waraq::ui::display::{Picture, Shade, Text};
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout::CellAlign;
+use waraq::ui::layout_components::{Grid, Row, Stack};
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::Span;
+use waraq::ui::runtime::commands::{ClipItem, ClipboardHandle};
+use waraq::ui::runtime::env::{Overrides, with_env};
+use waraq::ui::runtime::focus;
+use waraq::ui::style::{TypeRole, Variant};
+use waraq::ui::text::TextField;
 
 /// Save As and Change File Type: (id for [`SlideApp::export_as`], label, detail).
 pub const SAVE_TYPES: [(&str, &str, &str); 9] = [
     ("pptx", "PowerPoint Presentation (*.pptx)", "Opens in PowerPoint and other presentation apps"),
-    ("deckcraft", "DeckCraft Presentation (*.deckcraft)", "DeckCraft's own format: everything is kept"),
+    ("slideswaraq", "SlidesWaraq Presentation (*.slideswaraq)", "SlidesWaraq's own format: everything is kept"),
     ("pdf", "PDF (*.pdf)", "A fixed copy that keeps its layout on any device"),
     ("outline", "Outline (*.txt)", "The slide titles and bullet text as plain text"),
     ("rtf", "Outline/RTF (*.rtf)", "The slide titles and bullet text for word processors"),
@@ -193,7 +193,7 @@ pub(super) fn save_as(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs:
     };
     if Button::new(if download { "Download" } else { "Save" }).variant(Variant::PRIMARY).tooltip(hint).show(ui).clicked() {
         let format = bs.file_type;
-        let result = if matches!(format, "pptx" | "deckcraft") {
+        let result = if matches!(format, "pptx" | "slideswaraq") {
             app.backstage_save_as(format, bs.instance.clone())
         } else {
             app.backstage_export_as(format, json!({}), bs.instance.clone())
@@ -215,16 +215,16 @@ pub(super) fn about(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
         Stack::new().wrap_width(WrapWidth::Column).show(ui, |ui, _| {
             Text::new(tl!("Product Information")).role(TypeRole::Heading).show(ui);
             Row::new().show(ui, |ui, _| {
-                Picture::svg(tl!("DeckCraft"), include_bytes!("../../../../assets/app-icon/deckcraft-mark.svg")).show(ui);
-                Text::styled(vec![Span::new(tl!("DeckCraft")).strong()]).role(TypeRole::Display).show(ui);
+                Picture::svg(tl!("SlidesWaraq"), include_bytes!("../../../../assets/app-icon/slideswaraq-mark.svg")).show(ui);
+                Text::styled(vec![Span::new(tl!("SlidesWaraq")).strong()]).role(TypeRole::Display).show(ui);
             });
             Text::new(crate::dialogs::version_line()).shade(Shade::Muted).show(ui);
             Text::new(tl!("Open source under MIT OR Apache-2.0. Not affiliated with Microsoft.")).shade(Shade::Muted).show(ui);
-            if task_row(ui, Icon::Help, "Credits", "Credits", "The people and models who built DeckCraft.", true) {
+            if task_row(ui, Icon::Help, "Credits", "Credits", "The people and models who built SlidesWaraq.", true) {
                 let _ = app.run("app.about", json!({}));
             }
             for (label, url) in
-                [("Join our community on Discord", deckcraft_engine::links::DISCORD), ("Source on GitHub", deckcraft_engine::links::GITHUB)]
+                [("waraqapps.com", slideswaraq_engine::links::WEBSITE), ("Source on GitHub", slideswaraq_engine::links::GITHUB)]
             {
                 Link::new(tl!(label)).url(url).show(ui);
             }

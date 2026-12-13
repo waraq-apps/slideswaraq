@@ -5,22 +5,22 @@ nightly_die() { printf 'error: %s\n' "$*" >&2; exit 2; }
 
 nightly_init() {
   local os="$1" arch="$2" target="$3" date_digits
-  [[ "${DECKCRAFT_BUILD_CHANNEL:-}" == nightly-v1 ]] || nightly_die 'DECKCRAFT_BUILD_CHANNEL must be nightly-v1'
-  [[ "${DECKCRAFT_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || nightly_die 'an exact prepared nightly version is required'
-  [[ "${DECKCRAFT_BUILD_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || nightly_die 'an exact source commit is required'
-  [[ "${DECKCRAFT_VERSION##*.g}" == "${DECKCRAFT_BUILD_SHA:0:12}" ]] || nightly_die 'version/source commit mismatch'
-  [[ "${DECKCRAFT_BUILD_DATE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || nightly_die 'the original run-created UTC date is required'
-  date_digits="${DECKCRAFT_VERSION#*-nightly.}"
+  [[ "${SLIDESWARAQ_BUILD_CHANNEL:-}" == nightly-v1 ]] || nightly_die 'SLIDESWARAQ_BUILD_CHANNEL must be nightly-v1'
+  [[ "${SLIDESWARAQ_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || nightly_die 'an exact prepared nightly version is required'
+  [[ "${SLIDESWARAQ_BUILD_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || nightly_die 'an exact source commit is required'
+  [[ "${SLIDESWARAQ_VERSION##*.g}" == "${SLIDESWARAQ_BUILD_SHA:0:12}" ]] || nightly_die 'version/source commit mismatch'
+  [[ "${SLIDESWARAQ_BUILD_DATE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || nightly_die 'the original run-created UTC date is required'
+  date_digits="${SLIDESWARAQ_VERSION#*-nightly.}"
   date_digits="${date_digits%%.*}"
-  [[ "${DECKCRAFT_BUILD_DATE//-/}" == "$date_digits" ]] || nightly_die 'version/original-run date mismatch'
+  [[ "${SLIDESWARAQ_BUILD_DATE//-/}" == "$date_digits" ]] || nightly_die 'version/original-run date mismatch'
   [[ "${CARGO_TARGET_DIR:-}" == /* && "$CARGO_TARGET_DIR" != / ]] || nightly_die 'an absolute owned CARGO_TARGET_DIR base is required'
   [[ "${DIST:-}" == /* && "$DIST" != / ]] || nightly_die 'an absolute DIST output directory is required'
   [[ "/$CARGO_TARGET_DIR/" != *'/../'* && "/$DIST/" != *'/../'* ]] || nightly_die 'output paths must not contain parent traversal'
   ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$DECKCRAFT_BUILD_SHA" ]] || nightly_die 'prepared source is not the checked-out commit'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$SLIDESWARAQ_BUILD_SHA" ]] || nightly_die 'prepared source is not the checked-out commit'
   [[ -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'nightly packaging requires the frozen clean source'
-  if [[ -n "${CRAFT_FONTS_DIR:-}" && ! -d "$CRAFT_FONTS_DIR/fonts" ]]; then
-    nightly_die 'declared CRAFT_FONTS_DIR has no fonts directory'
+  if [[ -n "${WARAQ_FONTS_DIR:-}" && ! -d "$WARAQ_FONTS_DIR/fonts" ]]; then
+    nightly_die 'declared WARAQ_FONTS_DIR has no fonts directory'
   fi
   # common.sh retains the established notice copier. Required values above prohibit its stable fallbacks.
   # shellcheck source=common.sh
@@ -36,20 +36,20 @@ nightly_init() {
 nightly_compile_gui() {
   # The guard sits here as well as in the entrypoints: no caller may compile with signing material.
   nightly_refuse_signing_env
-  (cd "$ROOT" && cargo build --release --locked -p deckcraft --target "$NIGHTLY_RUST_TARGET")
-  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/release/deckcraft"
+  (cd "$ROOT" && cargo build --release --locked -p slideswaraq --target "$NIGHTLY_RUST_TARGET")
+  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/release/slideswaraq"
   [[ -f "$NIGHTLY_GUI" && ! -L "$NIGHTLY_GUI" ]] || nightly_die 'the owned GUI build did not produce a regular executable'
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$DECKCRAFT_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the build'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$SLIDESWARAQ_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the build'
 }
 
 nightly_build_gui() {
   nightly_compile_gui
   local actual
   actual="$("$NIGHTLY_GUI" --version)" || nightly_die 'side-effect-free nightly version verification failed'
-  # The desktop's version query answers `DeckCraft <version> (nightly-v1)`; the exact line, not a
+  # The desktop's version query answers `SlidesWaraq <version> (nightly-v1)`; the exact line, not a
   # prefix, so a stable or mismatched build cannot pass.
-  [[ "$actual" == "DeckCraft $VERSION (nightly-v1)" ]] || nightly_die 'the built version/flavor is not the prepared identity'
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$DECKCRAFT_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the version query'
+  [[ "$actual" == "SlidesWaraq $VERSION (nightly-v1)" ]] || nightly_die 'the built version/flavor is not the prepared identity'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$SLIDESWARAQ_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the version query'
 }
 
 # Signing material never reaches compilation (the Windows -CheckBuildEnvironment rule).

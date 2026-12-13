@@ -1,4 +1,4 @@
-use craft::ui::runtime::windows::WindowHost;
+use waraq::ui::runtime::windows::WindowHost;
 
 use super::{InputTarget, SlideApp, show};
 

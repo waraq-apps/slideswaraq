@@ -1,10 +1,10 @@
-//! DrawingML colours for DeckCraft: `Rgba`, scheme slots, colour schemes and colour transforms.
-//! They live in craft-libs (`craft_drawingml::color`, craft-libs#778 and #792), shared with the
+//! DrawingML colours for SlidesWaraq: `Rgba`, scheme slots, colour schemes and colour transforms.
+//! They live in waraq-libs (`waraq_drawingml::color`, waraq-libs#778 and #792), shared with the
 //! PPTX reader and writer; this crate re-exports them under the name the app uses.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 
-pub use craft_drawingml::color::*;
+pub use waraq_drawingml::color::*;
 
 #[cfg(test)]
 mod tests {

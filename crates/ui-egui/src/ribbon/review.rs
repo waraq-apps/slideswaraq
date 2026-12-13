@@ -1,10 +1,10 @@
 use super::{Icon, SlideApp, json};
-use craft::keymap::CommandRef;
-use craft::menu::ribbon::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button, ToggleButton};
-use craft::ui::contract::{Props as _, Show as _, ShowContainer as _, TooltipSpec};
-use craft::ui::layout_components::Stack;
-use craft::ui::runtime::commands;
+use waraq::keymap::CommandRef;
+use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button, ToggleButton};
+use waraq::ui::contract::{Props as _, Show as _, ShowContainer as _, TooltipSpec};
+use waraq::ui::layout_components::Stack;
+use waraq::ui::runtime::commands;
 
 /// Opens proofing, comparison and comment commands.
 pub(crate) fn review(app: &mut SlideApp, row: &mut RibbonRow<'_>) {

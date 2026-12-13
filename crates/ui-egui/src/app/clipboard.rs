@@ -1,7 +1,7 @@
 use super::keys::{color_image_png, paste_image_pixels};
 use super::{SlideApp, Value, json};
-use craft::platform::clipboard::HTML;
-use craft::ui::runtime::commands::{ClipContent, ClipItem, ClipboardHandle};
+use waraq::platform::clipboard::HTML;
+use waraq::ui::runtime::commands::{ClipContent, ClipItem, ClipboardHandle};
 
 /// Whether pasted `text` (and the clipboard's `html`) only name a picture that is on the clipboard
 /// too, as a browser's Copy Image leaves them: the picture's address, perhaps followed by its alt
@@ -127,6 +127,6 @@ impl SlideApp {
 
     pub(super) fn paste_picture(&mut self, image: &egui::ColorImage) -> Result<(), String> {
         let png = color_image_png(image)?;
-        self.run("insert.picture", json!({"name": "Pasted image.png", "data": deckcraft_engine::cmd::base64_encode(&png)})).map(|_| ())
+        self.run("insert.picture", json!({"name": "Pasted image.png", "data": slideswaraq_engine::cmd::base64_encode(&png)})).map(|_| ())
     }
 }

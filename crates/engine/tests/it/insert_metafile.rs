@@ -2,11 +2,11 @@
 
 use std::io::{Cursor, Read};
 
-use craft_metafile::write::{Op, emf, wmf};
-use deckcraft_engine::Session;
-use deckcraft_engine::cmd::base64_encode;
-use deckcraft_geom::{KurboShape as _, Rect};
-use deckcraft_model::{ShapeId, ShapeKind};
+use waraq_metafile::write::{Op, emf, wmf};
+use slideswaraq_engine::Session;
+use slideswaraq_engine::cmd::base64_encode;
+use slideswaraq_geom::{KurboShape as _, Rect};
+use slideswaraq_model::{ShapeId, ShapeKind};
 use serde_json::json;
 
 /// Two solid rectangles, red at the top left and blue at the bottom right, on a 200 x 100 pt
@@ -22,7 +22,7 @@ fn two_rects() -> (Vec<Op>, Rect) {
 #[test]
 fn standalone_emf_and_wmf_files_insert_as_pictures_and_save_as_metafile_parts() {
     let (ops, region) = two_rects();
-    let emf = emf(&ops, region, "DeckCraft", "two rects").expect("EMF");
+    let emf = emf(&ops, region, "SlidesWaraq", "two rects").expect("EMF");
     let wmf = wmf(&ops, region).expect("WMF").bytes;
     for (name, bytes, ext) in [("source.emf", emf, "emf"), ("source.wmf", wmf, "wmf")] {
         let mut s = Session::with_new();
@@ -37,14 +37,14 @@ fn standalone_emf_and_wmf_files_insert_as_pictures_and_save_as_metafile_parts() 
         assert_eq!(doc.media(fill.media).expect("media").data.as_slice(), bytes.as_slice(), "{name} is embedded as given");
 
         // Saved as a metafile part, and read back as the same picture.
-        let pptx = deckcraft_pptx::export(doc).expect("export");
+        let pptx = slideswaraq_pptx::export(doc).expect("export");
         let mut z = zip::ZipArchive::new(Cursor::new(&pptx)).expect("zip");
         let part = z.file_names().find(|n| n.starts_with("ppt/media/") && n.ends_with(&format!(".{ext}"))).map(str::to_string);
         let part = part.unwrap_or_else(|| panic!("{name} is saved as a .{ext} part: {:?}", z.file_names().collect::<Vec<_>>()));
         let mut saved = Vec::new();
         z.by_name(&part).expect("part").read_to_end(&mut saved).expect("read");
         assert_eq!(saved, bytes, "{part} holds the file's bytes");
-        let back = deckcraft_pptx::import(&pptx).expect("import");
+        let back = slideswaraq_pptx::import(&pptx).expect("import");
         let reopened = back
             .slides
             .iter()
@@ -64,7 +64,7 @@ fn standalone_emf_and_wmf_files_insert_as_pictures_and_save_as_metafile_parts() 
 #[test]
 fn a_photo_album_lays_out_a_metafile_with_its_own_aspect() {
     let (ops, region) = two_rects();
-    let emf = emf(&ops, region, "DeckCraft", "two rects").expect("EMF");
+    let emf = emf(&ops, region, "SlidesWaraq", "two rects").expect("EMF");
     let wmf = wmf(&ops, region).expect("WMF").bytes;
     for (name, bytes) in [("wide.emf", emf), ("wide.wmf", wmf)] {
         let mut s = Session::with_new();

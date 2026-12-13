@@ -1,17 +1,17 @@
 use super::{Icon, SlideApp, Ui, json};
-use craft::menu::ribbon::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu, SplitMenuEnablement};
-use craft::ui::contract::{Bind, BodyCx, Entry, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft::ui::controls::disclosure::DisclosureGlyph;
-use craft::ui::display::Divider;
-use craft::ui::form::Field;
-use craft::ui::layout_components::Stack;
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::commands::{self, CommandRef};
-use craft::ui::runtime::env::{LengthUnits, UnitKind};
-use craft::ui::text::{NumberField, StepArrows};
-use deckcraft_model::ShapeId;
+use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu, SplitMenuEnablement};
+use waraq::ui::contract::{Bind, BodyCx, Entry, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::controls::disclosure::DisclosureGlyph;
+use waraq::ui::display::Divider;
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::commands::{self, CommandRef};
+use waraq::ui::runtime::env::{LengthUnits, UnitKind};
+use waraq::ui::text::{NumberField, StepArrows};
+use slideswaraq_model::ShapeId;
 
 const GROUP: [(&str, &str, Icon); 3] =
     [("Group", "arrange.group", Icon::Group), ("Ungroup", "arrange.ungroup", Icon::Ungroup), ("Regroup", "arrange.regroup", Icon::Group)];
@@ -166,12 +166,12 @@ pub(crate) fn size_group(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
     let bx = app
         .session
         .active()
-        .and_then(|d| d.selection.shapes.first().and_then(|id| d.shape(*id).map(|s| deckcraft_engine::cmd::xfrm_of(&d.doc, &d.selection, s))));
+        .and_then(|d| d.selection.shapes.first().and_then(|id| d.shape(*id).map(|s| slideswaraq_engine::cmd::xfrm_of(&d.doc, &d.selection, s))));
     let shown = match app.session.prefs.units {
-        deckcraft_geom::Unit::Inches => UnitKind::Inches,
-        deckcraft_geom::Unit::Centimeters => UnitKind::Centimetres,
-        deckcraft_geom::Unit::Points => UnitKind::Points,
-        deckcraft_geom::Unit::Pixels => UnitKind::Pixels,
+        slideswaraq_geom::Unit::Inches => UnitKind::Inches,
+        slideswaraq_geom::Unit::Centimeters => UnitKind::Centimetres,
+        slideswaraq_geom::Unit::Points => UnitKind::Points,
+        slideswaraq_geom::Unit::Pixels => UnitKind::Pixels,
     };
     let lengths = LengthUnits::new(UnitKind::Points, shown, 72.0);
     row.group(RibbonGroup::new("size", tl!("Size"), IconSpec::from(Icon::SlideSize.id())), |ui| {

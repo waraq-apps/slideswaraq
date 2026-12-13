@@ -1,21 +1,21 @@
 //! Colour rows share the same conversion and delayed eyedropper route as ribbon menus.
 
-use craft::color_ui::ui::{ColorPick, ThemeColorMenu};
-use craft::theme::Srgba;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, BodyCx, FieldLayout, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft::ui::controls::disclosure::DisclosureGlyph;
-use craft::ui::form::Field;
-use craft::ui::popover::Popover;
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::env::{Env, Label, Word};
-use deckcraft_model::ColorRef;
+use waraq::color_ui::ui::{ColorPick, ThemeColorMenu};
+use waraq::theme::Srgba;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, BodyCx, FieldLayout, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::controls::disclosure::DisclosureGlyph;
+use waraq::ui::form::Field;
+use waraq::ui::popover::Popover;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::env::{Env, Label, Word};
+use slideswaraq_model::ColorRef;
 use egui::Ui;
 
 use crate::SlideApp;
 use crate::eyedropper::{self, Target};
 
-craft::ui::words! {
+waraq::ui::words! {
     /// The accessible name of a colour opener beside its property label.
     struct ColorRowWords {
         /// `{label}` identifies the property whose colour will be edited.

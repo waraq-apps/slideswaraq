@@ -1,17 +1,17 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::*;
-use craft::host::{Picked, ScriptedFiles};
-use craft::platform::clipboard::Written;
-use craft::ui::runtime::commands::{ClipItem, ClipboardHandle};
-use craft::ui::runtime::env::WindowKey;
-use craft::ui::runtime::windows::WindowHost;
-use deckcraft_engine::Mods;
+use waraq::host::{Picked, ScriptedFiles};
+use waraq::platform::clipboard::Written;
+use waraq::ui::runtime::commands::{ClipItem, ClipboardHandle};
+use waraq::ui::runtime::env::WindowKey;
+use waraq::ui::runtime::windows::WindowHost;
+use slideswaraq_engine::Mods;
 use egui_kittest::kittest::Queryable;
 use std::sync::Arc;
 
-fn notices(ctx: &egui::Context) -> Vec<craft::ui::runtime::toast::Card> {
-    craft::ui::runtime::toast::cards(ctx, &WindowKey::main())
+fn notices(ctx: &egui::Context) -> Vec<waraq::ui::runtime::toast::Card> {
+    waraq::ui::runtime::toast::cards(ctx, &WindowKey::main())
 }
 
 fn files_harness(session: Session, files: Arc<ScriptedFiles>) -> egui_kittest::Harness<'static, SlideApp> {
@@ -22,11 +22,11 @@ fn files_harness(session: Session, files: Arc<ScriptedFiles>) -> egui_kittest::H
 
 fn control_harness(
     session: Session,
-) -> (egui_kittest::Harness<'static, SlideApp>, std::sync::mpsc::Sender<craft::automation::control::ControlRequest>) {
+) -> (egui_kittest::Harness<'static, SlideApp>, std::sync::mpsc::Sender<waraq::automation::control::ControlRequest>) {
     let (tx, rx) = std::sync::mpsc::channel();
     let h =
         crate::test_harness::harness_with(session, Services::default(), egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)), |p| {
-            p.control = Some(craft::automation::control::ControlChannel::new(rx))
+            p.control = Some(waraq::automation::control::ControlChannel::new(rx))
         });
     (h, tx)
 }
@@ -81,7 +81,7 @@ fn a_trackpad_twist_rotates_the_shape_under_the_canvas() {
 /// The browser "PNG images (all slides)" export yields one image per slide, not just the selected one (#64).
 #[test]
 fn web_export_all_slides_gives_one_file_per_slide() {
-    let mut doc = deckcraft_model::Presentation::default();
+    let mut doc = slideswaraq_model::Presentation::default();
     if let Some(first) = doc.slides.first().cloned() {
         doc.slides.push(first.clone());
         doc.slides.push(first);
@@ -101,7 +101,7 @@ fn downloaded(files: &ScriptedFiles) -> Vec<std::path::PathBuf> {
     files
         .requests()
         .into_iter()
-        .filter(|request| request.kind == craft::host::PickKind::Save)
+        .filter(|request| request.kind == waraq::host::PickKind::Save)
         .filter_map(|request| {
             let name = std::path::PathBuf::from(request.file_name?);
             Some(request.directory.map_or_else(|| name.clone(), |dir| dir.join(&name)))
@@ -123,7 +123,7 @@ fn web_png_export_can_leave_the_background_transparent() {
         let written = downloaded(&files);
         assert!(written.len() > before);
         let bytes = files.file(written.last().unwrap()).unwrap();
-        alpha.push(deckcraft_render::decode_image(&bytes).unwrap().get_pixel(2, 2).0[3]);
+        alpha.push(slideswaraq_render::decode_image(&bytes).unwrap().get_pixel(2, 2).0[3]);
     }
     assert!(alpha[1] < alpha[0], "transparent PNG omits the background: {alpha:?}");
     assert_eq!(alpha[2], alpha[0], "JPEG remains opaque");
@@ -214,12 +214,12 @@ fn one_escape_closes_the_icons_library_over_a_typed_query() {
 #[test]
 fn opening_a_file_with_missing_fonts_shows_a_toast_once() {
     use egui_kittest::kittest::Queryable;
-    let mut p = deckcraft_model::Presentation::default();
+    let mut p = slideswaraq_model::Presentation::default();
     let slide = std::sync::Arc::make_mut(&mut p.slides[0]);
-    let mut body = deckcraft_model::text::TextBody::from_text("Hello");
+    let mut body = slideswaraq_model::text::TextBody::from_text("Hello");
     body.paragraphs[0].runs[0].props.font = Some("Qqq Nonexistent Sans".into());
     slide.shapes[0].text = Some(body);
-    let data = deckcraft_engine::cmd::base64_encode(&deckcraft_engine::cmd::file::save_bytes(&p, "pptx").unwrap());
+    let data = slideswaraq_engine::cmd::base64_encode(&slideswaraq_engine::cmd::file::save_bytes(&p, "pptx").unwrap());
     let mut harness = crate::test_harness::harness(Session::with_new(), Services::default());
     harness.run_steps(2);
     assert!(notices(&harness.ctx).is_empty(), "a new presentation has nothing to say");
@@ -245,13 +245,13 @@ fn change_picture_replaces_the_selected_picture() {
         let pics: Vec<_> = d.doc.slides[0]
             .shapes
             .iter()
-            .filter_map(|s| if let deckcraft_model::ShapeKind::Picture { fill } = &s.kind { Some(fill.media) } else { None })
+            .filter_map(|s| if let slideswaraq_model::ShapeKind::Picture { fill } = &s.kind { Some(fill.media) } else { None })
             .collect();
         assert_eq!(pics.len(), 1, "one picture, replaced in place");
         pics[0]
     };
     let insert = |app: &mut SlideApp| {
-        let id = app.session.execute("insert.picture", &json!({"name": "a.svg", "data": deckcraft_engine::cmd::base64_encode(&svg("red"))})).unwrap()
+        let id = app.session.execute("insert.picture", &json!({"name": "a.svg", "data": slideswaraq_engine::cmd::base64_encode(&svg("red"))})).unwrap()
             ["id"]
             .clone();
         app.session.execute("edit.select", &json!({"ids": [id]})).unwrap();
@@ -418,10 +418,10 @@ fn ctrl_word_keys_edit_text() {
 /// PowerPoint does, instead of a text box with the link. Without a picture the link pastes as text.
 #[test]
 fn ctrl_v_pastes_the_picture_a_browser_copied_not_its_link() {
-    let url = "https://github.com/storytold/deckcraft/raw/main/assets/app-icon/hicolor/256x256/apps/ai.storyteller.deckcraft.png";
-    let caption = format!("{url}\nDeckCraft icon: a presentation screen with a bar chart on an orange tile");
+    let url = "https://github.com/waraq-apps/slideswaraq/raw/main/assets/app-icon/hicolor/256x256/apps/com.waraqapps.slideswaraq.png";
+    let caption = format!("{url}\nSlidesWaraq icon: a presentation screen with a bar chart on an orange tile");
     for (text, html, with_picture, pictures_after) in [
-        (caption.clone(), Some(format!("<img src=\"{url}\" alt=\"DeckCraft icon\">")), true, 1),
+        (caption.clone(), Some(format!("<img src=\"{url}\" alt=\"SlidesWaraq icon\">")), true, 1),
         (url.to_string(), None, true, 1),
         // Firefox's text/x-moz-url is UTF-16; read as UTF-8 it carries NULs.
         (url.chars().flat_map(|c| [c, '\0']).collect(), None, true, 1),
@@ -431,7 +431,7 @@ fn ctrl_v_pastes_the_picture_a_browser_copied_not_its_link() {
         let session = Session::with_new();
         let png = {
             let d = session.active().unwrap();
-            deckcraft_engine::cmd::file::render_png(&d.doc, 0, 0.1, false).0
+            slideswaraq_engine::cmd::file::render_png(&d.doc, 0, 0.1, false).0
         };
         let mut harness = crate::test_harness::harness(session, Services::default());
         let mut offer = vec![ClipItem::Text(text.clone().into())];
@@ -439,7 +439,7 @@ fn ctrl_v_pastes_the_picture_a_browser_copied_not_its_link() {
             offer.push(ClipItem::Html(html.into()));
         }
         if with_picture {
-            let image = deckcraft_render::decode_image(&png).unwrap();
+            let image = slideswaraq_render::decode_image(&png).unwrap();
             offer.push(ClipItem::Image(Arc::new(egui::ColorImage::from_rgba_unmultiplied(
                 [image.width() as usize, image.height() as usize],
                 image.as_raw(),
@@ -452,11 +452,11 @@ fn ctrl_v_pastes_the_picture_a_browser_copied_not_its_link() {
         harness.run_steps(2);
         let d = harness.state().session.active().unwrap();
         let shapes = &d.doc.slides[0].shapes;
-        let pictures = shapes.iter().filter(|s| matches!(s.kind, deckcraft_model::ShapeKind::Picture { .. })).count();
+        let pictures = shapes.iter().filter(|s| matches!(s.kind, slideswaraq_model::ShapeKind::Picture { .. })).count();
         assert_eq!(pictures, pictures_after, "{text:?}");
         assert_eq!(shapes.len(), shapes_before + 1, "one shape, picture or text, for {text:?}");
         if pictures_after == 0 {
-            let pasted = shapes.last().and_then(|s| s.text.as_ref()).map(deckcraft_model::TextBody::text);
+            let pasted = shapes.last().and_then(|s| s.text.as_ref()).map(slideswaraq_model::TextBody::text);
             assert_eq!(pasted.as_deref(), Some(text.as_str()), "the text survives");
         }
     }
@@ -468,7 +468,7 @@ fn ctrl_v_pastes_an_image_when_no_paste_event_arrives() {
     let mut h = crate::test_harness::harness(Session::with_new(), Services::default());
     h.run_steps(2);
     let pictures = |app: &SlideApp| {
-        app.session.active().unwrap().doc.slides[0].shapes.iter().filter(|s| matches!(s.kind, deckcraft_model::ShapeKind::Picture { .. })).count()
+        app.session.active().unwrap().doc.slides[0].shapes.iter().filter(|s| matches!(s.kind, slideswaraq_model::ShapeKind::Picture { .. })).count()
     };
     let before = pictures(h.state());
     let image = ClipItem::Image(Arc::new(egui::ColorImage::filled([2, 2], egui::Color32::RED)));
@@ -683,7 +683,7 @@ fn selected(app: &SlideApp) -> Vec<u64> {
 
 fn shape_x(app: &SlideApp, id: u64) -> f64 {
     let st = app.session.active().unwrap();
-    st.shape(deckcraft_model::ShapeId(id as u32)).and_then(|s| s.xfrm).unwrap().x
+    st.shape(slideswaraq_model::ShapeId(id as u32)).and_then(|s| s.xfrm).unwrap().x
 }
 
 /// #270: PowerPoint's Normal view draws objects off the slide on the area around it, where
@@ -712,7 +712,7 @@ fn off_slide_objects_show_on_the_pasteboard_and_can_be_selected_and_moved() {
         let shape = px(centre);
         let board = px(slide.min + egui::vec2(1060.0 * k, 400.0 * k));
         let doc = &harness.state().session.active().unwrap().doc;
-        let accent = doc.masters[0].theme.colors.get(deckcraft_color::SchemeSlot::Accent1);
+        let accent = doc.masters[0].theme.colors.get(slideswaraq_color::SchemeSlot::Accent1);
         let close = |a: u8, b: u8| (a as i32 - b as i32).abs() <= 4;
         assert!(close(shape[0], accent.r) && close(shape[1], accent.g) && close(shape[2], accent.b), "{shape:?} vs {accent:?}");
         assert_ne!(shape, board);
@@ -857,12 +857,12 @@ fn harness() -> egui_kittest::Harness<'static, SlideApp> {
 #[test]
 fn missing_recent_is_marked_and_its_error_shows() {
     let mut harness = harness();
-    let missing = "/deckcraft-tests/172/missing.deckcraft";
+    let missing = "/slideswaraq-tests/172/missing.slideswaraq";
     harness.state_mut().ui.recent = vec![missing.to_string()];
     harness.run_steps(2);
     // The row is labelled with the file's name. Clicking it raises the open error, and the
     // drawn message is a second node that mentions the name (the OS text after it varies).
-    harness.get_all_by_label_contains("missing.deckcraft").next().expect("the recent entry").click();
+    harness.get_all_by_label_contains("missing.slideswaraq").next().expect("the recent entry").click();
     harness.run_steps(2);
     // The file is read in the background (#350): wait for that read to finish.
     for _ in 0..500 {
@@ -874,14 +874,14 @@ fn missing_recent_is_marked_and_its_error_shows() {
     }
     harness.run_steps(2);
     assert!(!notices(&harness.ctx).is_empty(), "the open error was raised");
-    assert!(harness.get_all_by_label_contains("missing.deckcraft").count() >= 2, "the open error is drawn on the page, next to the entry");
+    assert!(harness.get_all_by_label_contains("missing.slideswaraq").count() >= 2, "the open error is drawn on the page, next to the entry");
 }
 
 /// The existence probe tells present files from missing ones and never touches remote paths.
 #[test]
 fn recent_exists_tells_missing_from_present() {
-    let path = std::path::PathBuf::from("/deckcraft-tests/172/present.deckcraft");
-    let files = std::sync::Arc::new(craft::host::ScriptedFiles::new().with_file(&path, Vec::new()));
+    let path = std::path::PathBuf::from("/slideswaraq-tests/172/present.slideswaraq");
+    let files = std::sync::Arc::new(waraq::host::ScriptedFiles::new().with_file(&path, Vec::new()));
     let mut harness = crate::test_harness::harness_with(
         Session::new(),
         Services::default(),
@@ -890,8 +890,8 @@ fn recent_exists_tells_missing_from_present() {
     );
     let app = harness.state_mut();
     assert!(app.recent_exists(&path.to_string_lossy()), "the file exists");
-    assert!(!app.recent_exists("/deckcraft-tests/172/missing.deckcraft"));
-    assert!(app.recent_exists("\\\\server/share/deck.deckcraft"), "UNC paths are never probed");
+    assert!(!app.recent_exists("/slideswaraq-tests/172/missing.slideswaraq"));
+    assert!(app.recent_exists("\\\\server/share/deck.slideswaraq"), "UNC paths are never probed");
 }
 
 /// #339: clicking a language in Review > Language did nothing, and OK didn't mark the text.
@@ -951,7 +951,7 @@ fn the_language_dialog_marks_the_whole_presentation_with_nothing_selected() {
 /// heading, Enter in a bulleted point, then saving as .pptx and reopening.
 #[test]
 fn editing_notes_in_the_pane_keeps_their_formatting() {
-    use deckcraft_model::text::{Bullet, ParaProps, Paragraph, Run, RunProps, TextBody};
+    use slideswaraq_model::text::{Bullet, ParaProps, Paragraph, Run, RunProps, TextBody};
     let point = |runs: Vec<Run>| Paragraph {
         level: 1,
         props: ParaProps {
@@ -1092,8 +1092,8 @@ fn preview_hides_an_entrance_until_it_plays() {
     session.execute("animation.set", &json!({"effect": "fade", "duration": 1000})).unwrap();
     session.execute("animation.options", &json!({"textBuild": "byParagraph"})).unwrap();
     let doc = session.active().unwrap().doc.clone();
-    let tl = deckcraft_anim::ShowState::timeline(&doc, 0);
-    let shape = deckcraft_model::ShapeId(text as u32);
+    let tl = slideswaraq_anim::ShowState::timeline(&doc, 0);
+    let shape = slideswaraq_model::ShapeId(text as u32);
     let para = |time: f64, i: usize| preview::shape_state_at(&tl, shape, time).paras.into_iter().find(|(p, _)| *p == i).map(|(_, s)| s).unwrap();
     assert!(!para(0.0, 0).visible && !para(0.0, 1).visible, "entrances have not started");
     let mid = para(0.25, 0);
@@ -1105,13 +1105,13 @@ fn preview_hides_an_entrance_until_it_plays() {
     session.execute("shape.fill", &json!({"id": id, "color": "#CC2200"})).unwrap();
     session.execute("animation.set", &json!({"effect": "fade", "duration": 1000})).unwrap();
     let doc = session.active().unwrap().doc.clone();
-    let tl = deckcraft_anim::ShowState::timeline(&doc, 0);
+    let tl = slideswaraq_anim::ShowState::timeline(&doc, 0);
     let (w, h) = (doc.slide_size.width.round().max(1.0) as u32, doc.slide_size.height.round().max(1.0) as u32);
     let paint = |time: Option<f64>| {
-        let f = |sid: deckcraft_model::ShapeId| preview::shape_state_at(&tl, sid, time.unwrap_or(0.0));
-        let state: Option<&dyn Fn(deckcraft_model::ShapeId) -> deckcraft_render::ShapeState> = if time.is_some() { Some(&f) } else { None };
-        let opts = deckcraft_render::RenderOpts { scale: 1.0, size: Some((w, h)), state, ..Default::default() };
-        deckcraft_render::render_slide(&doc, 0, &opts).pixel(460, 340)
+        let f = |sid: slideswaraq_model::ShapeId| preview::shape_state_at(&tl, sid, time.unwrap_or(0.0));
+        let state: Option<&dyn Fn(slideswaraq_model::ShapeId) -> slideswaraq_render::ShapeState> = if time.is_some() { Some(&f) } else { None };
+        let opts = slideswaraq_render::RenderOpts { scale: 1.0, size: Some((w, h)), state, ..Default::default() };
+        slideswaraq_render::render_slide(&doc, 0, &opts).pixel(460, 340)
     };
     let rest = paint(None);
     let start = paint(Some(0.0));
@@ -1278,7 +1278,7 @@ fn show_start_refuses_a_from_that_is_not_a_slide() {
 
     for from in [json!(-1), json!(1.5), json!("1"), json!("current"), json!(3), json!(u64::MAX)] {
         assert!(h.state_mut().run("show.start", json!({"from": from})).is_err(), "{from}");
-        let (req, reply) = craft::automation::control::ControlRequest::new("show.start", json!({"from": from}));
+        let (req, reply) = waraq::automation::control::ControlRequest::new("show.start", json!({"from": from}));
         tx.send(req).unwrap();
         h.state_mut().raw_input_hook(&ctx, &mut egui::RawInput::default());
         let answer = reply.recv_timeout(std::time::Duration::from_secs(1)).unwrap();
@@ -1292,7 +1292,7 @@ fn show_start_refuses_a_from_that_is_not_a_slide() {
     h.state_mut().run("show.fromCurrent", json!({})).unwrap();
     assert_eq!(h.state().show.as_ref().map(|s| (s.state.slide, s.state.ended)), Some((1, false)));
     h.state_mut().show = None;
-    let (req, reply) = craft::automation::control::ControlRequest::new("show.start", json!({"from": 2, "reading": true}));
+    let (req, reply) = waraq::automation::control::ControlRequest::new("show.start", json!({"from": 2, "reading": true}));
     tx.send(req).unwrap();
     h.state_mut().raw_input_hook(&ctx, &mut egui::RawInput::default());
     let answer = reply.recv_timeout(std::time::Duration::from_secs(1)).unwrap();
@@ -1360,7 +1360,7 @@ fn preferences_and_format_pane_name_every_input() {
 fn logic_drains_control_without_a_ui_pass() {
     let (mut h, tx) = control_harness(Session::with_new());
     let ctx = h.ctx.clone();
-    let (req, reply) = craft::automation::control::ControlRequest::new("engine.execute", json!({"command": "slide.new", "params": {}}));
+    let (req, reply) = waraq::automation::control::ControlRequest::new("engine.execute", json!({"command": "slide.new", "params": {}}));
     let before = h.state().session.active().unwrap().doc.slides.len();
     tx.send(req).unwrap();
     let mut raw = egui::RawInput::default();
@@ -1388,11 +1388,11 @@ fn synthetic_click_is_consumed_on_its_old_target_before_logic_changes_the_docume
     let point = slide.min + slide.size() * 0.8;
     let ctx = h.ctx.clone();
     let host = WindowHost::of(&ctx);
-    host.inject_click(egui::ViewportId::ROOT, point, craft::behavior::PointerButton::Primary, 1, craft::keymap::Mods::default(), false);
+    host.inject_click(egui::ViewportId::ROOT, point, waraq::behavior::PointerButton::Primary, 1, waraq::keymap::Mods::default(), false);
     h.state_mut().note_injected(&ctx);
-    let (req, reply) = craft::automation::control::ControlRequest::new(
+    let (req, reply) = waraq::automation::control::ControlRequest::new(
         "engine.execute",
-        json!({"command": "file.openBytes", "params": {"name": "destination.deckcraft", "data": data}}),
+        json!({"command": "file.openBytes", "params": {"name": "destination.slideswaraq", "data": data}}),
     );
     tx.send(req).unwrap();
     for _ in 0..8 {
@@ -1465,15 +1465,15 @@ fn input_target_changes_retract_a_queued_click() {
         if case == "scroll" {
             let arrow = ribbon_arrow(&h);
             let host = WindowHost::of(&ctx);
-            host.inject_click(egui::ViewportId::ROOT, arrow, craft::behavior::PointerButton::Primary, 1, craft::keymap::Mods::default(), false);
-            host.inject_move(egui::ViewportId::ROOT, arrow, craft::keymap::Mods::default(), 0.25);
+            host.inject_click(egui::ViewportId::ROOT, arrow, waraq::behavior::PointerButton::Primary, 1, waraq::keymap::Mods::default(), false);
+            host.inject_move(egui::ViewportId::ROOT, arrow, waraq::keymap::Mods::default(), 0.25);
         }
         WindowHost::of(&ctx).inject_click(
             egui::ViewportId::ROOT,
             point,
-            craft::behavior::PointerButton::Primary,
+            waraq::behavior::PointerButton::Primary,
             1,
-            craft::keymap::Mods::default(),
+            waraq::keymap::Mods::default(),
             false,
         );
         h.state_mut().note_injected(&ctx);
@@ -1727,7 +1727,7 @@ fn the_whole_window_runs_a_few_frames() {
     );
     h.run_steps(3);
     assert!(h.state().session.active().is_none());
-    deckcraft_engine::sample::open_sample(&mut h.state_mut().session).unwrap();
+    slideswaraq_engine::sample::open_sample(&mut h.state_mut().session).unwrap();
     h.state_mut().ui.view = ViewMode::Normal;
     h.run_steps(3);
     assert!(h.state().canvas_rect().is_some());
@@ -1771,7 +1771,7 @@ fn alt_digit_runs_a_quick_access_slot_unless_text_is_edited() {
         );
         let after = serde_json::to_value(&h.state().session.active().unwrap().doc).unwrap();
         if editing {
-            // The framework composes a top-row Alt code into the text being edited (craft-libs alt_code, the suite's
+            // The framework composes a top-row Alt code into the text being edited (waraq-libs alt_code, the suite's
             // rule since the sync); what this guards is that the slot does not run, and only the edited text changes.
             let title = |doc: &serde_json::Value| doc["slides"][0]["shapes"][0].clone();
             let mut rest = after.clone();
@@ -1789,7 +1789,7 @@ fn interface_text_in_every_shipped_script_has_ink() {
     let mut h = crate::test_harness::harness(Session::new(), Services::default());
     h.run_steps(2);
     h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Panic);
-    let tokens = craft::ui::runtime::env::Env::of_root(&h.ctx).tokens.clone();
+    let tokens = waraq::ui::runtime::env::Env::of_root(&h.ctx).tokens.clone();
     for (script, text) in [
         ("Hangul", "한글"),
         ("Simplified Chinese", "简体中文演示文稿"),
@@ -1797,14 +1797,14 @@ fn interface_text_in_every_shipped_script_has_ink() {
         ("kana", "ひらがなカタカナ"),
         ("punctuation", "·•…–—'\"!|.,:;"),
     ] {
-        for role in [craft::theme::TypeRole::Body, craft::theme::TypeRole::Caption] {
+        for role in [waraq::theme::TypeRole::Body, waraq::theme::TypeRole::Caption] {
             let font = egui::FontId::proportional(tokens.typography.get(role).size);
             let covered = h.ctx.fonts_mut(|fonts| text.chars().all(|c| fonts.has_glyph(&font, c)));
             let available = text
                 .chars()
-                .all(|c| c.is_ascii() || deckcraft_fonts::FontDb::global().fallback_for_filtered(c, u32::MAX, |face| !face.is_color()).is_some());
+                .all(|c| c.is_ascii() || slideswaraq_fonts::FontDb::global().fallback_for_filtered(c, u32::MAX, |face| !face.is_color()).is_some());
             if !available {
-                assert!(option_env!("CRAFT_FONTS_REQUIRED").is_none(), "required font input lacks {script}");
+                assert!(option_env!("WARAQ_FONTS_REQUIRED").is_none(), "required font input lacks {script}");
                 eprintln!("optional font input absent: {script} ink at {role:?} was not qualified");
                 continue;
             }
@@ -1828,7 +1828,7 @@ fn a_drag_on_the_macos_status_bar_moves_the_window() {
     // A native window can take window commands; the default test shell cannot, so it would refuse the move.
     let mut h = crate::test_harness::harness_with(Session::with_new(), Services::default(), egui_kittest::Harness::builder(), |platform| {
         let shell = std::mem::take(&mut platform.install.shell_info);
-        platform.install.shell_info = shell.clone().caps(shell.caps | craft::host::target::Caps::WINDOW_COMMANDS);
+        platform.install.shell_info = shell.clone().caps(shell.caps | waraq::host::target::Caps::WINDOW_COMMANDS);
     });
     h.state_mut().inset_titlebar = true;
     h.run_steps(4);
@@ -1860,7 +1860,7 @@ fn a_drag_on_the_macos_status_bar_moves_the_window() {
 fn a_drag_on_the_status_bar_without_the_macos_frame_leaves_the_window_where_it_is() {
     let mut h = crate::test_harness::harness_with(Session::with_new(), Services::default(), egui_kittest::Harness::builder(), |platform| {
         let shell = std::mem::take(&mut platform.install.shell_info);
-        platform.install.shell_info = shell.clone().caps(shell.caps | craft::host::target::Caps::WINDOW_COMMANDS);
+        platform.install.shell_info = shell.clone().caps(shell.caps | waraq::host::target::Caps::WINDOW_COMMANDS);
     });
     h.state_mut().integrated_titlebar = true;
     h.run_steps(4);
@@ -1886,7 +1886,7 @@ fn a_drag_on_the_status_bar_without_the_macos_frame_leaves_the_window_where_it_i
 fn a_drag_on_the_macos_zoom_slider_leaves_the_window_where_it_is() {
     let mut h = crate::test_harness::harness_with(Session::with_new(), Services::default(), egui_kittest::Harness::builder(), |platform| {
         let shell = std::mem::take(&mut platform.install.shell_info);
-        platform.install.shell_info = shell.clone().caps(shell.caps | craft::host::target::Caps::WINDOW_COMMANDS);
+        platform.install.shell_info = shell.clone().caps(shell.caps | waraq::host::target::Caps::WINDOW_COMMANDS);
     });
     h.state_mut().inset_titlebar = true;
     h.run_steps(4);

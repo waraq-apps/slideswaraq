@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use deckcraft_model::anim::{ANIMATIONS, TRANSITIONS, TextBuild};
-use deckcraft_model::{
+use slideswaraq_model::anim::{ANIMATIONS, TRANSITIONS, TextBuild};
+use slideswaraq_model::{
     AnimClass, AnimStart, Animation, ColorRef, CustomShow, Fill, PhType, Placeholder, Presentation, Rgba, Shape, ShapeId, Slide, SlideId, TextBody,
     Transition, Xfrm,
 };
@@ -605,7 +605,7 @@ fn morph_pairs_by_name_text_and_geometry() {
 #[test]
 fn morph_pairs_leaves_unrelated_text_boxes_alone() {
     // A text box that leaves and an unrelated one that arrives fade in place (#119).
-    let p = deckcraft_model::defaults::new_presentation(None);
+    let p = slideswaraq_model::defaults::new_presentation(None);
     let mut a = Slide::default();
     let mut b = Slide::default();
     let tb = |id, name, x, text| Shape { xfrm: Some(Xfrm::new(x, 100.0, 200.0, 100.0)), text: Some(TextBody::from_text(text)), ..shape(id, name) };
@@ -626,7 +626,7 @@ fn morph_pairs_leaves_unrelated_text_boxes_alone() {
 #[test]
 fn same_name_changed_text_fades_in_place() {
     // #2467: the same name is not enough when the text changed; only `!!` forces a pair.
-    let p = deckcraft_model::defaults::new_presentation(None);
+    let p = slideswaraq_model::defaults::new_presentation(None);
     let tb = |id, x, text| Shape { xfrm: Some(Xfrm::new(x, 100.0, 200.0, 100.0)), text: Some(TextBody::from_text(text)), ..shape(id, "Text Box 1") };
     let mut a = Slide::default();
     let mut b = Slide::default();
@@ -653,23 +653,23 @@ fn same_name_skips_an_incompatible_candidate() {
     // from pairing with the empty `Box` rectangle of the old slide.
     let mut a = Slide::default();
     let mut b = Slide::default();
-    a.shapes = vec![Shape { geom: deckcraft_model::Geom::preset("rect"), ..shape(1, "Box") }];
+    a.shapes = vec![Shape { geom: slideswaraq_model::Geom::preset("rect"), ..shape(1, "Box") }];
     b.shapes = vec![
         Shape { text: Some(TextBody::from_text("Hi")), ..shape(2, "Box") },
-        Shape { geom: deckcraft_model::Geom::preset("ellipse"), ..shape(3, "Box") },
+        Shape { geom: slideswaraq_model::Geom::preset("ellipse"), ..shape(3, "Box") },
     ];
     assert_eq!(morph_pairs(&a, &b), [(ShapeId(1), ShapeId(3))], "the empty ellipse is the same object");
-    let p = deckcraft_model::defaults::new_presentation(None);
+    let p = slideswaraq_model::defaults::new_presentation(None);
     let f = morph_frame(&p, &a, &b, 0.5, &|_| false);
     // One morphing shape (the ellipse) plus the text-bearing rectangle fading in.
     assert_eq!(f.shapes.iter().filter(|(_, old)| !old).count(), 2);
     assert_eq!(f.paths.len(), 1, "the rectangle turns into the ellipse");
-    assert_eq!(f.paths[0].from, deckcraft_model::Geom::preset("rect"));
+    assert_eq!(f.paths[0].from, slideswaraq_model::Geom::preset("rect"));
 }
 
 #[test]
 fn a_geometry_match_does_not_leave_the_candidate_for_another_shape() {
-    let geo = |id, g| Shape { geom: deckcraft_model::Geom::preset(g), ..shape(id, "Box") };
+    let geo = |id, g| Shape { geom: slideswaraq_model::Geom::preset(g), ..shape(id, "Box") };
     let mut a = Slide::default();
     let mut b = Slide::default();
     a.shapes = vec![geo(1, "ellipse"), geo(2, "rect")];
@@ -688,9 +688,9 @@ fn same_name_pairs_a_picture_after_an_incompatible_same_media_candidate() {
     let mut b = Slide::default();
     let pic = |id, geom: &str, crop, x| Shape {
         xfrm: Some(Xfrm::new(x, 100.0, 200.0, 100.0)),
-        geom: deckcraft_model::Geom::preset(geom),
-        kind: deckcraft_model::ShapeKind::Picture {
-            fill: deckcraft_model::style::PictureFill { media: deckcraft_model::MediaId(10), crop, ..Default::default() },
+        geom: slideswaraq_model::Geom::preset(geom),
+        kind: slideswaraq_model::ShapeKind::Picture {
+            fill: slideswaraq_model::style::PictureFill { media: slideswaraq_model::MediaId(10), crop, ..Default::default() },
         },
         ..shape(id, "Picture 1")
     };
@@ -706,12 +706,12 @@ fn same_name_pairs_a_picture_after_an_incompatible_same_media_candidate() {
 fn a_moved_group_on_a_duplicated_slide_still_pairs() {
     // #2467 review: slide.duplicate gives every descendant a new id; the group is still the same
     // object and must morph as one unit after the move.
-    let p = deckcraft_model::defaults::new_presentation(None);
+    let p = slideswaraq_model::defaults::new_presentation(None);
     let group = |root: u32, child: u32, x: f64| Shape {
         id: ShapeId(root),
         name: "Group 1".into(),
         xfrm: Some(Xfrm::new(x, 100.0, 300.0, 200.0)),
-        kind: deckcraft_model::ShapeKind::Group {
+        kind: slideswaraq_model::ShapeKind::Group {
             children: vec![Shape { id: ShapeId(child), ..shape(child, "Child 1") }, Shape { id: ShapeId(child + 1), ..shape(child + 1, "Child 2") }],
             child: Xfrm::new(0.0, 0.0, 1.0, 1.0),
         },
@@ -731,8 +731,8 @@ fn repeated_same_named_pictures_pair_in_slide_order() {
     let n = 1000u32;
     let pic = |id, x, crop| Shape {
         xfrm: Some(Xfrm::new(x, 100.0, 100.0, 100.0)),
-        kind: deckcraft_model::ShapeKind::Picture {
-            fill: deckcraft_model::style::PictureFill { media: deckcraft_model::MediaId(1), crop, ..Default::default() },
+        kind: slideswaraq_model::ShapeKind::Picture {
+            fill: slideswaraq_model::style::PictureFill { media: slideswaraq_model::MediaId(1), crop, ..Default::default() },
         },
         ..shape(id, "Logo")
     };
@@ -750,11 +750,11 @@ fn repeated_same_named_pictures_pair_in_slide_order() {
 fn same_name_pictures_with_different_images_fade_in_place() {
     // #2467: the same name is not enough when the picture changed; the geometry fallback must not
     // pair them either.
-    let p = deckcraft_model::defaults::new_presentation(None);
+    let p = slideswaraq_model::defaults::new_presentation(None);
     let pic = |id, media, x| Shape {
         xfrm: Some(Xfrm::new(x, 100.0, 200.0, 100.0)),
-        kind: deckcraft_model::ShapeKind::Picture {
-            fill: deckcraft_model::style::PictureFill { media: deckcraft_model::MediaId(media), ..Default::default() },
+        kind: slideswaraq_model::ShapeKind::Picture {
+            fill: slideswaraq_model::style::PictureFill { media: slideswaraq_model::MediaId(media), ..Default::default() },
         },
         ..shape(id, "Picture 1")
     };
@@ -789,9 +789,9 @@ fn morph_crop_moves_the_image_linearly() {
 #[test]
 fn morph_frame_morphs_a_picture_crop() {
     // A picture recropped on the next slide stays one picture whose crop morphs (#118).
-    let p = deckcraft_model::defaults::new_presentation(None);
+    let p = slideswaraq_model::defaults::new_presentation(None);
     let pic = |id, crop| Shape {
-        kind: deckcraft_model::ShapeKind::Picture { fill: deckcraft_model::style::PictureFill { crop, ..Default::default() } },
+        kind: slideswaraq_model::ShapeKind::Picture { fill: slideswaraq_model::style::PictureFill { crop, ..Default::default() } },
         ..shape(id, "Picture 1")
     };
     let mut a = Slide::default();
@@ -802,7 +802,7 @@ fn morph_frame_morphs_a_picture_crop() {
     let f = morph_frame(&p, &a, &b, 0.5, &|_| false);
     assert_eq!(f.shapes.len(), 1);
     assert!(f.opacity.is_empty());
-    let deckcraft_model::ShapeKind::Picture { fill } = &f.shapes[0].0.kind else { panic!("not a picture") };
+    let slideswaraq_model::ShapeKind::Picture { fill } = &f.shapes[0].0.kind else { panic!("not a picture") };
     let want = 0.5 * f.mix;
     assert!((fill.crop[0] - want).abs() < 1e-9 && (fill.crop[2] - (0.5 - want)).abs() < 1e-9, "{:?}", fill.crop);
     assert_eq!(morph_frame(&p, &a, &b, 1.0, &|_| false).shapes[0].0.kind, b.shapes[0].kind);
@@ -823,12 +823,12 @@ fn morph_xfrm_interpolates() {
 }
 
 fn solid(s: Shape, r: u8) -> Shape {
-    Shape { fill: Some(deckcraft_model::Fill::solid(ColorRef::rgb(Rgba { r, g: 0, b: 0, a: 255 }))), ..s }
+    Shape { fill: Some(slideswaraq_model::Fill::solid(ColorRef::rgb(Rgba { r, g: 0, b: 0, a: 255 }))), ..s }
 }
 
 #[test]
 fn morph_frame_moves_blends_and_fades() {
-    let p = deckcraft_model::defaults::new_presentation(None);
+    let p = slideswaraq_model::defaults::new_presentation(None);
     let mut a = Slide::default();
     let mut b = Slide::default();
     let moved = |id, x| Shape { xfrm: Some(Xfrm::new(x, 100.0, 200.0, 100.0)), ..shape(id, "Box") };
@@ -842,7 +842,7 @@ fn morph_frame_moves_blends_and_fades() {
     assert_eq!(names, [("Gone", true), ("Box", false), ("New", false)]);
     let m = &f.shapes[1].0;
     assert!((m.xfrm.unwrap().x - 200.0).abs() < 1e-9);
-    assert_eq!(m.fill, Some(deckcraft_model::Fill::solid(ColorRef::rgb(Rgba { r: 100, g: 0, b: 0, a: 255 }))));
+    assert_eq!(m.fill, Some(slideswaraq_model::Fill::solid(ColorRef::rgb(Rgba { r: 100, g: 0, b: 0, a: 255 }))));
     assert_eq!(f.opacity_of(m.id), 1.0);
     assert!((f.opacity_of(f.shapes[0].0.id) - 0.5).abs() < 1e-9);
     assert!((f.opacity_of(f.shapes[2].0.id) - 0.5).abs() < 1e-9);
@@ -861,7 +861,7 @@ fn morph_frame_moves_blends_and_fades() {
 #[test]
 fn forced_name_cross_fades_changed_content() {
     // #2467: `!!` forces a pair even when the text changed; the two cross-fade on the moving box.
-    let p = deckcraft_model::defaults::new_presentation(None);
+    let p = slideswaraq_model::defaults::new_presentation(None);
     let mut a = Slide::default();
     let mut b = Slide::default();
     a.shapes = vec![Shape { text: Some(TextBody::from_text("Before")), ..shape(1, "!!T") }];
@@ -879,7 +879,7 @@ fn forced_name_cross_fades_changed_content() {
 
 #[test]
 fn morph_frame_lists_texts_for_words_and_characters() {
-    let p = deckcraft_model::defaults::new_presentation(None);
+    let p = slideswaraq_model::defaults::new_presentation(None);
     let mut a = Slide::default();
     let mut b = Slide::default();
     a.shapes = vec![Shape { text: Some(TextBody::from_text("The Science")), ..shape(1, "!!T") }];
@@ -900,10 +900,10 @@ fn morph_frame_lists_texts_for_words_and_characters() {
 
 #[test]
 fn morph_frame_morphs_the_outline_of_a_changed_geometry() {
-    let p = deckcraft_model::defaults::new_presentation(None);
+    let p = slideswaraq_model::defaults::new_presentation(None);
     let mut a = Slide::default();
     let mut b = Slide::default();
-    let geo = |s: Shape, g: &str| Shape { geom: deckcraft_model::Geom::preset(g), ..s };
+    let geo = |s: Shape, g: &str| Shape { geom: slideswaraq_model::Geom::preset(g), ..s };
     a.shapes = vec![solid(geo(shape(1, "Form"), "ellipse"), 0)];
     b.shapes = vec![solid(Shape { xfrm: Some(Xfrm::new(300.0, 100.0, 100.0, 100.0)), ..geo(shape(1, "Form"), "star5") }, 200)];
     assert_eq!(morph_pairs(&a, &b), [(ShapeId(1), ShapeId(1))], "a geometry change still pairs");
@@ -913,24 +913,24 @@ fn morph_frame_morphs_the_outline_of_a_changed_geometry() {
     let (m, old) = &f.shapes[0];
     assert!(!old && m.geom == b.shapes[0].geom);
     assert_eq!(f.opacity_of(m.id), 1.0);
-    assert_eq!(m.fill, Some(deckcraft_model::Fill::solid(ColorRef::rgb(Rgba { r: 100, g: 0, b: 0, a: 255 }))));
+    assert_eq!(m.fill, Some(slideswaraq_model::Fill::solid(ColorRef::rgb(Rgba { r: 100, g: 0, b: 0, a: 255 }))));
     assert_eq!(f.paths.len(), 1);
     assert_eq!(f.paths[0].id, m.id);
     assert_eq!(f.paths[0].from, a.shapes[0].geom);
     assert_eq!((f.paths[0].from_box, f.paths[0].to_box), (a.shapes[0].xfrm.unwrap(), b.shapes[0].xfrm.unwrap()));
     // Other adjust values of the same preset morph too.
-    b.shapes[0].geom = deckcraft_model::Geom::Preset { name: "ellipse".into(), adj: vec![1.0] };
+    b.shapes[0].geom = slideswaraq_model::Geom::Preset { name: "ellipse".into(), adj: vec![1.0] };
     assert_eq!(morph_frame(&p, &a, &b, 0.5, &|_| false).paths.len(), 1);
     // The same geometry only moves.
     b.shapes[0].geom = a.shapes[0].geom.clone();
     assert!(morph_frame(&p, &a, &b, 0.5, &|_| false).paths.is_empty());
     // Another text as well: the two cross-fade as before.
-    b.shapes[0].geom = deckcraft_model::Geom::preset("star5");
+    b.shapes[0].geom = slideswaraq_model::Geom::preset("star5");
     b.shapes[0].text = Some(TextBody::from_text("Star"));
     let f = morph_frame(&p, &a, &b, 0.5, &|_| false);
     assert!(f.paths.is_empty() && f.shapes.len() == 2);
     // Tables and groups have no outline to morph.
-    let table = |g: &str| Shape { kind: deckcraft_model::ShapeKind::Table(Default::default()), ..geo(shape(1, "Form"), g) };
+    let table = |g: &str| Shape { kind: slideswaraq_model::ShapeKind::Table(Default::default()), ..geo(shape(1, "Form"), g) };
     a.shapes = vec![table("rect")];
     b.shapes = vec![table("ellipse")];
     assert!(morph_frame(&p, &a, &b, 0.5, &|_| false).paths.is_empty());
@@ -1021,7 +1021,7 @@ fn show_custom_show_and_range() {
 
 #[test]
 fn playing_a_custom_show_stays_on_its_slides() {
-    use deckcraft_model::text::Action;
+    use slideswaraq_model::text::Action;
     let mut p = pres(5);
     p.custom_shows = vec![CustomShow { name: "Ends".into(), slides: vec![SlideId(1000), SlideId(1004)] }];
     assert!(p.show.custom_show.is_none());
@@ -1188,7 +1188,7 @@ fn compose_and_sanitize() {
 
 #[test]
 fn show_follows_links() {
-    use deckcraft_model::text::Action;
+    use slideswaraq_model::text::Action;
     let mut p = pres(4);
     Arc::make_mut(&mut p.slides[3]).hidden = true;
     let mut s = ShowState::new(&p);
@@ -1296,7 +1296,7 @@ fn many_distinct_triggers_past_the_effect_cap_build_in_order() {
 /// the old box cross-fading into the new one.
 #[test]
 fn same_text_morphs_even_by_objects() {
-    let p = deckcraft_model::defaults::new_presentation(None);
+    let p = slideswaraq_model::defaults::new_presentation(None);
     let titled = |id, x, size: f64, text: &str| {
         let mut body = TextBody::from_text(text);
         for para in &mut body.paragraphs {
@@ -1340,7 +1340,7 @@ fn media_in_the_click_sequence_cues_and_does_not_hold_the_click() {
 /// built; without it, or after jumping elsewhere, the show carries on in order.
 #[test]
 fn show_returns_to_the_zoom_slide() {
-    use deckcraft_model::text::{Action, Hyperlink};
+    use slideswaraq_model::text::{Action, Hyperlink};
     let p = pres(6);
     let link = |to: u32, last: Option<u32>| Hyperlink {
         action: Action::Slide { slide: SlideId(1000 + to) },
@@ -1445,7 +1445,7 @@ fn morph_of_large_slides_stays_linear() {
     // No wall-clock bound (it would flake on a loaded runner): at this size a quadratic pairing
     // takes minutes, so a regression shows as a test that hangs rather than a failed assertion.
     assert_eq!(morph_pairs(&a, &b), [(ShapeId(1), ShapeId(2 * n))]);
-    let p = deckcraft_model::defaults::new_presentation(None);
+    let p = slideswaraq_model::defaults::new_presentation(None);
     let f = morph_frame(&p, &a, &b, 0.5, &|_| false);
     // Every other shape fades in place; the named pair has the same content and moves as one.
     assert_eq!(f.shapes.len(), 2 * n as usize - 1);
@@ -1466,8 +1466,8 @@ fn many_same_name_shapes_with_distinct_text_stay_linear() {
 #[test]
 fn negative_zero_content_still_pairs() {
     let pic = |id, alpha| Shape {
-        kind: deckcraft_model::ShapeKind::Picture {
-            fill: deckcraft_model::style::PictureFill { media: deckcraft_model::MediaId(1), alpha: Some(alpha), ..Default::default() },
+        kind: slideswaraq_model::ShapeKind::Picture {
+            fill: slideswaraq_model::style::PictureFill { media: slideswaraq_model::MediaId(1), alpha: Some(alpha), ..Default::default() },
         },
         ..shape(id, "Picture 1")
     };
@@ -1483,9 +1483,9 @@ fn many_same_name_pictures_with_distinct_alpha_stay_linear() {
     let n = 20_000u32;
     let pic = |id, alpha, x| Shape {
         xfrm: Some(Xfrm::new(x, 100.0, 200.0, 100.0)),
-        geom: deckcraft_model::Geom::preset("rect"),
-        kind: deckcraft_model::ShapeKind::Picture {
-            fill: deckcraft_model::style::PictureFill { media: deckcraft_model::MediaId(10), alpha: Some(alpha), ..Default::default() },
+        geom: slideswaraq_model::Geom::preset("rect"),
+        kind: slideswaraq_model::ShapeKind::Picture {
+            fill: slideswaraq_model::style::PictureFill { media: slideswaraq_model::MediaId(10), alpha: Some(alpha), ..Default::default() },
         },
         ..shape(id, "Picture 1")
     };

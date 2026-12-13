@@ -1,8 +1,8 @@
 use crate::SlideApp;
-use craft::ui::contract::Bind;
-use craft::ui::dialog::DialogHost;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult, RadioLayout};
-use craft::ui::runtime::env::UnitKind;
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult, RadioLayout};
+use waraq::ui::runtime::env::UnitKind;
 use egui::Context;
 use serde_json::{Value, json};
 

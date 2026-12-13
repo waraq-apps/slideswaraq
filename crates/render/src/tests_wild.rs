@@ -5,9 +5,9 @@ use super::{
     BezPath, Fill, Image, Line, MAX_DASHES, PathEl, Point, Rect, RenderOpts, ShapeKind, dash_with_caps, head_size, images, limit_dash_count, paint,
     render_slide, trim_ends,
 };
-use deckcraft_color::Rgba;
-use deckcraft_model::style::{ColorRef, GradientFlip};
-use deckcraft_model::{CustomPath, Geom, Presentation, Shape, ShapeId, Xfrm};
+use slideswaraq_color::Rgba;
+use slideswaraq_model::style::{ColorRef, GradientFlip};
+use slideswaraq_model::{CustomPath, Geom, Presentation, Shape, ShapeId, Xfrm};
 use kurbo::Shape as _;
 
 fn deck_with(shapes: Vec<Shape>) -> Presentation {
@@ -53,7 +53,7 @@ fn custom_geometry_sub_paths_cut_holes_whichever_way_they_wind() {
     assert!(close(img.pixel(200, 200), WHITE, 2), "inner square is a hole: {:?}", img.pixel(200, 200));
 }
 
-fn dotted_line(cap: deckcraft_model::style::LineCap, len: f64) -> Shape {
+fn dotted_line(cap: slideswaraq_model::style::LineCap, len: f64) -> Shape {
     Shape {
         id: ShapeId(11),
         xfrm: Some(Xfrm::new(100.0, 100.0, len, 0.0)),
@@ -61,7 +61,7 @@ fn dotted_line(cap: deckcraft_model::style::LineCap, len: f64) -> Shape {
         line: Some(Line {
             fill: solid(RED),
             width: Some(10.0),
-            dash: Some(deckcraft_model::style::Dash::Preset { name: "sysDot".into() }),
+            dash: Some(slideswaraq_model::style::Dash::Preset { name: "sysDot".into() }),
             cap: Some(cap),
             ..Default::default()
         }),
@@ -71,7 +71,7 @@ fn dotted_line(cap: deckcraft_model::style::LineCap, len: f64) -> Shape {
 
 #[test]
 fn round_dots_are_separate_circles_with_the_caps_inside_each_dash() {
-    use deckcraft_model::style::LineCap;
+    use slideswaraq_model::style::LineCap;
     // PowerPoint's "Round Dot": one width on, one off, round caps. The caps sit inside the dash, so
     // the dots stay apart (they used to grow into each other and draw a solid line).
     let img = render(vec![dotted_line(LineCap::Round, 200.0)]);
@@ -103,7 +103,7 @@ fn dash_lengths_make_room_for_round_and_square_caps() {
 }
 
 fn arrow_line(kind: &str, width: f64, c: Rgba) -> Shape {
-    let end = deckcraft_model::style::LineEnd { kind: kind.into(), w: "med".into(), len: "med".into() };
+    let end = slideswaraq_model::style::LineEnd { kind: kind.into(), w: "med".into(), len: "med".into() };
     Shape {
         id: ShapeId(12),
         xfrm: Some(Xfrm::new(100.0, 100.0, 200.0, 0.0)),
@@ -142,7 +142,7 @@ fn an_open_arrowheads_point_is_on_the_lines_end() {
 
 #[test]
 fn arrowheads_are_sized_for_at_least_a_two_point_line() {
-    let e = deckcraft_model::style::LineEnd { kind: "triangle".into(), w: "sm".into(), len: "lg".into() };
+    let e = slideswaraq_model::style::LineEnd { kind: "triangle".into(), w: "sm".into(), len: "lg".into() };
     assert_eq!(head_size(&e, 0.5), (4.0, 10.0));
     assert_eq!(head_size(&e, 4.0), (8.0, 20.0));
 }
@@ -176,7 +176,7 @@ fn trimming_a_path_leaves_its_ends_off_by_arc_length() {
 }
 
 fn radial(focus: [f64; 4]) -> Shape {
-    use deckcraft_model::style::{Gradient, GradientShape, GradientStop};
+    use slideswaraq_model::style::{Gradient, GradientShape, GradientStop};
     let stops = vec![GradientStop { pos: 0.0, color: ColorRef::rgb(WHITE) }, GradientStop { pos: 1.0, color: ColorRef::rgb(Rgba::BLACK) }];
     Shape {
         id: ShapeId(13),
@@ -209,8 +209,8 @@ fn a_radial_gradient_off_centre_ends_on_the_circle_around_the_box() {
     assert!((img.pixel(110, 200)[0] as i32 - img.pixel(490, 200)[0] as i32).abs() <= 2);
 }
 
-fn shadow(sx: f64, sy: f64, kx: f64, align: &str) -> deckcraft_model::style::Shadow {
-    deckcraft_model::style::Shadow {
+fn shadow(sx: f64, sy: f64, kx: f64, align: &str) -> slideswaraq_model::style::Shadow {
+    slideswaraq_model::style::Shadow {
         color: ColorRef::rgb(Rgba::BLACK),
         blur: 0.0,
         dist: 0.0,
@@ -225,7 +225,7 @@ fn shadow(sx: f64, sy: f64, kx: f64, align: &str) -> deckcraft_model::style::Sha
     }
 }
 
-fn with_effects(fill: Option<Fill>, line: Option<Line>, effects: deckcraft_model::Effects) -> Shape {
+fn with_effects(fill: Option<Fill>, line: Option<Line>, effects: slideswaraq_model::Effects) -> Shape {
     Shape { id: ShapeId(14), xfrm: Some(Xfrm::new(100.0, 100.0, 100.0, 100.0)), fill, line, effects: Some(effects), ..Default::default() }
 }
 
@@ -233,23 +233,23 @@ fn with_effects(fill: Option<Fill>, line: Option<Line>, effects: deckcraft_model
 fn a_perspective_shadow_lies_along_the_edge_its_alignment_names() {
     // Half height, skewed 45° so its top leans right, anchored at the bottom middle: the shadow's
     // bottom edge is the shape's (y = 200) and its top (y = 150) is 50 pt to the right.
-    let fx = deckcraft_model::Effects { outer_shadow: Some(shadow(1.0, 0.5, -45.0, "b")), ..Default::default() };
+    let fx = slideswaraq_model::Effects { outer_shadow: Some(shadow(1.0, 0.5, -45.0, "b")), ..Default::default() };
     let img = render(vec![with_effects(solid(RED), no_line(), fx)]);
     assert!(close(img.pixel(210, 175), Rgba::BLACK, 30), "{:?}", img.pixel(210, 175));
     assert!(close(img.pixel(240, 155), Rgba::BLACK, 30), "{:?}", img.pixel(240, 155));
     assert!(close(img.pixel(240, 180), WHITE, 10), "{:?}", img.pixel(240, 180));
     assert!(close(img.pixel(205, 140), WHITE, 10), "nothing above the half height {:?}", img.pixel(205, 140));
     // Anchored bottom-right and half as big again: it grows up and to the left only.
-    let fx = deckcraft_model::Effects { outer_shadow: Some(shadow(1.5, 1.5, 0.0, "br")), ..Default::default() };
+    let fx = slideswaraq_model::Effects { outer_shadow: Some(shadow(1.5, 1.5, 0.0, "br")), ..Default::default() };
     let img = render(vec![with_effects(solid(RED), no_line(), fx)]);
     assert!(close(img.pixel(70, 70), Rgba::BLACK, 30) && close(img.pixel(210, 210), WHITE, 10));
 }
 
-fn offset_shadow() -> deckcraft_model::Effects {
+fn offset_shadow() -> slideswaraq_model::Effects {
     let mut sh = shadow(1.0, 1.0, 0.0, "b");
     sh.dist = 20.0;
     sh.dir = 0.0;
-    deckcraft_model::Effects { outer_shadow: Some(sh), ..Default::default() }
+    slideswaraq_model::Effects { outer_shadow: Some(sh), ..Default::default() }
 }
 
 #[test]
@@ -283,7 +283,7 @@ fn picture_deck(line: Option<Line>) -> Presentation {
     let sh = Shape {
         id: ShapeId(15),
         xfrm: Some(Xfrm::new(100.0, 100.0, 200.0, 100.0)),
-        kind: ShapeKind::Picture { fill: deckcraft_model::style::PictureFill { media, ..Default::default() } },
+        kind: ShapeKind::Picture { fill: slideswaraq_model::style::PictureFill { media, ..Default::default() } },
         line,
         ..Default::default()
     };
@@ -302,14 +302,14 @@ fn a_pictures_border_lies_outside_the_picture() {
     assert!(close(img.pixel(90, 150), WHITE, 10), "border no wider than the line {:?}", img.pixel(90, 150));
     // A dashed border keeps its dash lengths (a dash is 4 widths: 32 pt), drawn from the corner.
     let mut line = Line::solid(ColorRef::rgb(RED), 8.0);
-    line.dash = Some(deckcraft_model::style::Dash::Preset { name: "dash".into() });
+    line.dash = Some(slideswaraq_model::style::Dash::Preset { name: "dash".into() });
     let img = render_slide(&picture_deck(Some(line)), 0, &RenderOpts { scale: 1.0, ..Default::default() });
     assert!(close(img.pixel(120, 96), RED, 30) && close(img.pixel(140, 96), WHITE, 10), "{:?}", img.pixel(140, 96));
 }
 
 #[test]
 fn children_filled_with_the_group_fill_show_one_fill_across_the_group() {
-    use deckcraft_model::style::{Gradient, GradientShape, GradientStop};
+    use slideswaraq_model::style::{Gradient, GradientShape, GradientStop};
     let stops = vec![GradientStop { pos: 0.0, color: ColorRef::rgb(RED) }, GradientStop { pos: 1.0, color: ColorRef::rgb(Rgba::rgb(0, 0, 255)) }];
     let grad = Fill::Gradient(Gradient {
         tile: [0.0; 4],
@@ -341,7 +341,7 @@ fn children_filled_with_the_group_fill_show_one_fill_across_the_group() {
 
 #[test]
 fn a_stretched_picture_on_a_group_spans_the_group_not_each_member() {
-    use deckcraft_model::style::{PictureFill, PictureMode};
+    use slideswaraq_model::style::{PictureFill, PictureMode};
     // Regression coverage for #1798: a picture fill set on the group itself is resolved once
     // against the group's bounds, and members filled with grpFill show their slice of that one
     // image — not a copy of the whole picture in each member.
@@ -374,7 +374,7 @@ fn a_stretched_picture_on_a_group_spans_the_group_not_each_member() {
 #[test]
 fn open_freeforms_take_arrowheads_even_when_filled() {
     // An open custom path with a fill and a tail arrow: PowerPoint draws the arrow.
-    let end = deckcraft_model::style::LineEnd { kind: "triangle".into(), w: "med".into(), len: "med".into() };
+    let end = slideswaraq_model::style::LineEnd { kind: "triangle".into(), w: "med".into(), len: "med".into() };
     let sh = Shape {
         id: ShapeId(19),
         xfrm: Some(Xfrm::new(100.0, 100.0, 200.0, 100.0)),
@@ -407,7 +407,7 @@ fn a_corner_radial_centres_on_the_corner_through_its_tile() {
 
 #[test]
 fn a_linear_gradient_spans_its_tile_rect() {
-    use deckcraft_model::style::{Gradient, GradientShape, GradientStop};
+    use slideswaraq_model::style::{Gradient, GradientShape, GradientStop};
     // Tile rect the left half of the box: the ramp ends half way and stays black after.
     let stops = vec![GradientStop { pos: 0.0, color: ColorRef::rgb(WHITE) }, GradientStop { pos: 1.0, color: ColorRef::rgb(Rgba::BLACK) }];
     let g = Gradient {
@@ -433,7 +433,7 @@ fn a_linear_gradient_spans_its_tile_rect() {
 fn a_rectangular_gradient_spans_its_tile_rect() {
     let mut sh = radial([0.5; 4]);
     if let Some(Fill::Gradient(g)) = &mut sh.fill {
-        g.shape = deckcraft_model::style::GradientShape::Path { path: "rect".into(), focus: [0.5; 4] };
+        g.shape = slideswaraq_model::style::GradientShape::Path { path: "rect".into(), focus: [0.5; 4] };
         g.tile = [0.25, 0.0, 0.25, 0.0];
     }
     let img = render(vec![sh]);
@@ -447,7 +447,7 @@ fn a_shape_gradient_spans_its_tile_rect() {
     let mut sh = radial([0.5; 4]);
     sh.geom = Geom::Preset { name: "ellipse".into(), adj: vec![] };
     if let Some(Fill::Gradient(g)) = &mut sh.fill {
-        g.shape = deckcraft_model::style::GradientShape::Path { path: "shape".into(), focus: [0.5; 4] };
+        g.shape = slideswaraq_model::style::GradientShape::Path { path: "shape".into(), focus: [0.5; 4] };
         g.tile = [0.25, 0.0, 0.25, 0.0];
     }
     let img = render(vec![sh]);
@@ -460,7 +460,7 @@ fn a_shape_gradient_spans_its_tile_rect() {
 fn a_rectangular_gradient_reflects_alternate_tiles() {
     let mut sh = radial([0.5; 4]);
     if let Some(Fill::Gradient(g)) = &mut sh.fill {
-        g.shape = deckcraft_model::style::GradientShape::Path { path: "rect".into(), focus: [0.25, 0.5, 0.75, 0.5] };
+        g.shape = slideswaraq_model::style::GradientShape::Path { path: "rect".into(), focus: [0.25, 0.5, 0.75, 0.5] };
         g.tile = [0.25, 0.0, 0.25, 0.0];
     }
     let repeated = render(vec![sh.clone()]).pixel(450, 200)[0];
@@ -476,7 +476,7 @@ fn small_rectangular_gradient_tiles_remain_distinct_in_a_large_shape() {
     let mut sh = radial([0.5; 4]);
     sh.xfrm = Some(Xfrm::new(100.0, 100.0, 4000.0, 200.0));
     if let Some(Fill::Gradient(g)) = &mut sh.fill {
-        g.shape = deckcraft_model::style::GradientShape::Path { path: "rect".into(), focus: [0.5; 4] };
+        g.shape = slideswaraq_model::style::GradientShape::Path { path: "rect".into(), focus: [0.5; 4] };
         g.tile = [0.4995, 0.0, 0.4995, 0.0];
     }
     let img = render(vec![sh]);
@@ -490,7 +490,7 @@ fn narrow_rectangular_gradient_tiles_keep_their_horizontal_ramp() {
     let mut sh = radial([0.5; 4]);
     sh.xfrm = Some(Xfrm::new(100.0, 100.0, 400.0, 4000.0));
     if let Some(Fill::Gradient(g)) = &mut sh.fill {
-        g.shape = deckcraft_model::style::GradientShape::Path { path: "rect".into(), focus: [0.5, 0.025, 0.5, 0.975] };
+        g.shape = slideswaraq_model::style::GradientShape::Path { path: "rect".into(), focus: [0.5, 0.025, 0.5, 0.975] };
         g.tile = [0.495, 0.0, 0.495, 0.0];
     }
     let img = render(vec![sh]);
@@ -505,7 +505,7 @@ fn a_scaled_group_keeps_detail_across_a_narrow_gradient_tile() {
         let mut sh = radial([0.5, 0.025, 0.5, 0.975]);
         sh.xfrm = Some(Xfrm::new(0.0, 0.0, w, h));
         if let Some(Fill::Gradient(g)) = &mut sh.fill {
-            g.shape = deckcraft_model::style::GradientShape::Path { path: "rect".into(), focus: [0.5, 0.025, 0.5, 0.975] };
+            g.shape = slideswaraq_model::style::GradientShape::Path { path: "rect".into(), focus: [0.5, 0.025, 0.5, 0.975] };
             g.tile = [0.491_666_666_666_666_64, 0.0, 0.491_666_666_666_666_64, 0.0];
         }
         sh
@@ -520,7 +520,7 @@ fn a_3d_pictures_border_stays_centred_on_its_edge() {
     let mut p = picture_deck(Some(Line::solid(ColorRef::rgb(RED), 8.0)));
     let s = std::sync::Arc::make_mut(&mut p.slides[0]);
     if let Some(sh) = s.shapes.first_mut() {
-        sh.effects = Some(deckcraft_model::Effects {
+        sh.effects = Some(slideswaraq_model::Effects {
             bevel: Some("circle".into()),
             raw3d: Some("<a:scene3d><a:camera prst=\"orthographicFront\"/></a:scene3d><a:sp3d><a:bevelT/></a:sp3d>".into()),
             ..Default::default()
@@ -540,7 +540,7 @@ fn half_red_half_blue() -> Vec<u8> {
 }
 
 fn tiled(sx: f64, flip: &str, align: &str) -> Image {
-    use deckcraft_model::style::{PictureFill, PictureMode};
+    use slideswaraq_model::style::{PictureFill, PictureMode};
     let mut p = Presentation::default();
     let media = p.add_media("t.png", "image/png", half_red_half_blue()).expect("media");
     let mode = PictureMode::Tile { tx: 0.0, ty: 0.0, sx, sy: 10.0, flip: flip.into(), align: align.into() };
@@ -582,7 +582,7 @@ fn red_over_blue() -> Vec<u8> {
 
 #[test]
 fn a_tile_keeps_its_size_in_a_group_with_scaled_child_coordinates() {
-    use deckcraft_model::style::{PictureFill, PictureMode};
+    use slideswaraq_model::style::{PictureFill, PictureMode};
     // A group's child space scales its shapes' boxes, not the tile: the same tiles show whether
     // the group's child space is 1600 times smaller (old decks write them so), 4 times larger,
     // the slide's own or stretched unevenly (PowerPoint draws all of them alike, measured on its
@@ -641,7 +641,7 @@ fn in_a_scaled_group(kx: f64, ky: f64, p: Presentation, shape: impl FnOnce(f64, 
 
 #[test]
 fn a_tile_a_group_passes_to_its_members_keeps_its_size_inside_a_scaled_group() {
-    use deckcraft_model::style::{PictureFill, PictureMode};
+    use slideswaraq_model::style::{PictureFill, PictureMode};
     // The group that owns the tiled fill sits inside another group whose child space is scaled: the
     // members that take it (`grpFill`) get tiles of 60 x 30 pt, as with no outer group.
     let blue = Rgba::rgb(0, 0, 255);
@@ -667,7 +667,7 @@ fn a_tile_a_group_passes_to_its_members_keeps_its_size_inside_a_scaled_group() {
 
 #[test]
 fn a_picture_shapes_own_tile_keeps_its_size_inside_a_scaled_group() {
-    use deckcraft_model::style::{PictureFill, PictureMode};
+    use slideswaraq_model::style::{PictureFill, PictureMode};
     // A picture (`p:pic`) whose blip fill is a tile rather than a stretch.
     let blue = Rgba::rgb(0, 0, 255);
     for (kx, ky) in [(1.0, 1.0), (0.25, 0.25), (1600.0, 1600.0), (2.0, 0.5)] {
@@ -688,7 +688,7 @@ fn a_picture_shapes_own_tile_keeps_its_size_inside_a_scaled_group() {
 
 #[test]
 fn a_tiled_pictures_reflection_keeps_the_tile_size_inside_a_scaled_group() {
-    use deckcraft_model::style::{PictureFill, PictureMode, Reflection};
+    use slideswaraq_model::style::{PictureFill, PictureMode, Reflection};
     // The reflection mirrors the picture's pixels, so its tiles must be the face's, 60 x 30 pt,
     // whatever the group's child scale: just below the box it shows the same colours.
     let reflected = |kx: f64, ky: f64| {
@@ -701,7 +701,7 @@ fn a_tiled_pictures_reflection_keeps_the_tile_size_inside_a_scaled_group() {
             xfrm: Some(Xfrm::new(0.0, 0.0, w, h)),
             kind: ShapeKind::Picture { fill: PictureFill { media, mode, ..Default::default() } },
             line: no_line(),
-            effects: Some(deckcraft_model::Effects { reflection: Some(rf), ..Default::default() }),
+            effects: Some(slideswaraq_model::Effects { reflection: Some(rf), ..Default::default() }),
             ..Default::default()
         });
         [img.pixel(115, 163), img.pixel(145, 163), img.pixel(175, 163)]
@@ -718,7 +718,7 @@ fn a_tiled_pictures_reflection_keeps_the_tile_size_inside_a_scaled_group() {
 
 #[test]
 fn an_upright_tile_in_a_turned_shape_keeps_its_size_in_points_at_any_zoom() {
-    use deckcraft_model::style::{PictureFill, PictureMode};
+    use slideswaraq_model::style::{PictureFill, PictureMode};
     // `rotWithShape="0"` draws the tiles on the slide's axes, in device pixels: they were sized in
     // pixels, so zooming (or a group's child scale) changed their size on the slide. PowerPoint's
     // export of the same shapes shows 60x30 pt tiles at every zoom.
@@ -816,7 +816,7 @@ fn picture_resolution_sizes_tiles() {
 
 #[test]
 fn gradient_lines_and_their_heads_take_the_gradient() {
-    use deckcraft_model::style::{Gradient, GradientShape, GradientStop};
+    use slideswaraq_model::style::{Gradient, GradientShape, GradientStop};
     let blue = Rgba::rgb(0, 0, 255);
     let grad = |angle: f64| {
         Fill::Gradient(Gradient {
@@ -874,7 +874,7 @@ fn a_groups_shadow_is_cast_by_its_children() {
 
 #[test]
 fn patterns_between_whole_pixel_cells_blend_neighbouring_cells() {
-    use deckcraft_model::style::PatternFill;
+    use slideswaraq_model::style::PatternFill;
     // narVert (alternate cells) at 0.75 output pixels per cell: PowerPoint's export reads
     // 255, 128, 0 repeating across; drawing the nearest cell gave only black and white. Bilinear
     // sampling gives about 213, 128, 42 (closer on average over all presets, not exact).
@@ -902,7 +902,7 @@ fn a_bevelled_shape_is_lit_from_the_upper_left() {
         xfrm: Some(Xfrm::new(100.0, 100.0, 130.0, 130.0)),
         fill: solid(base),
         line: no_line(),
-        effects: Some(deckcraft_model::Effects { bevel: Some("circle".into()), raw3d: Some(raw.into()), ..Default::default() }),
+        effects: Some(slideswaraq_model::Effects { bevel: Some("circle".into()), raw3d: Some(raw.into()), ..Default::default() }),
         ..Default::default()
     };
     let raw = r#"<a:scene3d><a:camera prst="orthographicFront"/><a:lightRig rig="threePt" dir="t"/></a:scene3d><a:sp3d><a:bevelT w="152400" h="76200"/></a:sp3d>"#;
@@ -919,10 +919,10 @@ fn a_bevelled_shape_is_lit_from_the_upper_left() {
 
 #[test]
 fn table_borders_take_their_dashes_and_diagonals_are_drawn() {
-    let mut t = deckcraft_model::Table::new(1, 1, 200.0, 100.0);
+    let mut t = slideswaraq_model::Table::new(1, 1, 200.0, 100.0);
     t.style = "none".into();
     let mut dashed = Line::solid(ColorRef::rgb(RED), 4.0);
-    dashed.dash = Some(deckcraft_model::style::Dash::Preset { name: "dash".into() });
+    dashed.dash = Some(slideswaraq_model::style::Dash::Preset { name: "dash".into() });
     if let Some(c) = t.rows.first_mut().and_then(|r| r.cells.first_mut()) {
         c.borders[2] = Some(dashed);
         c.diag_down = Some(Line::solid(ColorRef::rgb(Rgba::rgb(0, 0, 255)), 4.0));
@@ -950,7 +950,7 @@ fn a_large_pictures_shadow_is_whole() {
         let sh = Shape {
             id: ShapeId(15),
             xfrm: Some(Xfrm { rot: 20.0, ..Xfrm::new(360.0, 300.0, 240.0, 160.0) }),
-            kind: ShapeKind::Picture { fill: deckcraft_model::style::PictureFill { media, ..Default::default() } },
+            kind: ShapeKind::Picture { fill: slideswaraq_model::style::PictureFill { media, ..Default::default() } },
             effects: Some(fx),
             ..Default::default()
         };
@@ -971,7 +971,7 @@ fn a_large_pictures_shadow_is_whole() {
 
 #[test]
 fn a_gradient_not_rotating_with_its_shape_keeps_to_the_slide() {
-    use deckcraft_model::style::{Gradient, GradientShape, GradientStop};
+    use slideswaraq_model::style::{Gradient, GradientShape, GradientStop};
     let blue = Rgba::rgb(0, 0, 255);
     for rotate_with_shape in [true, false] {
         let g = Gradient {
@@ -1002,7 +1002,7 @@ fn a_gradient_not_rotating_with_its_shape_keeps_to_the_slide() {
 
 #[test]
 fn stars_and_right_arrows_have_sharp_corners_by_default() {
-    let shape = |name: &str, join: Option<deckcraft_model::style::LineJoin>| Shape {
+    let shape = |name: &str, join: Option<slideswaraq_model::style::LineJoin>| Shape {
         id: ShapeId(29),
         xfrm: Some(Xfrm::new(100.0, 100.0, 100.0, 100.0)),
         geom: Geom::preset(name),
@@ -1013,17 +1013,17 @@ fn stars_and_right_arrows_have_sharp_corners_by_default() {
     // A star5's top point mitred reaches about 16 pt above the box; rounded only 5.
     let img = render(vec![shape("star5", None)]);
     assert!(close(img.pixel(150, 90), RED, 40), "mitred point {:?}", img.pixel(150, 90));
-    let img = render(vec![shape("star5", Some(deckcraft_model::style::LineJoin::Round))]);
+    let img = render(vec![shape("star5", Some(slideswaraq_model::style::LineJoin::Round))]);
     assert!(close(img.pixel(150, 90), WHITE, 10), "an explicit round join stays round");
     // A rectangle keeps PowerPoint's round default: its corner is cut round.
     let img = render(vec![shape("rect", None)]);
     assert!(close(img.pixel(95, 95), WHITE, 30), "{:?}", img.pixel(95, 95));
-    assert!(deckcraft_geom::preset::mitred_by_default("rightArrow") && !deckcraft_geom::preset::mitred_by_default("leftArrow"));
+    assert!(slideswaraq_geom::preset::mitred_by_default("rightArrow") && !slideswaraq_geom::preset::mitred_by_default("leftArrow"));
 }
 
 #[test]
 fn an_upright_picture_fill_stays_upright_in_a_turned_shape() {
-    use deckcraft_model::style::PictureFill;
+    use slideswaraq_model::style::PictureFill;
     let blue = Rgba::rgb(0, 0, 255);
     for upright in [false, true] {
         let mut p = Presentation::default();
@@ -1053,8 +1053,8 @@ fn a_picture_reflects_its_pixels() {
     let mut p = picture_deck(None);
     let s = std::sync::Arc::make_mut(&mut p.slides[0]);
     if let Some(sh) = s.shapes.first_mut() {
-        let rf = deckcraft_model::style::Reflection { blur: 0.0, start_alpha: 1.0, end_alpha: 0.0, end_pos: 0.5, dist: 0.0, ..Default::default() };
-        sh.effects = Some(deckcraft_model::Effects { reflection: Some(rf), ..Default::default() });
+        let rf = slideswaraq_model::style::Reflection { blur: 0.0, start_alpha: 1.0, end_alpha: 0.0, end_pos: 0.5, dist: 0.0, ..Default::default() };
+        sh.effects = Some(slideswaraq_model::Effects { reflection: Some(rf), ..Default::default() });
     }
     let img = render_slide(&p, 0, &RenderOpts { scale: 1.0, ..Default::default() });
     // The blue picture spans 100..200 down; just below it, its reflection tints the page blue.
@@ -1071,7 +1071,7 @@ fn a_3d_shapes_face_is_lit_even_without_a_bevel() {
         xfrm: Some(Xfrm::new(100.0, 100.0, 150.0, 100.0)),
         fill: solid(base),
         line: no_line(),
-        effects: Some(deckcraft_model::Effects { raw3d: Some(raw.into()), ..Default::default() }),
+        effects: Some(slideswaraq_model::Effects { raw3d: Some(raw.into()), ..Default::default() }),
         ..Default::default()
     };
     // PowerPoint shows this face as about (251, 135, 56).
@@ -1093,7 +1093,7 @@ fn a_tiny_dash_on_a_huge_shape_draws_without_running_out_of_memory() {
         line: Some(Line {
             fill: solid(RED),
             width: Some(0.0001),
-            dash: Some(deckcraft_model::style::Dash::Custom { pattern: vec![(1.0, 1.0)] }),
+            dash: Some(slideswaraq_model::style::Dash::Custom { pattern: vec![(1.0, 1.0)] }),
             ..Default::default()
         }),
         ..Default::default()
@@ -1118,9 +1118,9 @@ fn a_tiny_dash_on_a_huge_shape_draws_without_running_out_of_memory() {
 /// the per-point fills and the scatter's "has any x" are looked up, not searched per point.
 #[test]
 fn many_point_fills_and_sparse_scatter_x_render() {
-    use deckcraft_model::ShapeKind;
-    use deckcraft_model::chart::{Chart, ChartType};
-    use deckcraft_model::style::Fill;
+    use slideswaraq_model::ShapeKind;
+    use slideswaraq_model::chart::{Chart, ChartType};
+    use slideswaraq_model::style::Fill;
     let n = 20_000;
     let chart = |kind: ChartType| {
         let mut c = Chart::sample(kind);

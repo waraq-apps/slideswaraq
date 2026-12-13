@@ -1,10 +1,10 @@
-use craft::behavior::{Selection, keyed};
-use craft::ui::contract::{Bind, SelectMode, ShowCollection as _};
-use craft::ui::dialog::DialogHost;
-use craft::ui::list::{List, ListRow};
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
-use craft::ui::runtime::env::Word;
-use deckcraft_text::datetime::DATE_KINDS;
+use waraq::behavior::{Selection, keyed};
+use waraq::ui::contract::{Bind, SelectMode, ShowCollection as _};
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
+use waraq::ui::runtime::env::Word;
+use slideswaraq_text::datetime::DATE_KINDS;
 use egui::Context;
 use serde_json::{Value, json};
 
@@ -21,11 +21,11 @@ const DATE_LANGS: &[(&str, &str)] = &[
 /// Samples `field_text` can compute for `lang`. Named months and AM/PM exist for English only;
 /// other languages keep the numeric date and the 24-hour times.
 pub(super) fn date_rows(lang: &str) -> Vec<(&'static str, String)> {
-    let now = deckcraft_text::datetime::DateTime::now_local();
+    let now = slideswaraq_text::datetime::DateTime::now_local();
     let mut rows = Vec::new();
     for kind in DATE_KINDS {
         if let Some(now) = now
-            && let Some(sample) = deckcraft_text::datetime::field_text(kind, Some(lang), now)
+            && let Some(sample) = slideswaraq_text::datetime::field_text(kind, Some(lang), now)
         {
             rows.push((kind, sample));
         }
@@ -90,8 +90,8 @@ pub(crate) fn finish(app: &mut SlideApp, result: &ParamResult, _host: &mut Dialo
     let fields = &result.fields;
     let language = fields.text("language").unwrap_or("en-US");
     let mut format = fields.text("format").unwrap_or("datetime1");
-    let probe = deckcraft_text::datetime::DateTime::new(2026, 10, 9, 20, 5, 7);
-    if deckcraft_text::datetime::field_text(format, Some(language), probe).is_none() {
+    let probe = slideswaraq_text::datetime::DateTime::new(2026, 10, 9, 20, 5, 7);
+    if slideswaraq_text::datetime::field_text(format, Some(language), probe).is_none() {
         format = "datetime1";
     }
     app.run("insert.dateTime", json!({"format": format, "update": fields.bool("update").unwrap_or(true), "language": language})).map(|_| ())

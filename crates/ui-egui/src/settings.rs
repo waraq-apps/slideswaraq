@@ -1,11 +1,11 @@
-//! DeckCraft's settings representation and independent import of legacy UI and preference files.
+//! SlidesWaraq's settings representation and independent import of legacy UI and preference files.
 //! The framework store owns persistence; application values are brought into range before use.
 
 use std::path::Path;
 
-use craft::settings::migrate::LegacyInput;
-use craft::settings::{LegacyFile, SectionError, Settings};
-use deckcraft_engine::Prefs;
+use waraq::settings::migrate::LegacyInput;
+use waraq::settings::{LegacyFile, SectionError, Settings};
+use slideswaraq_engine::Prefs;
 use serde::{Deserialize, Serialize};
 
 use crate::UiState;
@@ -29,7 +29,7 @@ pub(crate) struct DeckSettings {
 }
 
 impl Settings for DeckSettings {
-    const APP_ID: &'static str = "deckcraft";
+    const APP_ID: &'static str = "slideswaraq";
     const SCHEMA_VERSION: u32 = 1;
 }
 
@@ -79,12 +79,12 @@ fn parse_section<T: serde::de::DeserializeOwned + Default>(input: &LegacyInput<'
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft::settings::{Location, OpenOptions, SettingsStore, Source};
+    use waraq::settings::{Location, OpenOptions, SettingsStore, Source};
 
     type TestResult = Result<(), Box<dyn std::error::Error>>;
 
     fn dir(name: &str) -> std::io::Result<std::path::PathBuf> {
-        let path = std::env::temp_dir().join(format!("deckcraft-settings-{}-{name}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("slideswaraq-settings-{}-{name}", std::process::id()));
         if path.exists() {
             std::fs::remove_dir_all(&path)?;
         }
@@ -140,7 +140,7 @@ mod tests {
             assert!(value.is_finite());
             assert_ne!(value, before);
         }
-        assert!(prefs.undo_limit <= deckcraft_engine::MAX_UNDO_LIMIT);
+        assert!(prefs.undo_limit <= slideswaraq_engine::MAX_UNDO_LIMIT);
         assert!(prefs.author.chars().count() < hostile.prefs.author.chars().count());
         let (zero, errors) = parse_legacy(&[Ok(Some(br#"{"zoom":0}"#)), Ok(None)])?;
         assert!(errors.is_empty());
@@ -170,7 +170,7 @@ mod tests {
             store.flush()?;
             drop(store);
             let mut h = crate::test_harness::harness_with(
-                deckcraft_engine::Session::with_new(),
+                slideswaraq_engine::Session::with_new(),
                 crate::Services::default(),
                 egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)),
                 |platform| platform.settings = Location::Dir(path.clone()),
@@ -188,7 +188,7 @@ mod tests {
     #[test]
     fn legacy_ui_and_prefs_import_once_and_stay() -> TestResult {
         let ui = UiState { zoom: Some(1.5), recent: vec!["/saved.pptx".into()], ..Default::default() };
-        let prefs = Prefs { units: deckcraft_geom::Unit::Centimeters, ..Default::default() };
+        let prefs = Prefs { units: slideswaraq_geom::Unit::Centimeters, ..Default::default() };
         let both = DeckSettings { ui: ui.clone(), prefs: prefs.clone() };
         let ui_only = DeckSettings { ui, ..Default::default() };
         let prefs_only = DeckSettings { prefs, ..Default::default() };
@@ -225,7 +225,7 @@ mod tests {
                 assert!(report.section_errors.iter().all(|error| error.section == section && !error.message.is_empty()));
             }
             store.flush()?;
-            assert!(path.join(craft::settings::store::CONFIG_FILE).is_file());
+            assert!(path.join(waraq::settings::store::CONFIG_FILE).is_file());
             drop(store);
             for (file, bytes) in [(UI_FILE, ui_input), (PREFS_FILE, prefs_input)] {
                 if let Some(bytes) = bytes {

@@ -1,8 +1,8 @@
 //! Document spelling review and exact-location edits through engine commands.
 
-use craft::text::ui::spelling::{CheckSpellingDialog, SpellingAction, SpellingItem, SpellingScope};
-use craft::ui::dialog::{DialogHost, DialogId};
-use craft::ui::runtime::env::{Label, Word, WordTemplate, Words};
+use waraq::text::ui::spelling::{CheckSpellingDialog, SpellingAction, SpellingItem, SpellingScope};
+use waraq::ui::dialog::{DialogHost, DialogId};
+use waraq::ui::runtime::env::{Label, Word, WordTemplate, Words};
 use egui::Context;
 use serde_json::{Value, json};
 
@@ -117,9 +117,9 @@ fn index(location: &Value, key: &str) -> usize {
 fn paragraph(app: &SlideApp, location: &Value) -> Option<String> {
     let st = app.session.active()?;
     let slide = st.doc.slides.get(index(location, "slide"))?;
-    let shape = deckcraft_model::find_shape(&slide.shapes, deckcraft_model::ShapeId(u32::try_from(location["shape"].as_u64()?).ok()?))?;
+    let shape = slideswaraq_model::find_shape(&slide.shapes, slideswaraq_model::ShapeId(u32::try_from(location["shape"].as_u64()?).ok()?))?;
     let body = match (location.get("row"), location.get("col"), &shape.kind) {
-        (Some(_), Some(_), deckcraft_model::ShapeKind::Table(table)) => &table.cell(index(location, "row"), index(location, "col"))?.text,
+        (Some(_), Some(_), slideswaraq_model::ShapeKind::Table(table)) => &table.cell(index(location, "row"), index(location, "col"))?.text,
         _ => shape.text.as_ref()?,
     };
     Some(body.paragraphs.get(index(location, "para"))?.text())

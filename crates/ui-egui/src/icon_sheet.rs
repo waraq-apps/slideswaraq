@@ -1,11 +1,11 @@
 use crate::icons::Icon;
-use craft::behavior::ColumnWidth;
-use craft::theme::{ControlSize, TypeRole};
-use craft::ui::contract::{Bind, Props as _, Scroll, Show as _, ShowContainer as _};
-use craft::ui::dialog::Dialog;
-use craft::ui::display::{Icon as DisplayIcon, Shade, Text};
-use craft::ui::layout::GridFit;
-use craft::ui::layout_components::{Grid, Row, Stack};
+use waraq::behavior::ColumnWidth;
+use waraq::theme::{ControlSize, TypeRole};
+use waraq::ui::contract::{Bind, Props as _, Scroll, Show as _, ShowContainer as _};
+use waraq::ui::dialog::Dialog;
+use waraq::ui::display::{Icon as DisplayIcon, Shade, Text};
+use waraq::ui::layout::GridFit;
+use waraq::ui::layout_components::{Grid, Row, Stack};
 use egui::Ui;
 
 const COLUMNS: &[ColumnWidth] = &[ColumnWidth::Content; 12];

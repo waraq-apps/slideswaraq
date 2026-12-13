@@ -3,8 +3,8 @@
 //! every task pane and every File page over a deck whose selection brings up the contextual tabs, and draws each, so a
 //! collection put back into a scrolling body fails here.
 
-use deckcraft_engine::Session;
-use deckcraft_model::ShapeId;
+use slideswaraq_engine::Session;
+use slideswaraq_model::ShapeId;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -16,12 +16,12 @@ use crate::{Services, SlideApp};
 /// returns their ids.
 fn harness() -> (Harness<'static, SlideApp>, Vec<ShapeId>) {
     let mut s = Session::new();
-    deckcraft_engine::sample::open_sample(&mut s).unwrap();
-    let png = deckcraft_render::Image { width: 2, height: 2, pixels: [255, 0, 0, 255].repeat(4) }.to_png();
+    slideswaraq_engine::sample::open_sample(&mut s).unwrap();
+    let png = slideswaraq_render::Image { width: 2, height: 2, pixels: [255, 0, 0, 255].repeat(4) }.to_png();
     let mut slides = Vec::new();
     for (cmd, params) in [
         ("shape.insert", json!({"preset": "rect", "rect": [100.0, 100.0, 200.0, 120.0]})),
-        ("insert.picture", json!({"data": deckcraft_engine::cmd::base64_encode(&png), "name": "a.png", "rect": [100, 100, 400, 200]})),
+        ("insert.picture", json!({"data": slideswaraq_engine::cmd::base64_encode(&png), "name": "a.png", "rect": [100, 100, 400, 200]})),
         ("insert.table", json!({"rows": 2, "cols": 2, "rect": [80, 80, 600, 160]})),
         ("insert.smartArt", json!({"kind": "process", "items": ["Plan", "Build", "Ship"]})),
         ("insert.chart", json!({})),
@@ -33,7 +33,7 @@ fn harness() -> (Harness<'static, SlideApp>, Vec<ShapeId>) {
     // The desktop size the app is looked at: a smaller window gives a menu less room, so its body scrolls sooner.
     let builder = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0);
     let mut h = crate::test_harness::harness_with(s, Services::default(), builder, |_| {});
-    // The trial is about layout; a build without the craft-fonts input lacks some symbols' faces, and font coverage
+    // The trial is about layout; a build without the waraq-fonts input lacks some symbols' faces, and font coverage
     // has its own tests.
     h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
     h.run_steps(3);

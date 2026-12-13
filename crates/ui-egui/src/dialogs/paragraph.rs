@@ -1,5 +1,5 @@
-use craft::text::ui::character::{LineSpacing, ParagraphAlign, ParagraphDialog, ParagraphFormat, SpacingKind, SpecialIndent};
-use craft::ui::dialog::{DialogHost, DialogId};
+use waraq::text::ui::character::{LineSpacing, ParagraphAlign, ParagraphDialog, ParagraphFormat, SpacingKind, SpecialIndent};
+use waraq::ui::dialog::{DialogHost, DialogId};
 use egui::Context;
 use serde_json::{Value, json};
 

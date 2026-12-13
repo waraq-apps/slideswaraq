@@ -1,17 +1,17 @@
-use craft::behavior::{Selection, SelectionChange, keyed};
-use craft::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, ShowCollection as _};
-use craft::ui::list::ThumbSize;
-use craft::ui::runtime::env::Env;
-use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
+use waraq::behavior::{Selection, SelectionChange, keyed};
+use waraq::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, ShowCollection as _};
+use waraq::ui::list::ThumbSize;
+use waraq::ui::runtime::env::Env;
+use waraq::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
 
 /// Shows preview tiles and returns only a change of the selected preset.
 pub(crate) fn preset_grid<K: Clone + Eq + std::hash::Hash + Send + Sync + 'static>(
     ui: &mut egui::Ui,
     label: &str,
-    presets: &[(K, craft::ui::runtime::env::Label)],
+    presets: &[(K, waraq::ui::runtime::env::Label)],
     current: Option<K>,
-    aspect: craft::ui::list::ThumbAspect,
-    paint: impl Fn(&craft::ui::primitives::ContentPainterCx<'_>, egui::Rect, &K),
+    aspect: waraq::ui::list::ThumbAspect,
+    paint: impl Fn(&waraq::ui::primitives::ContentPainterCx<'_>, egui::Rect, &K),
 ) -> Option<K> {
     let env = Env::of(ui);
     let presets: Vec<_> = presets.iter().map(|(key, label)| (key.clone(), env.view().resolve(label))).collect();

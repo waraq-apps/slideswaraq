@@ -1,4 +1,4 @@
-//! Bounded XML DOM wrapper over [`craft_drawingml::xmlx::parse`] for callers that read kept
+//! Bounded XML DOM wrapper over [`waraq_drawingml::xmlx::parse`] for callers that read kept
 //! XML fragments (such as 3-D shape settings).
 
 use crate::PptxError;
@@ -46,7 +46,7 @@ impl El {
             out.push(' ');
             out.push_str(k);
             out.push_str("=\"");
-            craft_xml::push_esc_attr(out, v);
+            waraq_xml::push_esc_attr(out, v);
             out.push('"');
         }
         if self.children.is_empty() {
@@ -57,7 +57,7 @@ impl El {
         for c in &self.children {
             match c {
                 Node::El(e) => e.write_xml(out),
-                Node::Text(t) => craft_xml::push_esc(out, t),
+                Node::Text(t) => waraq_xml::push_esc(out, t),
             }
         }
         out.push_str("</");
@@ -94,20 +94,20 @@ pub struct Doc {
     pub root: El,
 }
 
-fn from_craft_el(el: craft_xml::El) -> El {
+fn from_waraq_el(el: waraq_xml::El) -> El {
     let children = el
         .children
         .into_iter()
         .filter_map(|n| match n {
-            craft_xml::Node::El(c) => Some(Node::El(from_craft_el(c))),
-            craft_xml::Node::Text(t) | craft_xml::Node::CData(t) => Some(Node::Text(t)),
-            craft_xml::Node::Pi { .. } | craft_xml::Node::Comment(_) => None,
+            waraq_xml::Node::El(c) => Some(Node::El(from_waraq_el(c))),
+            waraq_xml::Node::Text(t) | waraq_xml::Node::CData(t) => Some(Node::Text(t)),
+            waraq_xml::Node::Pi { .. } | waraq_xml::Node::Comment(_) => None,
         })
         .collect();
     El { name: el.name, attrs: el.attrs, children }
 }
 
 pub fn parse(bytes: &[u8]) -> Result<Doc, PptxError> {
-    let root = craft_drawingml::xmlx::parse(bytes).map_err(|e| PptxError::Xml(e.to_string()))?;
-    Ok(Doc { root: from_craft_el(root) })
+    let root = waraq_drawingml::xmlx::parse(bytes).map_err(|e| PptxError::Xml(e.to_string()))?;
+    Ok(Doc { root: from_waraq_el(root) })
 }

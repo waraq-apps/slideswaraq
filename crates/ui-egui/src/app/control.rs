@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use craft::automation::screenshot::settle_ms;
-use craft::ui::runtime::{frame, windows::WindowHost};
-use deckcraft_engine::file_access::{self, AutomationRoots};
+use waraq::automation::screenshot::settle_ms;
+use waraq::ui::runtime::{frame, windows::WindowHost};
+use slideswaraq_engine::file_access::{self, AutomationRoots};
 
 use super::SlideApp;
 use crate::control;
@@ -40,7 +40,7 @@ impl SlideApp {
         }
         let document = control::document_id(self);
         channel.captures.note_windows(&host, document);
-        let finished = channel.captures.drain(craft::ui::runtime::motion::now(), document);
+        let finished = channel.captures.drain(waraq::ui::runtime::motion::now(), document);
         control::finish_captures(self, &mut channel, finished);
         self.control = Some(channel);
     }
@@ -71,7 +71,7 @@ impl SlideApp {
         }
     }
 
-    /// Lets agents into this window while the ArtCraft Launcher's switch names DeckCraft
+    /// Lets agents into this window while the Waraq Hub's switch names SlidesWaraq
     /// ([`crate::agents`]): their requests, the input they queue and the files the window opens and
     /// saves for them stay inside the agent folders.
     #[cfg(not(target_arch = "wasm32"))]
@@ -93,7 +93,7 @@ impl SlideApp {
         let document = control::document_id(self);
         channel.captures.note_windows(&host, document);
         channel.captures.note_pass();
-        let finished = channel.captures.issue(&host, craft::ui::runtime::motion::now(), document);
+        let finished = channel.captures.issue(&host, waraq::ui::runtime::motion::now(), document);
         control::finish_captures(self, &mut channel, finished);
         // A capture settles over passes and waits out its delay, and the renderer reads an issued one back as it submits
         // a later frame; an idle window would draw no more of them.

@@ -47,7 +47,7 @@ pub struct Snapshot {
     pub total: usize,
     pub ended: bool,
     /// Rich speaker notes of the displayed slide.
-    pub notes: deckcraft_model::TextBody,
+    pub notes: slideswaraq_model::TextBody,
     /// Audience timer duration in seconds.
     pub elapsed: f64,
     pub paused: bool,
@@ -223,7 +223,7 @@ mod tests {
             slide: 0,
             total: 2,
             ended: false,
-            notes: deckcraft_model::TextBody::default(),
+            notes: slideswaraq_model::TextBody::default(),
             elapsed: 0.0,
             paused: false,
             notes_px: 18.0,
@@ -364,17 +364,17 @@ mod tests {
     fn popup_harness(snapshot: Snapshot) -> egui_kittest::Harness<'static, PopupTrial> {
         use crate::presenter_view::{NextPic, PresenterModel, PreviewPic, presenter_body};
         use crate::show::commands::ShowCommands;
-        use craft::ui::primitives::{Revision, TextureStore, TextureStoreOptions};
-        use craft::ui::runtime::commands::CommandSet as _;
-        use craft::ui::runtime::env::{RootEnv, WindowKey};
-        use craft::ui::runtime::frame::FrameInput;
-        use craft::ui::shell::{AppShell, embed};
+        use waraq::ui::primitives::{Revision, TextureStore, TextureStoreOptions};
+        use waraq::ui::runtime::commands::CommandSet as _;
+        use waraq::ui::runtime::env::{RootEnv, WindowKey};
+        use waraq::ui::runtime::frame::FrameInput;
+        use waraq::ui::shell::{AppShell, embed};
 
         let mut harness = egui_kittest::Harness::builder()
             .with_size(egui::vec2(1000.0, 700.0))
             .with_step_dt(1.0 / 60.0)
             .with_context_setup(|ctx| {
-                let install = craft::ui::runtime::InstallSpec::new(Default::default(), std::sync::Arc::new(craft::window::system::NoWindows));
+                let install = waraq::ui::runtime::InstallSpec::new(Default::default(), std::sync::Arc::new(waraq::window::system::NoWindows));
                 embed::install(ctx, install, &crate::app::ui_fonts()).unwrap();
                 embed::before_input(ctx, |_| FrameInput::new(RootEnv::default()));
             })
@@ -433,7 +433,7 @@ mod tests {
     #[test]
     fn popup_input_is_forwarded_once_without_advancing_its_own_state() {
         use crate::show::commands::ShowCommands;
-        use craft::ui::runtime::commands::CommandSet as _;
+        use waraq::ui::runtime::commands::CommandSet as _;
         use egui_kittest::kittest::Queryable;
         let data = snapshot();
         let original_slide = data.slide;
@@ -546,7 +546,7 @@ mod tests {
     #[test]
     fn a_payload_that_does_not_parse_or_names_an_unknown_variant_is_refused() {
         use crate::show::commands::ShowCommands;
-        use craft::ui::runtime::commands::CommandSet as _;
+        use waraq::ui::runtime::commands::CommandSet as _;
 
         for text in [
             "not JSON",

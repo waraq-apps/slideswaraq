@@ -2,34 +2,34 @@ use super::files::in_places;
 use super::info::{SAVE_TYPES, task_row};
 use super::{Backstage, ExportTask, Icon, PrintScope, SlideApp, Ui, Value, json};
 use crate::thumb_source::{DeckThumbs, ThumbKey, paint, thumbnails};
-use craft::behavior::{ColumnWidth, Selection, SelectionChange, keyed};
-use craft::ui::buttons::{Arrangement, Button, Link};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{
+use waraq::behavior::{ColumnWidth, Selection, SelectionChange, keyed};
+use waraq::ui::buttons::{Arrangement, Button, Link};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{
     Bind, BodyCx, CollectionEvent, Entry, Gap, LeastWidth, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing,
     WrapWidth,
 };
-use craft::ui::display::{Divider, Picture, PictureSize, Shade, Text};
-use craft::ui::fonts::FontRef;
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout::CellAlign;
-use craft::ui::layout_components::{Grid, Row, Stack};
-use craft::ui::list::{List, ListRow, ThumbAspect};
-use craft::ui::patterns::form_dialogs::{PagerStep, PagerUnit, PanePager};
-use craft::ui::pickers::Select;
-use craft::ui::primitives::{ContentPainterCx, DocRun, DocText, PaintShape};
-use craft::ui::style::{Corners, DataColor, SurfaceKind, TypeRole};
-use craft::ui::text::TextField;
+use waraq::ui::display::{Divider, Picture, PictureSize, Shade, Text};
+use waraq::ui::fonts::FontRef;
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout::CellAlign;
+use waraq::ui::layout_components::{Grid, Row, Stack};
+use waraq::ui::list::{List, ListRow, ThumbAspect};
+use waraq::ui::patterns::form_dialogs::{PagerStep, PagerUnit, PanePager};
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::{ContentPainterCx, DocRun, DocText, PaintShape};
+use waraq::ui::style::{Corners, DataColor, SurfaceKind, TypeRole};
+use waraq::ui::text::TextField;
 use egui::{Color32, Rect, Shape, Stroke, StrokeKind, pos2, vec2};
 use std::sync::Arc;
 
 /// The slides the Print page prints, in order (0-based).
-pub fn print_slides(doc: &deckcraft_model::Presentation, bs: &Backstage, current: usize) -> Result<Vec<usize>, String> {
+pub fn print_slides(doc: &slideswaraq_model::Presentation, bs: &Backstage, current: usize) -> Result<Vec<usize>, String> {
     let n = doc.slides.len();
     let mut v: Vec<usize> = match bs.print_scope {
         PrintScope::All => (0..n).collect(),
         PrintScope::Current => vec![current.min(n.saturating_sub(1))],
-        PrintScope::Custom => deckcraft_engine::cmd::file::parse_slide_range(&bs.print_range, n).map_err(|e| e.to_string())?,
+        PrintScope::Custom => slideswaraq_engine::cmd::file::parse_slide_range(&bs.print_range, n).map_err(|e| e.to_string())?,
     };
     if !bs.print_hidden && bs.print_scope != PrintScope::Current {
         v.retain(|i| doc.slides.get(*i).is_some_and(|s| !s.hidden));
@@ -62,11 +62,11 @@ pub fn print_params(bs: &Backstage, slides: &[usize]) -> Value {
 }
 
 /// The printed page size in points: the slide size for full-page slides, else the chosen paper.
-pub fn print_page_size(bs: &Backstage, doc: &deckcraft_model::Presentation) -> (f32, f32) {
+pub fn print_page_size(bs: &Backstage, doc: &slideswaraq_model::Presentation) -> (f32, f32) {
     if bs.print_layout == "slides" {
         return (doc.slide_size.width as f32, doc.slide_size.height as f32);
     }
-    let (w, h) = deckcraft_engine::cmd::file::paper_size(bs.print_paper, bs.print_landscape).unwrap_or((612.0, 792.0));
+    let (w, h) = slideswaraq_engine::cmd::file::paper_size(bs.print_paper, bs.print_landscape).unwrap_or((612.0, 792.0));
     (w as f32, h as f32)
 }
 
@@ -95,9 +95,9 @@ pub(super) fn print(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &
         Stack::new().wrap_width(WrapWidth::Column).show(ui, |ui, _| {
             let good_range = slides.as_ref().is_ok_and(|slides| !slides.is_empty());
             let detail = if app.host.files().can_pick() {
-                "DeckCraft prints through a PDF: it opens in your PDF viewer, where you choose the printer."
+                "SlidesWaraq prints through a PDF: it opens in your PDF viewer, where you choose the printer."
             } else {
-                "DeckCraft prints through a PDF: it downloads, ready to print from your browser or PDF viewer."
+                "SlidesWaraq prints through a PDF: it downloads, ready to print from your browser or PDF viewer."
             };
             if task_row(ui, Icon::Print, "Print", "Print", detail, good_range)
                 && let Ok(slides) = &slides
@@ -125,7 +125,7 @@ pub(super) fn print(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &
                 Field::new(tl!("Print layout")).show(ui, |ui, _| {
                     Select::new(tl!("Print layout"), Bind::bound(&mut bs.print_layout), &layouts).show(ui);
                 });
-                let paper: Vec<_> = deckcraft_engine::cmd::file::PAPERS.iter().map(|(id, label, _)| Entry::new(*id, *label)).collect();
+                let paper: Vec<_> = slideswaraq_engine::cmd::file::PAPERS.iter().map(|(id, label, _)| Entry::new(*id, *label)).collect();
                 Field::new(tl!("Paper size")).show(ui, |ui, _| {
                     Select::new(tl!("Paper size"), Bind::bound(&mut bs.print_paper), &paper).enabled(bs.print_layout != "slides").show(ui);
                 });
@@ -161,7 +161,7 @@ pub(super) fn print(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &
 }
 
 /// A page index addresses chunks of the filtered order, never slide identities.
-fn preview(ui: &mut Ui, bs: &mut Backstage, doc: Arc<deckcraft_model::Presentation>, slides: &[usize]) {
+fn preview(ui: &mut Ui, bs: &mut Backstage, doc: Arc<slideswaraq_model::Presentation>, slides: &[usize]) {
     let layout = bs.print_layout;
     let per = if matches!(layout, "slides" | "notes") { 1 } else { per_page(layout) };
     let mut pages = slides.chunks(per);

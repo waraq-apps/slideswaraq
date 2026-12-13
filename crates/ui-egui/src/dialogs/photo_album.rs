@@ -1,20 +1,20 @@
-use craft::behavior::{DisplayOrder, ItemSource, Selection, SelectionChange};
-use craft::host::{Host, PickRequest, Picked};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, clicked};
-use craft::ui::dialog::DialogHost;
-use craft::ui::display::Text;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::text::TextField;
-use deckcraft_engine::cmd::insert::{album_check_item_count, album_check_picture_bytes, album_check_text, album_check_total_bytes};
+use waraq::behavior::{DisplayOrder, ItemSource, Selection, SelectionChange};
+use waraq::host::{Host, PickRequest, Picked};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, clicked};
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::text::TextField;
+use slideswaraq_engine::cmd::insert::{album_check_item_count, album_check_picture_bytes, album_check_text, album_check_total_bytes};
 use serde_json::{Value, json};
 
 use crate::SlideApp;
 
-craft::ui::words! {
+waraq::ui::words! {
     /// The sentences the album's custom rows write themselves; `{rot}`, `{brightness}` and `{contrast}` stand for the
     /// selected picture's values.
     struct AlbumWords {
@@ -34,7 +34,7 @@ fn album_item_label(v: &Value) -> String {
     }
 }
 
-const ALBUM_THEMES: &[&str] = &["DeckCraft", "Harbor", "Ember", "Meadow", "Nocturne", "Paper", "Coral Reef", "Slate"];
+const ALBUM_THEMES: &[&str] = &["SlidesWaraq", "Harbor", "Ember", "Meadow", "Nocturne", "Paper", "Coral Reef", "Slate"];
 
 fn current_theme(app: &SlideApp) -> String {
     app.session
@@ -42,7 +42,7 @@ fn current_theme(app: &SlideApp) -> String {
         .and_then(|d| d.doc.masters.first())
         .map(|m| m.theme.name.clone())
         .filter(|n| !n.is_empty())
-        .unwrap_or_else(|| "DeckCraft".into())
+        .unwrap_or_else(|| "SlidesWaraq".into())
 }
 
 fn album_json_id(v: &Value) -> Option<u64> {
@@ -269,7 +269,7 @@ pub(crate) fn open(app: &SlideApp, ctx: &egui::Context, params: &Value) -> Hoste
             ),
             Param::new("captions", tl!("Captions under pictures"), ParamKind::bool(false)),
             Param::new("grayscale", tl!("ALL pictures black and white"), ParamKind::bool(false)),
-            choice("theme", tl!("Album theme"), "DeckCraft", &ALBUM_THEMES.iter().map(|name| (*name, *name)).collect::<Vec<_>>()),
+            choice("theme", tl!("Album theme"), "SlidesWaraq", &ALBUM_THEMES.iter().map(|name| (*name, *name)).collect::<Vec<_>>()),
             Param::new("album", "Album", ParamKind::int(None, None, 0)).shown(false),
             Param::new("editing", "Editing an album", ParamKind::bool(false)).shown(false),
             Param::new("themeWas", "Opening theme", ParamKind::text("")).shown(false),
@@ -294,7 +294,7 @@ fn picture_bytes(list: &[Value]) -> Result<usize, String> {
         let bytes = item
             .get("data")
             .and_then(Value::as_str)
-            .map(|data| deckcraft_engine::cmd::base64_decode(data).ok_or_else(|| "Invalid picture data".to_string()))
+            .map(|data| slideswaraq_engine::cmd::base64_decode(data).ok_or_else(|| "Invalid picture data".to_string()))
             .transpose()?;
         album_check_total_bytes(total, bytes.as_ref().map_or(0, Vec::len))
     })
@@ -306,7 +306,7 @@ fn append_picture(dialog: &mut HostedParamDialog, name: &str, bytes: &[u8], tota
     album_check_item_count(list.len().saturating_add(1))?;
     let next = album_check_total_bytes(*total, bytes.len())?;
     let name = std::path::Path::new(name).file_name().and_then(std::ffi::OsStr::to_str).filter(|name| !name.is_empty()).unwrap_or("picture");
-    list.push(json!({"name": name, "data": deckcraft_engine::cmd::base64_encode(bytes)}));
+    list.push(json!({"name": name, "data": slideswaraq_engine::cmd::base64_encode(bytes)}));
     dialog.set_field("sel", FieldValue::Int(i64::try_from(list.len() - 1).map_err(|error| error.to_string())?));
     dialog.set_field("items", FieldValue::Json(json!(list)));
     *total = next;

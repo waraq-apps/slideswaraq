@@ -4,10 +4,10 @@
 #
 # Exports:
 #   ROOT                    workspace root
-#   VERSION                 [workspace.package] version from Cargo.toml (override: DECKCRAFT_VERSION)
+#   VERSION                 [workspace.package] version from Cargo.toml (override: SLIDESWARAQ_VERSION)
 #   DIST                    output directory for release artifacts (default: $ROOT/dist/release)
-#   DECKCRAFT_BUILD_SHA    git commit shown in the About dialog (crates/ui-egui/src/dialogs/about.rs version_line)
-#   DECKCRAFT_BUILD_DATE    UTC build date, YYYY-MM-DD
+#   SLIDESWARAQ_BUILD_SHA    git commit shown in the About dialog (crates/ui-egui/src/dialogs/about.rs version_line)
+#   SLIDESWARAQ_BUILD_DATE    UTC build date, YYYY-MM-DD
 #   CARGO_TARGET_DIR        cargo's target dir (default: $ROOT/target)
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -23,7 +23,7 @@ workspace_version() {
   return
 }
 
-VERSION="${DECKCRAFT_VERSION:-$(workspace_version)}"
+VERSION="${SLIDESWARAQ_VERSION:-$(workspace_version)}"
 if [[ -z "$VERSION" ]]; then
   echo "error: could not read [workspace.package] version from $ROOT/Cargo.toml" >&2
   exit 1
@@ -34,11 +34,11 @@ DIST="${DIST:-$ROOT/dist/release}"
 mkdir -p "$DIST"
 export DIST
 
-if [[ -z "${DECKCRAFT_BUILD_SHA:-}" ]]; then
-  DECKCRAFT_BUILD_SHA="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
+if [[ -z "${SLIDESWARAQ_BUILD_SHA:-}" ]]; then
+  SLIDESWARAQ_BUILD_SHA="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
 fi
-export DECKCRAFT_BUILD_SHA
-export DECKCRAFT_BUILD_DATE="${DECKCRAFT_BUILD_DATE:-$(date -u +%Y-%m-%d)}"
+export SLIDESWARAQ_BUILD_SHA
+export SLIDESWARAQ_BUILD_DATE="${SLIDESWARAQ_BUILD_DATE:-$(date -u +%Y-%m-%d)}"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
 
 # Emit a GitHub Actions warning (plain stderr outside Actions).
@@ -57,12 +57,12 @@ copy_docs() {
   return
 }
 
-# Builds made with craft-fonts (CRAFT_FONTS_DIR, set by the release workflow) embed its fonts, so
-# the package carries their licences as OFL-<family-dir>.txt. Nothing without CRAFT_FONTS_DIR.
+# Builds made with waraq-fonts (WARAQ_FONTS_DIR, set by the release workflow) embed its fonts, so
+# the package carries their licences as OFL-<family-dir>.txt. Nothing without WARAQ_FONTS_DIR.
 copy_font_licences() {
   local dest="$1" f
-  [[ -n "${CRAFT_FONTS_DIR:-}" ]] || return 0
-  for f in "$CRAFT_FONTS_DIR"/fonts/*/OFL.txt; do
+  [[ -n "${WARAQ_FONTS_DIR:-}" ]] || return 0
+  for f in "$WARAQ_FONTS_DIR"/fonts/*/OFL.txt; do
     if [[ -f "$f" ]]; then cp "$f" "$dest/OFL-$(basename "$(dirname "$f")").txt"; fi
   done
 }

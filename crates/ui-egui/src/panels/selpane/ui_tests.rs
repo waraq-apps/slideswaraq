@@ -1,6 +1,6 @@
 //! App selection filtering, sibling order and command routing through the Selection pane.
 
-use deckcraft_engine::Session;
+use slideswaraq_engine::Session;
 use egui::{Modifiers, Pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -30,7 +30,7 @@ fn harness() -> (Harness<'static, SlideApp>, Vec<u32>) {
 }
 
 fn names(h: &Harness<'_, SlideApp>) -> String {
-    fn rec(v: &[deckcraft_model::Shape]) -> String {
+    fn rec(v: &[slideswaraq_model::Shape]) -> String {
         v.iter().map(|x| if x.is_group() { format!("{}[{}]", x.name, rec(x.children())) } else { x.name.clone() }).collect::<Vec<_>>().join(" ")
     }
     rec(h.state().session.active().unwrap().shapes())
@@ -58,10 +58,10 @@ fn row(h: &Harness<'_, SlideApp>, name: &str) -> egui::Rect {
     label(&h.output().shapes, name, bounds).expect("the tree row paints its label inside its bounds")
 }
 
-fn shape<'a>(h: &'a Harness<'_, SlideApp>, name: &str) -> &'a deckcraft_model::Shape {
+fn shape<'a>(h: &'a Harness<'_, SlideApp>, name: &str) -> &'a slideswaraq_model::Shape {
     let st = h.state().session.active().unwrap();
     let mut found = None;
-    deckcraft_model::walk(st.shapes(), &mut |s, _| {
+    slideswaraq_model::walk(st.shapes(), &mut |s, _| {
         if found.is_none() && s.name == name {
             found = Some(s);
         }

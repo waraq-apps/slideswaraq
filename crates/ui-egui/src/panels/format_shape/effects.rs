@@ -1,15 +1,15 @@
 //! The shape's effects, edited through the registered commands.
 
-use craft::i18n::Word;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Segmented;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::form::{Field, FieldDecimals, SliderField};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::sections::Section;
-use craft::ui::text::NumberField;
-use deckcraft_engine::cmd::three_d::{BEVELS, CAMERAS, LIGHTS, MATERIALS, Shape3d};
+use waraq::i18n::Word;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Segmented;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::form::{Field, FieldDecimals, SliderField};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::sections::Section;
+use waraq::ui::text::NumberField;
+use slideswaraq_engine::cmd::three_d::{BEVELS, CAMERAS, LIGHTS, MATERIALS, Shape3d};
 use egui::Ui;
 use serde_json::json;
 
@@ -18,7 +18,7 @@ use crate::panels::color_row::color_row;
 use crate::panels::{cref_param, effect_presets, run};
 
 /// Shows the Shadow, Reflection, Glow, Soft Edges and 3-D controls.
-pub(super) fn tab(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape) {
+pub(super) fn tab(app: &mut SlideApp, ui: &mut Ui, sh: &slideswaraq_model::Shape) {
     let fx = sh.effects.clone().unwrap_or_default();
     Section::fixed(Word::plain(tl!("Shadow"))).id_salt((sh.id.0, "shadow")).show(ui, |ui, _| {
         if let Some(value) = effect_presets::shadow_row(ui, effect_presets::shadow_preset_id(&fx)) {

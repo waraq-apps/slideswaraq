@@ -4,8 +4,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use craft::host::{Files, ScriptedFiles, WriteIntent};
-use deckcraft_engine::Session;
+use waraq::host::{Files, ScriptedFiles, WriteIntent};
+use slideswaraq_engine::Session;
 use egui_kittest::Harness;
 use serde_json::{Value, json};
 
@@ -18,7 +18,7 @@ fn deck_bytes(titles: &[&str]) -> Vec<u8> {
     }
     // Drop the new deck's empty first slide, so slide `i` is `titles[i]`.
     s.execute("slide.delete", &json!({"index": 0})).unwrap();
-    deckcraft_engine::cmd::file::save_bytes(&s.doc().unwrap().doc, "deckcraft").unwrap()
+    slideswaraq_engine::cmd::file::save_bytes(&s.doc().unwrap().doc, "slideswaraq").unwrap()
 }
 
 fn harness(files: &Arc<ScriptedFiles>) -> Harness<'static, SlideApp> {
@@ -40,9 +40,9 @@ fn titles(h: &Harness<'_, SlideApp>) -> Vec<String> {
 
 fn control(h: &mut Harness<'_, SlideApp>, method: &str, params: Value) {
     let ctx = h.ctx.clone();
-    let (request, _) = craft::automation::control::ControlRequest::new(method, params);
+    let (request, _) = waraq::automation::control::ControlRequest::new(method, params);
     match crate::control::handle(h.state_mut(), &ctx, &request) {
-        craft::automation::control::Reply::Done(answer) => assert!(answer["ok"].as_bool().unwrap_or(false), "{answer}"),
+        waraq::automation::control::Reply::Done(answer) => assert!(answer["ok"].as_bool().unwrap_or(false), "{answer}"),
         _ => panic!("a dialog request must answer directly"),
     }
 }
@@ -50,7 +50,7 @@ fn control(h: &mut Harness<'_, SlideApp>, method: &str, params: Value) {
 fn open_dialog(h: &mut Harness<'_, SlideApp>) {
     // PLAN: assumed control arm app.reuseSlidesDialog {path: string, keepFormatting?: bool} (shell-w5)
     // PLAN: assumed fn begin_reuse(&mut self, path: String, keep: bool) (shell-w6)
-    control(h, "app.reuseSlidesDialog", json!({"path": "/tmp/src.deckcraft"}));
+    control(h, "app.reuseSlidesDialog", json!({"path": "/tmp/src.slideswaraq"}));
     h.run_steps(3);
     assert!(crate::dialogs::open_keys(&h.ctx).iter().any(|key| key == "reuseSlides"));
 }
@@ -64,7 +64,7 @@ fn press_insert(h: &mut Harness<'_, SlideApp>, ticked: &[usize]) {
 #[test]
 fn inserts_the_ticked_slides_and_closes() {
     let source = ["Alpha", "Beta", "Gamma"];
-    let files = Arc::new(ScriptedFiles::new().with_file("/tmp/src.deckcraft", deck_bytes(&source)));
+    let files = Arc::new(ScriptedFiles::new().with_file("/tmp/src.slideswaraq", deck_bytes(&source)));
     let mut h = harness(&files);
     let mut expected = titles(&h);
     expected.extend([source[0].to_owned(), source[2].to_owned()]);
@@ -78,12 +78,12 @@ fn inserts_the_ticked_slides_and_closes() {
 fn inserts_what_was_listed_even_if_the_file_changed_meanwhile() {
     let listed = ["Alpha", "Beta"];
     let replaced = ["Other", "Beta"];
-    let files = Arc::new(ScriptedFiles::new().with_file("/tmp/src.deckcraft", deck_bytes(&listed)));
+    let files = Arc::new(ScriptedFiles::new().with_file("/tmp/src.slideswaraq", deck_bytes(&listed)));
     let mut h = harness(&files);
     let mut expected = titles(&h);
     expected.push(listed[0].to_owned());
     open_dialog(&mut h);
-    files.write(Path::new("/tmp/src.deckcraft"), &deck_bytes(&replaced), WriteIntent::Save).unwrap();
+    files.write(Path::new("/tmp/src.slideswaraq"), &deck_bytes(&replaced), WriteIntent::Save).unwrap();
     press_insert(&mut h, &[0]);
     assert_eq!(titles(&h), expected, "insertion uses the listed snapshot despite replacement bytes");
 }
@@ -91,7 +91,7 @@ fn inserts_what_was_listed_even_if_the_file_changed_meanwhile() {
 #[test]
 fn inserts_into_the_presentation_the_picker_was_opened_for() {
     let source = ["Alpha"];
-    let files = Arc::new(ScriptedFiles::new().with_file("/tmp/src.deckcraft", deck_bytes(&source)));
+    let files = Arc::new(ScriptedFiles::new().with_file("/tmp/src.slideswaraq", deck_bytes(&source)));
     let mut h = harness(&files);
     let mut expected = titles(&h);
     expected.push(source[0].to_owned());
@@ -113,7 +113,7 @@ fn inserts_into_the_presentation_the_picker_was_opened_for() {
 
 #[test]
 fn nothing_is_inserted_once_that_presentation_is_closed() {
-    let files = Arc::new(ScriptedFiles::new().with_file("/tmp/src.deckcraft", deck_bytes(&["Alpha"])));
+    let files = Arc::new(ScriptedFiles::new().with_file("/tmp/src.slideswaraq", deck_bytes(&["Alpha"])));
     let mut h = harness(&files);
     open_dialog(&mut h);
     h.state_mut().session.execute("file.new", &json!({})).unwrap();

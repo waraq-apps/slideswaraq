@@ -1,8 +1,8 @@
-// PLAN: shell-w11 must enable craft's text-find feature in crates/ui-egui/Cargo.toml; both find imports below require it, and the reported inference errors follow from their absence.
+// PLAN: shell-w11 must enable waraq's text-find feature in crates/ui-egui/Cargo.toml; both find imports below require it, and the reported inference errors follow from their absence.
 use crate::SlideApp;
-use craft::text::find::FindOptions;
-use craft::text::ui::find::{FindReplaceDialog, FindRequest, FindTab};
-use craft::ui::dialog::{DialogHost, DialogId, StackDialog as _};
+use waraq::text::find::FindOptions;
+use waraq::text::ui::find::{FindReplaceDialog, FindRequest, FindTab};
+use waraq::ui::dialog::{DialogHost, DialogId, StackDialog as _};
 use egui::Context;
 use serde_json::{Value, json};
 
@@ -68,7 +68,7 @@ fn query_params(query: &str, options: FindOptions) -> Value {
 }
 
 fn not_found(query: &str) -> String {
-    format!("DeckCraft can't find “{query}”.")
+    format!("SlidesWaraq can't find “{query}”.")
 }
 
 fn find_next(app: &mut SlideApp, query: &str, options: FindOptions) -> String {

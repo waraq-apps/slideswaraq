@@ -5,7 +5,7 @@ use egui::{Event, ImeEvent};
 use serde_json::json;
 
 use crate::{Services, SlideApp};
-use deckcraft_engine::Session;
+use slideswaraq_engine::Session;
 
 fn harness(session: Session) -> egui_kittest::Harness<'static, SlideApp> {
     let builder = egui_kittest::Harness::builder().with_size(egui::vec2(1280.0, 800.0));
@@ -154,8 +154,8 @@ fn ime_delete_surrounding_handles_chars_bytes_and_composition_undo() {
 
 #[test]
 fn opening_backstage_palette_and_modal_routes_are_explicitly_ineligible() {
-    use craft::ui::runtime::env::WindowKey;
-    use craft::ui::shell::WindowDialogs;
+    use waraq::ui::runtime::env::WindowKey;
+    use waraq::ui::shell::WindowDialogs;
 
     let mut h = harness(Session::with_new());
     let title = h.state().session.active().unwrap().doc.slides[0].shapes[0].id.0;

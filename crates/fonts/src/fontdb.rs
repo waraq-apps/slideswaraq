@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
-use craft::font_catalog::{Catalog, FontEnv, Limits, Os, Source};
+use waraq::font_catalog::{Catalog, FontEnv, Limits, Os, Source};
 use kurbo::BezPath;
 use skrifa::instance::{Location, LocationRef, Size};
 use skrifa::outline::{DrawSettings, OutlinePen};
@@ -19,10 +19,10 @@ pub const FALLBACK_FAMILY: &str = "Inter";
 /// `epaint_default_fonts`; licence in ATTRIBUTION.md).
 pub const LAST_RESORT_FAMILY: &str = "Ubuntu";
 
-/// Compiled-in font files: the craft-fonts faces (Latin presentation fonts, then Japanese;
-/// empty without `CRAFT_FONTS_DIR`), then the last-resort face.
+/// Compiled-in font files: the waraq-fonts faces (Latin presentation fonts, then Japanese;
+/// empty without `WARAQ_FONTS_DIR`), then the last-resort face.
 pub fn bundled() -> Vec<&'static [u8]> {
-    let mut v: Vec<&'static [u8]> = crate::CRAFT_FONTS.iter().map(|f| f.bytes).collect();
+    let mut v: Vec<&'static [u8]> = crate::WARAQ_FONTS.iter().map(|f| f.bytes).collect();
     v.push(epaint_default_fonts::UBUNTU_LIGHT);
     v
 }
@@ -156,7 +156,7 @@ fn office_twin(family: &str) -> Option<&'static str> {
 }
 
 /// Office's downloadable (cloud) families: PowerPoint fetches them when a document uses them, so
-/// they draw as themselves there, not as Calibri. Without them DeckCraft keeps their closest open
+/// they draw as themselves there, not as Calibri. Without them SlidesWaraq keeps their closest open
 /// substitute ([`substitutes`]; Aptos as Inter).
 fn is_office_cloud_font(family: &str) -> bool {
     let f = family.to_ascii_lowercase();
@@ -406,7 +406,7 @@ struct CodepointRanges(Box<[(u32, u32)]>);
 #[cfg(not(target_arch = "wasm32"))]
 impl CoverageIndex {
     /// An unavailable or incomplete cmap is not evidence that the family lacks a glyph.
-    fn family_may_cover(&mut self, generation: u64, faces: &[craft::font_catalog::FaceInfo], family: &str, c: char) -> bool {
+    fn family_may_cover(&mut self, generation: u64, faces: &[waraq::font_catalog::FaceInfo], family: &str, c: char) -> bool {
         if self.generation != generation {
             self.generation = generation;
             self.files.clear();
@@ -999,7 +999,7 @@ impl FontDb {
     pub fn load_system_fonts(&self) -> usize {
         let count = match self.scope {
             CatalogScope::Process => {
-                craft::font_catalog::app::rescan_now();
+                waraq::font_catalog::app::rescan_now();
                 self.catalog.faces().len()
             }
             CatalogScope::Isolated => self.catalog.rescan(),
@@ -1038,7 +1038,7 @@ impl FontDb {
         self.is_loaded(family)
     }
 
-    fn add_catalog_face(&self, info: &craft::font_catalog::FaceInfo, data: &craft::font_catalog::FontData) {
+    fn add_catalog_face(&self, info: &waraq::font_catalog::FaceInfo, data: &waraq::font_catalog::FontData) {
         let present =
             |faces: &[Arc<FontFace>]| faces.iter().any(|f| f.family.eq_ignore_ascii_case(&info.family) && f.style.eq_ignore_ascii_case(&info.style));
         if present(&self.read_faces()) {
@@ -1097,7 +1097,7 @@ impl FontDb {
     /// Liberation Sans for Arial…), or the family PowerPoint maps it to (Liberation Sans as Arial,
     /// see `office_twin`); any other missing family is drawn in Calibri (or Carlito).
     /// Monospaced families keep a monospaced substitute instead of falling back to Calibri.
-    /// DeckCraft's own default family keeps [`FontDb::face`]'s fallbacks.
+    /// SlidesWaraq's own default family keeps [`FontDb::face`]'s fallbacks.
     pub fn document_face(&self, family: &str, style: &str) -> Arc<FontFace> {
         if family.eq_ignore_ascii_case(FALLBACK_FAMILY) || has_metric_twin(family) || is_office_cloud_font(family) || self.has_family(family) {
             return self.face(family, style);
@@ -1145,7 +1145,7 @@ impl FontDb {
 
     /// The cataloged faces whose Windows family is `family` ("Segoe UI Semibold"): the catalogue
     /// lists them under their typographic family only.
-    fn legacy_faces(&self, family: &str) -> Vec<craft::font_catalog::FaceInfo> {
+    fn legacy_faces(&self, family: &str) -> Vec<waraq::font_catalog::FaceInfo> {
         let key = norm(family);
         self.catalog.faces().iter().filter(|f| f.legacy_family.as_deref().is_some_and(|lf| norm(lf) == key)).cloned().collect()
     }
@@ -1563,13 +1563,13 @@ mod font_dir_tests {
         let catalog = Arc::new(Catalog::new(env.clone()).with_font_service(false));
         catalog.set_confined_dirs(vec![env.root]);
         let db = FontDb::with_catalog(catalog.clone(), CatalogScope::Isolated);
-        assert!(!db.has_family("DeckCraft Legacy"));
-        let missing = db.face("DeckCraft Legacy", "Regular");
+        assert!(!db.has_family("SlidesWaraq Legacy"));
+        let missing = db.face("SlidesWaraq Legacy", "Regular");
         std::fs::create_dir_all(directory).unwrap();
         let file = directory.join("regular.ttf");
         std::fs::write(&file, include_bytes!("../tests/fixtures/legacy-regular.ttf")).unwrap();
         db.load_system_fonts();
-        let (info, _) = catalog.resolve("DeckCraft Legacy", "Regular").unwrap();
+        let (info, _) = catalog.resolve("SlidesWaraq Legacy", "Regular").unwrap();
         assert!(db.families().contains(&info.family));
         let face = db.face(&info.family, &info.style);
         assert_ne!(face.family, missing.family);
@@ -1589,10 +1589,10 @@ mod font_dir_tests {
         let catalog = Arc::new(Catalog::new(FontEnv { os: Os::None, ..FontEnv::default() }).with_font_service(false));
         let db = FontDb::with_catalog(catalog.clone(), CatalogScope::Isolated);
         let bytes = include_bytes!("../tests/fixtures/legacy-semibold.ttf");
-        assert!(catalog.family("DeckCraft Legacy Semibold").is_none());
+        assert!(catalog.family("SlidesWaraq Legacy Semibold").is_none());
         assert!(db.add_font(bytes.to_vec()) > 0);
-        let (info, _) = catalog.resolve("DeckCraft Legacy Semibold", "Regular").unwrap();
-        let face = db.face("DeckCraft Legacy Semibold", "Regular");
+        let (info, _) = catalog.resolve("SlidesWaraq Legacy Semibold", "Regular").unwrap();
+        let face = db.face("SlidesWaraq Legacy Semibold", "Regular");
         assert_eq!(face.family, info.family);
         assert_eq!(face.style, info.style);
         let before = catalog.faces().len();
@@ -1605,7 +1605,7 @@ mod font_dir_tests {
     fn catalogue_added_bytes_resolve_without_a_directory_scan() {
         let catalog = Arc::new(Catalog::new(FontEnv { os: Os::None, ..FontEnv::default() }).with_font_service(false));
         let db = FontDb::with_catalog(catalog.clone(), CatalogScope::Isolated);
-        let family = "DeckCraft Legacy";
+        let family = "SlidesWaraq Legacy";
         let missing = db.face(family, "Regular");
         let infos = catalog.add_bytes(include_bytes!("../tests/fixtures/legacy-regular.ttf").to_vec(), Source::User, &Limits::default()).unwrap();
         let resolved = db.face(family, "Regular");
@@ -1685,7 +1685,7 @@ mod font_dir_tests {
     #[test]
     #[cfg(unix)]
     fn xdg_data_dirs_contribute_their_fonts_folders() {
-        let root = std::env::temp_dir().join(format!("deckcraft-fonts-xdg-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("slideswaraq-fonts-xdg-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let home = root.join("home/ann");
@@ -1719,7 +1719,7 @@ mod font_dir_tests {
   <dirname>ignored</dirname>
   <dir>/nix/store/abc-fonts/share/fonts</dir>
 </fontconfig>"#;
-        let root = std::env::temp_dir().join(format!("deckcraft-fontconfig-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("slideswaraq-fontconfig-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let home = root.join("home/ann");
@@ -1741,11 +1741,11 @@ mod font_dir_tests {
         let catalog = Arc::new(Catalog::new(env).with_font_service(false));
         catalog.set_confined_dirs(vec![root.clone()]);
         let db = FontDb::with_catalog(catalog.clone(), CatalogScope::Isolated);
-        assert!(!db.has_family("DeckCraft Legacy"));
-        let missing = db.face("DeckCraft Legacy", "Regular");
+        assert!(!db.has_family("SlidesWaraq Legacy"));
+        let missing = db.face("SlidesWaraq Legacy", "Regular");
         std::fs::write(&file, conf).unwrap();
         db.load_system_fonts();
-        let (info, _) = catalog.resolve("DeckCraft Legacy", "Regular").unwrap();
+        let (info, _) = catalog.resolve("SlidesWaraq Legacy", "Regular").unwrap();
         let face = db.face(&info.family, &info.style);
         assert_ne!(face.family, missing.family);
         assert_eq!(face.family, info.family);
@@ -1758,7 +1758,7 @@ mod font_dir_tests {
     #[test]
     #[cfg(target_os = "linux")]
     fn linux_dirs_include_flatpak_host_fonts_without_duplicates() {
-        let root = std::env::temp_dir().join(format!("deckcraft-fonts-flatpak-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("slideswaraq-fonts-flatpak-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let file = root.join("fonts.conf");
@@ -1787,7 +1787,7 @@ mod fallback_coverage_tests {
             // The CC0 fixture maps only A. Give it an equal-length name and optionally move
             // that one format-4 segment to B (end, sentinel, pad, start, sentinel, glyph delta).
             let mut bytes = include_bytes!("../tests/fixtures/legacy-regular.ttf").to_vec();
-            let (old, new) = (utf16("DeckCraft Legacy"), utf16(family));
+            let (old, new) = (utf16("SlidesWaraq Legacy"), utf16(family));
             while let Some(start) = bytes.windows(old.len()).position(|name| name == old) {
                 bytes[start..start + old.len()].copy_from_slice(&new);
             }

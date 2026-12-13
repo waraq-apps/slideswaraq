@@ -1,21 +1,21 @@
 //! Insert › Icons: Lucide stroke icons as custom geometry.
 //!
 //! The paths in `icon_data.rs` are Lucide 1.56.0 centerlines (24×24, fill none). They are converted
-//! to DeckCraft's `M`/`L`/`C`/`Q`/`Z` syntax when inserted, so the shape is a stroked outline rather
+//! to SlidesWaraq's `M`/`L`/`C`/`Q`/`Z` syntax when inserted, so the shape is a stroked outline rather
 //! than a filled silhouette or an SVG picture.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use deckcraft_geom::{BezPath, PathEl};
+use slideswaraq_geom::{BezPath, PathEl};
 
 /// Design size of every icon, in path units. Lucide's viewBox is `0 0 24 24`.
 pub const VIEW: f64 = 24.0;
 
 /// Shape tag that preserves gallery icon identity in native and PPTX files.
-pub(crate) const INSERTED_ICON_TAG: (&str, &str) = ("DECKCRAFT_INSERTED_ICON", "1");
+pub(crate) const INSERTED_ICON_TAG: (&str, &str) = ("SLIDESWARAQ_INSERTED_ICON", "1");
 
-pub(crate) fn is_inserted_icon(shape: &deckcraft_model::Shape) -> bool {
+pub(crate) fn is_inserted_icon(shape: &slideswaraq_model::Shape) -> bool {
     let (name, value) = INSERTED_ICON_TAG;
     shape.tags.iter().any(|(key, tag_value)| key == name && tag_value == value)
 }
@@ -54,7 +54,7 @@ pub fn outline(name: &str) -> Option<&'static BezPath> {
     parsed().get(icon.name)
 }
 
-/// DeckCraft path syntax for `name`, in the 24×24 viewBox.
+/// SlidesWaraq path syntax for `name`, in the 24×24 viewBox.
 pub fn path_data(name: &str) -> Option<String> {
     outline(name).and_then(deck_path)
 }
@@ -138,8 +138,8 @@ fn num(v: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use deckcraft_geom::preset::FillMode;
-    use deckcraft_model::{Geom, ShapeId};
+    use slideswaraq_geom::preset::FillMode;
+    use slideswaraq_model::{Geom, ShapeId};
     use serde_json::json;
 
     use crate::Session;
@@ -152,7 +152,7 @@ mod tests {
             assert!(bp.elements().len() >= 2, "{}", icon.name);
             let d = path_data(icon.name).unwrap_or_else(|| panic!("{}", icon.name));
             assert!(d.starts_with('M'), "{d}");
-            let again = deckcraft_render::parse_path(&d);
+            let again = slideswaraq_render::parse_path(&d);
             assert!(!again.elements().is_empty(), "{}", icon.name);
         }
         // `m19 12…` is a second SVG element, not a continuation of the shaft.
@@ -189,7 +189,7 @@ mod tests {
             assert!(paths[0].d.contains('M') && paths[0].d.contains('C'));
             let width = sh.line.as_ref().and_then(|l| l.width).unwrap();
             assert!((width - 6.0).abs() < 1e-6, "{width}");
-            let img = deckcraft_render::render_slide(&st.doc, st.selection.slide, &deckcraft_render::RenderOpts { scale: 2.0, ..Default::default() });
+            let img = slideswaraq_render::render_slide(&st.doc, st.selection.slide, &slideswaraq_render::RenderOpts { scale: 2.0, ..Default::default() });
             let ink = ink_in(&img, 100.0, 80.0, 72.0, 72.0, 2.0);
             assert!(ink > 40, "star stroke pixels {ink}");
             let mid = img.pixel((100.0 + 36.0) as u32 * 2, (80.0 + 36.0) as u32 * 2);
@@ -205,12 +205,12 @@ mod tests {
             let sh = st.shapes().iter().find(|s| s.name == "Arrow right").unwrap();
             let width = sh.line.as_ref().and_then(|l| l.width).unwrap();
             assert!((width - 8.0).abs() < 1e-6, "{width}");
-            let img = deckcraft_render::render_slide(&st.doc, st.selection.slide, &deckcraft_render::RenderOpts { scale: 2.0, ..Default::default() });
+            let img = slideswaraq_render::render_slide(&st.doc, st.selection.slide, &slideswaraq_render::RenderOpts { scale: 2.0, ..Default::default() });
             assert!(ink_in(&img, 200.0, 200.0, 96.0, 96.0, 2.0) > 40);
         }
 
-        let bytes = deckcraft_pptx::export(&s.doc().unwrap().doc).unwrap();
-        let p = deckcraft_pptx::import(&bytes).unwrap();
+        let bytes = slideswaraq_pptx::export(&s.doc().unwrap().doc).unwrap();
+        let p = slideswaraq_pptx::import(&bytes).unwrap();
         let sh = p.slides[0].shapes.iter().find(|s| s.name == "Arrow right").unwrap();
         let Geom::Custom { paths } = &sh.geom else { panic!("{:?}", sh.geom) };
         assert!(paths.iter().any(|path| path.fill == FillMode::None && path.stroke && path.d.contains('M')));
@@ -245,9 +245,9 @@ mod tests {
         assert_alert(&mut s);
 
         let doc = &s.doc().unwrap().doc;
-        let native = deckcraft_format::load(&deckcraft_format::save(doc).unwrap()).unwrap();
-        let pptx = deckcraft_pptx::import(&deckcraft_pptx::export(doc).unwrap()).unwrap();
-        let second_pptx = deckcraft_pptx::import(&deckcraft_pptx::export(&pptx).unwrap()).unwrap();
+        let native = slideswaraq_format::load(&slideswaraq_format::save(doc).unwrap()).unwrap();
+        let pptx = slideswaraq_pptx::import(&slideswaraq_pptx::export(doc).unwrap()).unwrap();
+        let second_pptx = slideswaraq_pptx::import(&slideswaraq_pptx::export(&pptx).unwrap()).unwrap();
         for doc in [native, pptx, second_pptx] {
             let mut reopened = Session::new();
             reopened.add_document(crate::DocState::new(doc, None, "Reopened deck".into()));
@@ -303,7 +303,7 @@ mod tests {
         assert_eq!(missing_alt(&mut s), [untouched]);
     }
 
-    fn ink_in(img: &deckcraft_render::Image, x: f64, y: f64, w: f64, h: f64, scale: f64) -> usize {
+    fn ink_in(img: &slideswaraq_render::Image, x: f64, y: f64, w: f64, h: f64, scale: f64) -> usize {
         let x0 = (x * scale).floor().max(0.0) as u32;
         let y0 = (y * scale).floor().max(0.0) as u32;
         let x1 = ((x + w) * scale).ceil().min(img.width as f64) as u32;

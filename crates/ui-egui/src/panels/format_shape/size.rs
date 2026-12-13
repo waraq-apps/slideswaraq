@@ -1,15 +1,15 @@
 //! Size, position and accessible descriptions of the selected shapes.
 
-use craft::behavior::Mixed;
-use craft::i18n::Word;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::form::Field;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::{LengthUnits, UnitKind};
-use craft::ui::sections::Section;
-use craft::ui::text::{AltText, AltTextField, NumberField, StepArrows};
-use deckcraft_geom::Unit;
+use waraq::behavior::Mixed;
+use waraq::i18n::Word;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::form::Field;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::{LengthUnits, UnitKind};
+use waraq::ui::sections::Section;
+use waraq::ui::text::{AltText, AltTextField, NumberField, StepArrows};
+use slideswaraq_geom::Unit;
 use egui::Ui;
 use serde_json::json;
 
@@ -17,11 +17,11 @@ use crate::SlideApp;
 use crate::panels::run;
 
 /// Shows size, rotation, scale, position and alt text in the user's measurement units.
-pub(super) fn tab(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape, uid: u64) {
+pub(super) fn tab(app: &mut SlideApp, ui: &mut Ui, sh: &slideswaraq_model::Shape, uid: u64) {
     let Some(state) = app.session.active() else { return };
     let selected = state.selected_shapes();
     let single = selected.len() == 1;
-    let x = deckcraft_engine::cmd::xfrm_of(&state.doc, &state.selection, sh);
+    let x = slideswaraq_engine::cmd::xfrm_of(&state.doc, &state.selection, sh);
     // Agreement is independent: [a, b] and [true, true] must keep the shared decorative flag.
     let text = if selected.iter().all(|shape| shape.descr == sh.descr) { Mixed::Same(sh.descr.clone()) } else { Mixed::Mixed };
     let decorative = if selected.iter().all(|shape| shape.decorative == sh.decorative) { Mixed::Same(sh.decorative) } else { Mixed::Mixed };

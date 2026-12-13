@@ -1,7 +1,7 @@
-use craft::text::ui::character::ParagraphFormat;
-use craft::text::ui::ruler::{TabAlign, TabLeader, TabStop};
-use craft::text::ui::tabs_dialog::{TabStopsDialog, TabStopsParts};
-use craft::ui::dialog::{DialogHost, DialogId};
+use waraq::text::ui::character::ParagraphFormat;
+use waraq::text::ui::ruler::{TabAlign, TabLeader, TabStop};
+use waraq::text::ui::tabs_dialog::{TabStopsDialog, TabStopsParts};
+use waraq::ui::dialog::{DialogHost, DialogId};
 use egui::Context;
 use serde_json::{Value, json};
 

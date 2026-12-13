@@ -1,8 +1,8 @@
 use crate::SlideApp;
-use craft::ui::choice::Segmented;
-use craft::ui::contract::{Bind, Entry, Show as _};
-use craft::ui::dialog::DialogHost;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
+use waraq::ui::choice::Segmented;
+use waraq::ui::contract::{Bind, Entry, Show as _};
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
 use egui::Context;
 use serde_json::{Value, json};
 
@@ -194,7 +194,7 @@ pub(crate) mod equation {
             return Ok(());
         }
         let pretty = crate::dialogs::equation::pretty_equation(text);
-        let size = app.session.active().map(|s| s.doc.slide_size).unwrap_or(deckcraft_model::defaults::WIDE);
+        let size = app.session.active().map(|s| s.doc.slide_size).unwrap_or(slideswaraq_model::defaults::WIDE);
         app.run("insert.textBox", json!({"rect": [size.width / 2.0 - 150.0, size.height / 2.0 - 25.0, 300, 50], "text": pretty}))?;
         app.run("text.exit", json!({}))?;
         app.run("format.font", json!({"family": "Liberation Serif"}))?;

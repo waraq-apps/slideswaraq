@@ -1,7 +1,7 @@
 //! Table Design and Table Layout tabs.
 
-use deckcraft_geom::{Affine, Point, Rect};
-use deckcraft_model::{Cell, Shape, ShapeKind, Table};
+use slideswaraq_geom::{Affine, Point, Rect};
+use slideswaraq_model::{Cell, Shape, ShapeKind, Table};
 use serde_json::{Value, json};
 
 use super::{
@@ -184,7 +184,7 @@ pub fn table_frame(st: &DocState, sh: &Shape) -> Option<TableFrame> {
     // The table is drawn in its own box; rows that grow past it don't move it.
     let x = sh.xfrm.unwrap_or_else(|| xfrm_of(&st.doc, &st.selection, sh));
     let heights = table_drawn_heights(&st.doc, &st.selection, t);
-    let cells = deckcraft_render::table_cell_rects(t, &heights);
+    let cells = slideswaraq_render::table_cell_rects(t, &heights);
     Some(TableFrame { affine: x.affine(), cols: t.cols.clone(), heights, cells })
 }
 
@@ -314,7 +314,7 @@ fn with_table(s: &mut Session, p: &Value, cmd: &str, f: impl Fn(&mut Table) -> R
             // Edits walk the grid: bound it first (a loaded table need not be normalized yet).
             // An over-cap table is refused, not trimmed: a trim would delete rows while reporting success.
             if t.over_cap() {
-                return Err(bad(cmd, format!("the table is larger than {} cells; edit refused", deckcraft_model::table::MAX_CELLS)));
+                return Err(bad(cmd, format!("the table is larger than {} cells; edit refused", slideswaraq_model::table::MAX_CELLS)));
             }
             t.normalize();
             f(t)?;
@@ -331,7 +331,7 @@ fn with_table(s: &mut Session, p: &Value, cmd: &str, f: impl Fn(&mut Table) -> R
     // The edited cell may have moved out of range.
     s.select(|doc, sel| {
         let dims = super::current_shapes(doc, sel)
-            .and_then(|v| deckcraft_model::find_shape(v, id))
+            .and_then(|v| slideswaraq_model::find_shape(v, id))
             .and_then(|x| if let ShapeKind::Table(t) = &x.kind { Some((t.n_rows(), t.n_cols())) } else { None });
         if let (Some(t), Some((nr, nc))) = (sel.text.as_mut(), dims)
             && let Some((r, c)) = t.cell
@@ -368,7 +368,7 @@ fn rows_cols(s: &mut Session, p: &Value, op: &str, name: &'static str) -> Result
                     _ => insert_col_like(t, c.saturating_add(1), c, keep_width),
                 };
                 if !ok {
-                    return Err(bad(name, format!("the table is at its {}-cell limit", deckcraft_model::table::MAX_CELLS)));
+                    return Err(bad(name, format!("the table is at its {}-cell limit", slideswaraq_model::table::MAX_CELLS)));
                 }
             }
             "delRow" => {
@@ -460,14 +460,14 @@ fn copy_cell_format(dst: &mut Cell, src: &Cell) {
         let mut def_props = p0.def_props.clone();
         def_props.link = None;
         def_props.hover = None;
-        deckcraft_model::text::Paragraph { level: p0.level, props: p0.props.clone(), runs: vec![], def_props, end_props }
+        slideswaraq_model::text::Paragraph { level: p0.level, props: p0.props.clone(), runs: vec![], def_props, end_props }
     });
     let mut list_style = src.text.list_style.clone();
     for l in list_style.levels.iter_mut().flatten() {
         l.run.link = None;
         l.run.hover = None;
     }
-    dst.text = deckcraft_model::text::TextBody { body: src.text.body.clone(), list_style, paragraphs: vec![para.unwrap_or_default()] };
+    dst.text = slideswaraq_model::text::TextBody { body: src.text.body.clone(), list_style, paragraphs: vec![para.unwrap_or_default()] };
 }
 
 fn merge(s: &mut Session, p: &Value) -> Result<Value> {
@@ -569,7 +569,7 @@ fn target_cells(s: &Session, p: &Value, cmd: &str) -> Result<impl Fn(&Table) -> 
 }
 
 fn cell_fill(s: &mut Session, p: &Value) -> Result<Value> {
-    let fill = if bool_or(p, "none", false) { Some(deckcraft_model::Fill::None) } else { color_param(p, "color").map(deckcraft_model::Fill::solid) };
+    let fill = if bool_or(p, "none", false) { Some(slideswaraq_model::Fill::None) } else { color_param(p, "color").map(slideswaraq_model::Fill::solid) };
     let targets = target_cells(s, p, "table.cellFill")?;
     with_table(s, p, "table.cellFill", move |t| {
         for (r, c) in targets(t)? {
@@ -587,20 +587,20 @@ const TOP: usize = 2;
 const BOTTOM: usize = 3;
 
 fn borders(s: &mut Session, p: &Value) -> Result<Value> {
-    use deckcraft_model::Line;
+    use slideswaraq_model::Line;
     let which = str_param(p, "which").unwrap_or("all").to_string();
     const WHICH: [&str; 12] = ["all", "outside", "inside", "insideH", "insideV", "top", "bottom", "left", "right", "diagDown", "diagUp", "none"];
     if !WHICH.contains(&which.as_str()) {
         return Err(bad("table.borders", format!("unknown `which` {which:?}; one of {}", WHICH.join(", "))));
     }
-    let color = color_param(p, "color").unwrap_or_else(|| deckcraft_model::ColorRef::rgb(deckcraft_color::Rgba::rgb(0, 0, 0)));
+    let color = color_param(p, "color").unwrap_or_else(|| slideswaraq_model::ColorRef::rgb(slideswaraq_color::Rgba::rgb(0, 0, 0)));
     let width = f64_param(p, "width").filter(|w| w.is_finite()).unwrap_or(1.0).clamp(0.0, 100.0);
     let mut line = Line::solid(color, width);
     if let Some(d) = str_param(p, "dash").filter(|d| *d != "solid") {
-        if !deckcraft_model::style::Dash::PRESETS.contains(&d) {
-            return Err(bad("table.borders", format!("unknown dash {d:?}; one of {}", deckcraft_model::style::Dash::PRESETS.join(", "))));
+        if !slideswaraq_model::style::Dash::PRESETS.contains(&d) {
+            return Err(bad("table.borders", format!("unknown dash {d:?}; one of {}", slideswaraq_model::style::Dash::PRESETS.join(", "))));
         }
-        line.dash = Some(deckcraft_model::style::Dash::Preset { name: d.to_string() });
+        line.dash = Some(slideswaraq_model::style::Dash::Preset { name: d.to_string() });
     }
     // "none" clears to no line, so the table style's own lines don't show through either.
     let line = if which == "none" { Line::none() } else { line };
@@ -692,7 +692,7 @@ fn cell_margins(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 fn cell_align(s: &mut Session, p: &Value) -> Result<Value> {
-    use deckcraft_model::text::{Align, Anchor};
+    use slideswaraq_model::text::{Align, Anchor};
     // A value that is not a string is refused, not taken as absent.
     for k in ["align", "anchor"] {
         if p.get(k).is_some_and(|v| !v.is_null() && !v.is_string()) {
@@ -858,8 +858,8 @@ pub fn cell_block(t: &Table, a: (usize, usize), b: (usize, usize)) -> ((usize, u
 /// The selected cell range of table `id` (`t`), grown over merged cells, as its top-left and
 /// bottom-right cells. `None` when no range of that table is selected.
 pub fn selected_range(
-    cells: Option<(deckcraft_model::ShapeId, (usize, usize), (usize, usize))>,
-    id: deckcraft_model::ShapeId,
+    cells: Option<(slideswaraq_model::ShapeId, (usize, usize), (usize, usize))>,
+    id: slideswaraq_model::ShapeId,
     t: &Table,
 ) -> Option<((usize, usize), (usize, usize))> {
     let (_, a, b) = cells.filter(|c| c.0 == id)?;
@@ -916,7 +916,7 @@ pub(crate) fn clear_selected_cells(s: &mut Session) -> Result<Value> {
         for (r, row) in t.rows.iter_mut().enumerate() {
             for (c, cell) in row.cells.iter_mut().enumerate() {
                 if in_range(range, r, c) {
-                    deckcraft_model::edit::delete(&mut cell.text, (0, 0), (usize::MAX, usize::MAX));
+                    slideswaraq_model::edit::delete(&mut cell.text, (0, 0), (usize::MAX, usize::MAX));
                 }
             }
         }
@@ -931,7 +931,7 @@ fn point_param(p: &Value, key: &str) -> Option<(f64, f64)> {
 }
 
 /// The table under slide point `at` (frontmost), or the one named by `id`, with its origin.
-pub(crate) fn table_at(s: &Session, p: &Value, at: (f64, f64)) -> Option<(deckcraft_model::ShapeId, (f64, f64))> {
+pub(crate) fn table_at(s: &Session, p: &Value, at: (f64, f64)) -> Option<(slideswaraq_model::ShapeId, (f64, f64))> {
     let st = s.doc().ok()?;
     // A malformed id names no table (never the one under the pointer instead).
     let want = id_param(p, "id", "table.draw").ok()?;

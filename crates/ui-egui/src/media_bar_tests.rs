@@ -3,11 +3,11 @@
 
 use std::sync::Arc;
 
-// PLAN: plan error: crates/ui-egui/Cargo.toml lacks the craft timeline feature required by TransportWords (shell-w11).
-use craft::timeline::ui::TransportWords;
-use craft::ui::runtime::env::Env;
-use deckcraft_engine::Session;
-use deckcraft_model::ShapeId;
+// PLAN: plan error: crates/ui-egui/Cargo.toml lacks the waraq timeline feature required by TransportWords (shell-w11).
+use waraq::timeline::ui::TransportWords;
+use waraq::ui::runtime::env::Env;
+use slideswaraq_engine::Session;
+use slideswaraq_model::ShapeId;
 use egui::{Modifiers, PointerButton, Pos2, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -44,7 +44,7 @@ fn click(h: &mut Harness<'_, SlideApp>, p: Pos2) {
 fn play_on_the_editor_media_bar_plays_the_selected_clip() {
     let mut s = Session::with_new();
     s.execute("slide.new", &json!({"layout": "blank"})).unwrap();
-    let r = s.execute("insert.audio", &json!({"name": "tone.wav", "data": deckcraft_engine::cmd::base64_encode(&wav(2.0))})).unwrap();
+    let r = s.execute("insert.audio", &json!({"name": "tone.wav", "data": slideswaraq_engine::cmd::base64_encode(&wav(2.0))})).unwrap();
     let id = ShapeId(r["id"].as_u64().unwrap() as u32);
     let mut h =
         test_harness::harness_with(s, Services::default(), Harness::builder().with_size(vec2(1400.0, 900.0)).with_step_dt(1.0 / 60.0), |_| {});
@@ -97,7 +97,7 @@ fn the_media_bar_never_paints_or_clicks_into_the_notes_pane() {
     use egui::accesskit::Role;
     let mut s = Session::with_new();
     s.execute("slide.new", &json!({"layout": "blank"})).unwrap();
-    let r = s.execute("insert.audio", &json!({"name": "tone.wav", "data": deckcraft_engine::cmd::base64_encode(&wav(2.0))})).unwrap();
+    let r = s.execute("insert.audio", &json!({"name": "tone.wav", "data": slideswaraq_engine::cmd::base64_encode(&wav(2.0))})).unwrap();
     let id = ShapeId(r["id"].as_u64().unwrap() as u32);
     // Dragged across the bottom edge of the slide, onto the pasteboard.
     let h_slide = s.doc().unwrap().doc.slide_size.height;

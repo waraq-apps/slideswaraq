@@ -121,7 +121,7 @@ impl Show {
         });
         if self.grid {
             let slides = grid_indices(n_slides);
-            let cells = super::grid::cells(ctx, &craft::ui::runtime::env::Env::of_root(ctx), full, n_slides, aspect);
+            let cells = super::grid::cells(ctx, &waraq::ui::runtime::env::Env::of_root(ctx), full, n_slides, aspect);
             value["cells"] = serde_json::Value::Array(
                 slides.iter().zip(cells).map(|(i, rect)| json!({"slide": i, "x": rect.center().x, "y": rect.center().y})).collect(),
             );

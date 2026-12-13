@@ -1,17 +1,17 @@
 //! The framework owns pointer delivery; the engine owns document gestures and their undo boundaries.
 
-use craft::behavior::geometry::quad::BoxPart;
-use craft::behavior::kurbo::Rect as DocRect;
-use craft::behavior::{CancelReason, Cursor, CursorIcon, PointerButton};
-use craft::keymap::{Chord, Key, Mods as KeyMods};
-use craft::ui::canvas::{CanvasTool, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer, TurnAxis, wheel_turn};
-use craft::ui::primitives::Draw;
-use craft::ui::runtime::env::Env;
-use craft::ui::style::StyleCx;
-use deckcraft_engine::tools::Hit;
-use deckcraft_engine::{Mods, PointerEvent, PointerKind, Session, Target, ToolKind};
-use deckcraft_geom::Point;
-use deckcraft_model::ShapeId;
+use waraq::behavior::geometry::quad::BoxPart;
+use waraq::behavior::kurbo::Rect as DocRect;
+use waraq::behavior::{CancelReason, Cursor, CursorIcon, PointerButton};
+use waraq::keymap::{Chord, Key, Mods as KeyMods};
+use waraq::ui::canvas::{CanvasTool, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer, TurnAxis, wheel_turn};
+use waraq::ui::primitives::Draw;
+use waraq::ui::runtime::env::Env;
+use waraq::ui::style::StyleCx;
+use slideswaraq_engine::tools::Hit;
+use slideswaraq_engine::{Mods, PointerEvent, PointerKind, Session, Target, ToolKind};
+use slideswaraq_geom::Point;
+use slideswaraq_model::ShapeId;
 use egui::Context;
 use serde_json::{Value, json};
 
@@ -76,7 +76,7 @@ impl<'a> EngineTool<'a> {
         crate::dialogs::modal_open(self.ctx) || crate::dialogs::top_dialog(self.ctx).is_some()
     }
 
-    fn report(&mut self, result: deckcraft_engine::Result<Value>) {
+    fn report(&mut self, result: slideswaraq_engine::Result<Value>) {
         if let Err(error) = result {
             self.app.set_status(error.to_string());
         }
@@ -140,7 +140,7 @@ impl<'a> EngineTool<'a> {
             mods: engine_mods(pointer.mods),
             tol: 4.0 / space.view.zoom,
             pressure: match pointer.kind {
-                craft::behavior::PointerKind::Pen | craft::behavior::PointerKind::Touch => Some(pointer.sample.sanitized().pressure),
+                waraq::behavior::PointerKind::Pen | waraq::behavior::PointerKind::Touch => Some(pointer.sample.sanitized().pressure),
                 _ => None,
             },
         };
@@ -384,7 +384,7 @@ pub(crate) fn resize_cursor(session: &Session, id: ShapeId, handle: u8) -> Curso
     let Some(st) = session.active() else { return CursorIcon::Default };
     let Some(shape) = st.shape(id) else { return CursorIcon::Default };
     // Placeholder handles use their inherited frame, so the cursor must use that same transform.
-    let x = deckcraft_engine::cmd::xfrm_of(&st.doc, &st.selection, shape);
+    let x = slideswaraq_engine::cmd::xfrm_of(&st.doc, &st.selection, shape);
     let (dx, dy): (f64, f64) = match handle {
         0 => (-1.0, -1.0),
         1 => (0.0, -1.0),

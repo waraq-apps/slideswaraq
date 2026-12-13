@@ -1,4 +1,4 @@
-//! DeckCraft's presentation frontend over the engine and Craft's window shell.
+//! SlidesWaraq's presentation frontend over the engine and Waraq's window shell.
 //!
 //! Ribbon actions, shortcuts, the palette and automation share [`SlideApp::run`].
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
@@ -12,15 +12,15 @@ macro_rules! tl {
     };
 }
 
-/// DeckCraft's identity for the update prompt and installed application menu.
+/// SlidesWaraq's identity for the update prompt and installed application menu.
 #[cfg(not(target_arch = "wasm32"))]
-pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.deckcraft.png")),
+pub const UPDATE_APP: waraq::update::app::App = waraq::update::app::App {
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.waraqapps.slideswaraq.png")),
     accent: Some([0xf0, 0x7a, 0x1e]),
-    ..craft::update::suite::DECKCRAFT
+    ..waraq::update::suite::SLIDESWARAQ
 };
 
-/// Agents in the open window through the ArtCraft Launcher's switch (desktop).
+/// Agents in the open window through the Waraq Hub's switch (desktop).
 #[cfg(not(target_arch = "wasm32"))]
 pub mod agents;
 pub mod backstage;
@@ -62,8 +62,8 @@ mod state;
 
 use std::collections::HashMap;
 
-use deckcraft_engine::{Session, Target, UiRequest};
-use deckcraft_model::{LayoutId, MasterId, SlideId};
+use slideswaraq_engine::{Session, Target, UiRequest};
+use slideswaraq_model::{LayoutId, MasterId, SlideId};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -91,7 +91,7 @@ enum FileTarget {
 
 /// A ticket keeps its operation and destination even when the active document changes.
 struct PendingFile {
-    ticket: craft::host::PickId,
+    ticket: waraq::host::PickId,
     operation: app::FileOperation,
     target: FileTarget,
 }
@@ -114,7 +114,7 @@ struct AnimPreview {
     from: f64,
     elapsed: f64,
     held: Option<f64>,
-    timeline: deckcraft_anim::Timeline,
+    timeline: slideswaraq_anim::Timeline,
 }
 
 /// The app identity to which the runtime's injected input belongs.
@@ -127,7 +127,7 @@ struct InputTarget {
     zoom: Option<u32>,
     canvas: Option<[u32; 4]>,
     canvas_scale: u32,
-    dialog: Option<craft::ui::dialog::DialogId>,
+    dialog: Option<waraq::ui::dialog::DialogId>,
     palette_open: bool,
     palette_state: Option<egui::Id>,
     backstage: Option<egui::Id>,
@@ -141,34 +141,34 @@ struct InputTarget {
 /// Presentation sessions and the transient state of their window.
 pub struct SlideApp {
     /// Shared services also installed on the window context.
-    pub(crate) host: craft::host::Host,
-    control: Option<craft::automation::control::ControlChannel>,
+    pub(crate) host: waraq::host::Host,
+    control: Option<waraq::automation::control::ControlChannel>,
     /// The folders the control channel's requests may read and write: the agent folders while the
     /// channel is the agents link's ([`agents`]), `None` (anywhere) for `--control`.
-    control_roots: Option<std::sync::Arc<deckcraft_engine::file_access::AutomationRoots>>,
+    control_roots: Option<std::sync::Arc<slideswaraq_engine::file_access::AutomationRoots>>,
     /// The agent folders kept in force while input an agent queued is still to be handled: the
     /// commands its keys and clicks fire run in later passes ([`SlideApp::agent_scope`]).
     agent_input: Option<app::AgentInput>,
-    /// The agents link while the ArtCraft Launcher's switch may let agents in ([`SlideApp::with_agents`]).
+    /// The agents link while the Waraq Hub's switch may let agents in ([`SlideApp::with_agents`]).
     #[cfg(not(target_arch = "wasm32"))]
     agents: Option<Box<agents::Agents>>,
-    autosave: Option<craft::platform::autosave::Autosave>,
-    notices: craft::ui::notices::NoticeCenter,
+    autosave: Option<waraq::platform::autosave::Autosave>,
+    notices: waraq::ui::notices::NoticeCenter,
     palette_open: bool,
-    palette_recents: Vec<craft::ui::runtime::commands::CommandRef>,
-    palette_state: craft::ui::patterns::panels::PaletteState,
+    palette_recents: Vec<waraq::ui::runtime::commands::CommandRef>,
+    palette_state: waraq::ui::patterns::panels::PaletteState,
     /// Guide selection scoped to the active document and its guide list.
     pub(crate) guide_selection: canvas::guides::GuideSelection,
-    catalog: craft::ui::runtime::commands::AppCatalog,
+    catalog: waraq::ui::runtime::commands::AppCatalog,
     injected_target: Option<InputTarget>,
     /// The frame a trackpad twist last turned the selection in; a repeat pass of that frame carries no
     /// twist and must not end the gesture.
     twist_frame: Option<u64>,
     /// The slide text editor that already asked for the keyboard; it asks once per edit session, so a
     /// later click on a ribbon control keeps its focus.
-    clock: craft::platform::clock::Clock,
+    clock: waraq::platform::clock::Clock,
     /// The token-size configuration keeps one identity across frames.
-    root: craft::ui::runtime::env::RootEnv,
+    root: waraq::ui::runtime::env::RootEnv,
     #[cfg(not(target_arch = "wasm32"))]
     opening_jobs: opening::OpeningJobs,
     /// Dialog requests and their active operations.
@@ -180,24 +180,24 @@ pub struct SlideApp {
     /// Fill editor's active popover and stop selection.
     pub fill_editor: panels::fillui::FillEditorState,
     /// Comments pane's transient editing state.
-    pub comments_pane: craft::review::ui::CommentsPanelState,
+    pub comments_pane: waraq::review::ui::CommentsPanelState,
     pane_menu: Option<(String, u64)>,
     smartart_focus: Option<usize>,
     slide_reveal: Option<SlideId>,
     /// Slide zoom insertion's pending choices.
     pub(crate) insert_zoom: ribbon::ZoomPick,
     /// Shape corner adjustments awaiting their command gesture.
-    pub(crate) smooth_corners: HashMap<deckcraft_model::ShapeId, (f64, f64)>,
+    pub(crate) smooth_corners: HashMap<slideswaraq_model::ShapeId, (f64, f64)>,
     /// Answers to colour menus' host requests.
-    pub host_answers: Vec<craft::ui::runtime::requests::HostAnswer>,
+    pub host_answers: Vec<waraq::ui::runtime::requests::HostAnswer>,
     /// The open icon sheet's filter.
     pub(crate) icon_sheet: Option<String>,
     /// The editor canvas's authoritative view and geometry.
-    pub canvas_view: craft::behavior::CanvasView,
+    pub canvas_view: waraq::behavior::CanvasView,
     /// The document picture and its rendered region.
     pub picture: canvas::picture::SlidePicture,
     /// Alignment of the next tab stop inserted with the ruler.
-    pub ruler_tab_kind: craft::text::ui::ruler::TabAlign,
+    pub ruler_tab_kind: waraq::text::ui::ruler::TabAlign,
     /// The open canvas context menu.
     pub(crate) canvas_menu: Option<canvas::context_menu::CanvasMenu>,
     /// Optional motion-mode request for the text editor host: `Some(false)` turns the caret blink off.
@@ -244,12 +244,12 @@ pub struct SlideApp {
     pub backstage: Option<backstage::Backstage>,
     pending_urls: Vec<String>,
     #[cfg(not(target_arch = "wasm32"))]
-    print_previews: craft::platform::temp::TempFiles,
+    print_previews: waraq::platform::temp::TempFiles,
     #[cfg(not(target_arch = "wasm32"))]
     updates_rt: updates_ui::Runtime,
     /// Selection pane: folded groups and the Shift-run anchor.
     pub selpane: selpane::State,
-    pub(crate) align_to: Option<(Vec<deckcraft_model::ShapeId>, bool)>,
+    pub(crate) align_to: Option<(Vec<slideswaraq_model::ShapeId>, bool)>,
     /// The second document window, while open.
     pub doc_window: Option<doc_window::DocWindow>,
     /// Slide Sorter's folded sections and inline editing state.
@@ -257,8 +257,8 @@ pub struct SlideApp {
     recent_checked: HashMap<String, bool>,
     pending_files: Vec<PendingFile>,
     host_start: Option<u64>,
-    store: craft::settings::SettingsStore<settings::DeckSettings>,
-    intake: Option<craft::platform::open::FileIntake>,
+    store: waraq::settings::SettingsStore<settings::DeckSettings>,
+    intake: Option<waraq::platform::open::FileIntake>,
     at_exit: Option<Box<dyn FnOnce()>>,
     left: bool,
 }

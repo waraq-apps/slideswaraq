@@ -1,13 +1,13 @@
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
-use craft::ui::runtime::env::Word;
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
+use waraq::ui::runtime::env::Word;
 use serde_json::json;
 
 /// Seconds for start trim, end trim, fade in and fade out of the first selected media clip.
-pub(super) fn trim_seed(st: Option<&deckcraft_engine::DocState>) -> [f64; 4] {
+pub(super) fn trim_seed(st: Option<&slideswaraq_engine::DocState>) -> [f64; 4] {
     st.and_then(|st| {
         st.selected_shapes().into_iter().find_map(|sh| match &sh.kind {
-            deckcraft_model::ShapeKind::Media(clip) => {
+            slideswaraq_model::ShapeKind::Media(clip) => {
                 Some([clip.trim_start_ms, clip.trim_end_ms, clip.fade_in_ms, clip.fade_out_ms].map(|ms| f64::from(ms) / 1000.0))
             }
             _ => None,
@@ -31,7 +31,7 @@ pub(crate) fn open(app: &crate::SlideApp, ctx: &egui::Context, _params: &serde_j
 }
 
 /// Stores accepted seconds as rounded milliseconds for the selected media.
-pub(crate) fn finish(app: &mut crate::SlideApp, result: &ParamResult, _host: &mut craft::ui::dialog::DialogHost) -> Result<(), String> {
+pub(crate) fn finish(app: &mut crate::SlideApp, result: &ParamResult, _host: &mut waraq::ui::dialog::DialogHost) -> Result<(), String> {
     let ms = |key| (result.fields.number(key).unwrap_or(0.0) * 1000.0).round() as u32;
     app.run("media.options", json!({"trimStart": ms("start"), "trimEnd": ms("end"), "fadeIn": ms("fin"), "fadeOut": ms("fout")})).map(|_| ())
 }
@@ -40,7 +40,7 @@ pub(crate) fn finish(app: &mut crate::SlideApp, result: &ParamResult, _host: &mu
 mod trim_media_tests {
     use std::sync::Arc;
 
-    use deckcraft_model::{MediaClip, Presentation, ShapeId, ShapeKind};
+    use slideswaraq_model::{MediaClip, Presentation, ShapeId, ShapeKind};
 
     use super::trim_seed;
 
@@ -59,7 +59,7 @@ mod trim_media_tests {
             slide.shapes.push(media);
             (title, ShapeId(900))
         };
-        let mut st = deckcraft_engine::DocState::new(doc, None, "t".into());
+        let mut st = slideswaraq_engine::DocState::new(doc, None, "t".into());
         st.selection.shapes = vec![media_id.0];
         assert_eq!(trim_seed(Some(&st)), [0.0; 4], "a title shape is not a clip");
         st.selection.shapes = vec![media_id.0, media_id.1];

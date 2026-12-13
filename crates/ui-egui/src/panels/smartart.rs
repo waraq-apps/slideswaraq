@@ -1,10 +1,10 @@
-use craft::behavior::{EditEvent, Mixed};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _, Sizing};
-use craft::ui::display::{Shade, Text};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::runtime::focus::FocusRequest;
-use craft::ui::text::TextField;
+use waraq::behavior::{EditEvent, Mixed};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _, Sizing};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::runtime::focus::FocusRequest;
+use waraq::ui::text::TextField;
 
 use super::{SlideApp, Ui, Value, json};
 
@@ -17,7 +17,7 @@ struct LineAction {
 /// SmartArt Text Pane: one line per node, indented by level. Enter adds a line after, Tab and
 /// Shift+Tab demote and promote, Backspace in an empty line removes it.
 pub(super) fn smartart(app: &mut SlideApp, ui: &mut Ui) {
-    let Some((gid, d)) = app.session.active().and_then(deckcraft_engine::cmd::smartart::selected) else {
+    let Some((gid, d)) = app.session.active().and_then(slideswaraq_engine::cmd::smartart::selected) else {
         Text::new(tl!("Select a Diagram graphic to edit its text.")).show(ui);
         return;
     };

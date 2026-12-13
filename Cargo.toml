@@ -1,48 +1,48 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "apps/*", "xtask"]
-default-members = ["crates/*", "apps/deckcraft", "apps/deckcraft-cli"]
+default-members = ["crates/*", "apps/slideswaraq", "apps/slideswaraq-cli"]
 
 [workspace.package]
-version = "0.20.0"
+version = "0.20.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
-repository = "https://github.com/storytold/deckcraft"
+repository = "https://github.com/waraq-apps/slideswaraq"
 
 [workspace.dependencies]
 # OPC part-name primitives and package reader/writer.
-craft-opc = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "0.1.0" }
+waraq-opc = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "0.1.0" }
 # Compound File Binary directory reads (password-protected deck detection).
-craft-cfb = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "0.1.0" }
+waraq-cfb = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "0.1.0" }
 # Bounded XML reader and writer primitives.
-craft-xml = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "0.1.0" }
-# DrawingML colours, themes, charts, tables and text (craft-libs#778, #792).
-craft-drawingml = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "0.1.0" }
-# PresentationML PPTX/POTX/PPSX reader and writer (craft-libs#778).
-craft-pptx = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "0.1.0" }
-# The craft facade: UI framework, platform, settings, window and the suite crates DeckCraft's UI uses.
-craft = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "0.1.0" }
-# Shared MCP stdio framing and protocol constants (craft-libs#778).
-craft-mcp-server = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "0.1.0" }
+waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "0.1.0" }
+# DrawingML colours, themes, charts, tables and text (waraq-libs#778, #792).
+waraq-drawingml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "0.1.0" }
+# PresentationML PPTX/POTX/PPSX reader and writer (waraq-libs#778).
+waraq-pptx = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "0.1.0" }
+# The waraq facade: UI framework, platform, settings, window and the suite crates SlidesWaraq's UI uses.
+waraq = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "0.1.0" }
+# Shared MCP stdio framing and protocol constants (waraq-libs#778).
+waraq-mcp-server = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "0.1.0" }
 # Nightly profile isolation, launch protocol, and security fence.
-craft-nightly = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "=0.1.0" }
+waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "=0.1.0" }
 # internal
-deckcraft-geom = { path = "crates/geom" }
-deckcraft-color = { path = "crates/color" }
-deckcraft-model = { path = "crates/model" }
-deckcraft-fonts = { path = "crates/fonts" }
-deckcraft-text = { path = "crates/text" }
-deckcraft-render = { path = "crates/render" }
-deckcraft-pdf = { path = "crates/pdf" }
-deckcraft-pptx = { path = "crates/pptx" }
-deckcraft-ppt = { path = "crates/ppt" }
-deckcraft-format = { path = "crates/format" }
-deckcraft-anim = { path = "crates/anim" }
-deckcraft-engine = { path = "crates/engine" }
-deckcraft-mcp = { path = "crates/mcp" }
-deckcraft-ui-egui = { path = "crates/ui-egui" }
-deckcraft-media = { path = "crates/media" }
+slideswaraq-geom = { path = "crates/geom" }
+slideswaraq-color = { path = "crates/color" }
+slideswaraq-model = { path = "crates/model" }
+slideswaraq-fonts = { path = "crates/fonts" }
+slideswaraq-text = { path = "crates/text" }
+slideswaraq-render = { path = "crates/render" }
+slideswaraq-pdf = { path = "crates/pdf" }
+slideswaraq-pptx = { path = "crates/pptx" }
+slideswaraq-ppt = { path = "crates/ppt" }
+slideswaraq-format = { path = "crates/format" }
+slideswaraq-anim = { path = "crates/anim" }
+slideswaraq-engine = { path = "crates/engine" }
+slideswaraq-mcp = { path = "crates/mcp" }
+slideswaraq-ui-egui = { path = "crates/ui-egui" }
+slideswaraq-media = { path = "crates/media" }
 
 # foundation
 kurbo = { version = "0.13", features = ["serde"] }
@@ -65,26 +65,26 @@ harfrust = "0.13"
 vello_cpu = "0.2"
 vello_common = { version = "0.2", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "tiff", "bmp"] }
-# Base64 for command payloads (engine); base64_compat keeps the legacy lenient decoder. Same rev as craft-deckcraft-format.
-craft-mime = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "=0.1.0" }
-# craft-media, craft-audio and craft-video share types and stay on one rev.
-# The .deckcraft package layer (identity, manifest, member names, bounded reads); crates/format maps the presentation onto it.
-craft-deckcraft-format = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "=0.1.0" }
-craft-rtf = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "=0.1.0" }
-craft-media = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "=0.1.0", default-features = false }
-craft-audio = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "=0.1.0", default-features = false, features = ["opus-decode"] }
+# Base64 for command payloads (engine); base64_compat keeps the legacy lenient decoder. Same rev as waraq-deckwaraq-format.
+waraq-mime = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "=0.1.0" }
+# waraq-media, waraq-audio and waraq-video share types and stay on one rev.
+# The .slideswaraq package layer (identity, manifest, member names, bounded reads); crates/format maps the presentation onto it.
+waraq-deckwaraq-format = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "=0.1.0" }
+waraq-rtf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "=0.1.0" }
+waraq-media = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "=0.1.0", default-features = false }
+waraq-audio = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "=0.1.0", default-features = false, features = ["opus-decode"] }
 # H.264, HEVC, VP9 and AV1 decoders.
-craft-video = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "=0.1.0", default-features = false, features = ["h264-decode", "hevc-decode", "vp9-decode", "av1-decode", "threads"] }
+waraq-video = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "=0.1.0", default-features = false, features = ["h264-decode", "hevc-decode", "vp9-decode", "av1-decode", "threads"] }
 # WMF, EMF and EMF+ reader.
-craft-metafile = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "=0.1.0" }
-craft-pdf = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "=0.1.0", default-features = false, features = ["write", "write-simple-text"] }
-# craft-update: app-specific pretend versions apply to startup and manual checks.
-craft-update = { git = "https://github.com/storytold/craft-libs", version = "=0.1.0", rev = "82ae5969349f2f70175011e01983eea32e4ae905", features = ["ui"] }
-craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "=0.1.0" }
-# Interface translations: lookup, fallback, plurals and system-locale matching over the craft-i18n
-# catalogs that `crates/ui-egui/build.rs` embeds from `CRAFT_I18N_DIR` (storytold/craft-i18n,
-# pinned in `craft-i18n.rev`). Same craft-libs rev as craft-ui.
-craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "=0.1.0" }
+waraq-metafile = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "=0.1.0" }
+waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "=0.1.0", default-features = false, features = ["write", "write-simple-text"] }
+# waraq-update: app-specific pretend versions apply to startup and manual checks.
+waraq-update = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.1-slideswaraq", features = ["ui"] }
+waraq-ui = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "=0.1.0" }
+# Interface translations: lookup, fallback, plurals and system-locale matching over the waraq-i18n
+# catalogs that `crates/ui-egui/build.rs` embeds from `WARAQ_I18N_DIR` (waraq-apps/waraq-i18n,
+# pinned in `waraq-i18n.rev`). Same waraq-libs rev as waraq-ui.
+waraq-i18n = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "=0.1.0" }
 # The system's preferred interface languages (#15). Native: OS APIs; wasm: the browser's (`js`).
 sys-locale = { version = "0.3", features = ["js"] }
 i_overlay = "9"
@@ -129,10 +129,11 @@ opt-level = 3
 lto = "thin"
 codegen-units = 16
 debug = 0
+strip = true
 
 [patch.crates-io]
 # BEGIN port-kit framework overrides
-krilla = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "=0.8.2" }
+krilla = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-slideswaraq", version = "=0.8.2" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "07c20531f89717e461c0f387dd1f9649553f9321" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "07c20531f89717e461c0f387dd1f9649553f9321" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "07c20531f89717e461c0f387dd1f9649553f9321" }
@@ -151,8 +152,8 @@ winit = { git = "https://github.com/storytold/winit.git", rev = "0dfcec0eb62fda5
 # END port-kit framework overrides
 
 [workspace.metadata.cl]
-selection = ["deckcraft", "deckcraft-anim", "deckcraft-cli", "deckcraft-color", "deckcraft-engine", "deckcraft-format", "deckcraft-geom", "deckcraft-mcp", "deckcraft-model", "deckcraft-pdf", "deckcraft-ppt", "deckcraft-pptx", "deckcraft-render", "deckcraft-text", "deckcraft-ui-egui", "deckcraft-web"]
-tracked = ["egui", "eframe", "craft-ui", "craft-pptx", "craft-drawingml"]
-unset_env = ["DECKCRAFT_BUILD_CHANNEL", "DECKCRAFT_VERSION", "DECKCRAFT_REQUIRE_WINRES", "CRAFT_FONTS_REQUIRED"]
+selection = ["slideswaraq", "slideswaraq-anim", "slideswaraq-cli", "slideswaraq-color", "slideswaraq-engine", "slideswaraq-format", "slideswaraq-geom", "slideswaraq-mcp", "slideswaraq-model", "slideswaraq-pdf", "slideswaraq-ppt", "slideswaraq-pptx", "slideswaraq-render", "slideswaraq-text", "slideswaraq-ui-egui", "slideswaraq-web"]
+tracked = ["egui", "eframe", "waraq-ui", "waraq-pptx", "waraq-drawingml"]
+unset_env = ["SLIDESWARAQ_BUILD_CHANNEL", "SLIDESWARAQ_VERSION", "SLIDESWARAQ_REQUIRE_WINRES", "WARAQ_FONTS_REQUIRED"]
 
 # BEGIN port-kit framework patch

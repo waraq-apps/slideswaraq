@@ -4,10 +4,10 @@ use super::render::{
 };
 use super::{BackKey, Key, Layer, Presentation, RenderOpts, ShapeId, ShapeState, Show, ShowState, Source, state_for};
 use crate::media::MediaHost;
-use craft::behavior::{CanvasView, kurbo};
-use craft::host::Wake;
-use craft::host::queue::{JobQueue, Priority, QueueOptions};
-use craft::ui::primitives::{CachedTexture, ContentPainterCx, Revision, TextureStore, TextureStoreOptions, texture_side};
+use waraq::behavior::{CanvasView, kurbo};
+use waraq::host::Wake;
+use waraq::host::queue::{JobQueue, Priority, QueueOptions};
+use waraq::ui::primitives::{CachedTexture, ContentPainterCx, Revision, TextureStore, TextureStoreOptions, texture_side};
 use egui::{Color32, ColorImage, Context, Rect, Vec2};
 use std::sync::Arc;
 use std::time::Duration;
@@ -77,7 +77,7 @@ struct Prefetch {
 
 struct Backdrop {
     doc: Arc<Presentation>,
-    image: Arc<deckcraft_render::Image>,
+    image: Arc<slideswaraq_render::Image>,
 }
 
 /// CPU frame pixels and their allocation guard, accounted for and evicted with the texture.
@@ -141,11 +141,11 @@ impl Default for ShowFrameOptions {
 
 impl ShowFrames {
     fn store(&mut self, ctx: &Context) -> TextureStore<FrameKey> {
-        self.store.get_or_insert_with(|| TextureStore::in_context(ctx, "deckcraft.show", TextureStoreOptions::pages())).clone()
+        self.store.get_or_insert_with(|| TextureStore::in_context(ctx, "slideswaraq.show", TextureStoreOptions::pages())).clone()
     }
 
     /// Installs queues once, preserving work when initialization repeats in another pass.
-    pub(crate) fn initialize(&mut self, ctx: &Context, host: &craft::host::Host, options: ShowFrameOptions) {
+    pub(crate) fn initialize(&mut self, ctx: &Context, host: &waraq::host::Host, options: ShowFrameOptions) {
         self.store(ctx);
         if self.queues.is_none() {
             let ctx = ctx.clone();
@@ -247,7 +247,7 @@ impl ShowFrames {
     }
 
     /// Returns the matching CPU backdrop, rendering only after eviction or a cache miss.
-    pub(crate) fn backdrop(&mut self, ctx: &Context, doc: &Arc<Presentation>, key: BackKey) -> Arc<deckcraft_render::Image> {
+    pub(crate) fn backdrop(&mut self, ctx: &Context, doc: &Arc<Presentation>, key: BackKey) -> Arc<slideswaraq_render::Image> {
         self.receive_backdrops(ctx, doc);
         let store = self.store(ctx);
         let frame = FrameKey::Backdrop(key);
@@ -362,13 +362,13 @@ fn entry_key(doc: &Arc<Presentation>, slide: usize, size: (u32, u32)) -> Key {
 }
 
 fn has_gifs(doc: &Presentation, slide: usize) -> bool {
-    fn shapes_have_gifs(doc: &Presentation, shapes: &[deckcraft_model::Shape], depth: usize) -> bool {
+    fn shapes_have_gifs(doc: &Presentation, shapes: &[slideswaraq_model::Shape], depth: usize) -> bool {
         if depth > 32 {
             return true;
         }
         shapes.iter().any(|shape| match &shape.kind {
-            deckcraft_model::ShapeKind::Picture { fill } => doc.media(fill.media).is_some_and(|item| item.data.starts_with(b"GIF8")),
-            deckcraft_model::ShapeKind::Group { children, .. } => shapes_have_gifs(doc, children, depth + 1),
+            slideswaraq_model::ShapeKind::Picture { fill } => doc.media(fill.media).is_some_and(|item| item.data.starts_with(b"GIF8")),
+            slideswaraq_model::ShapeKind::Group { children, .. } => shapes_have_gifs(doc, children, depth + 1),
             _ => false,
         })
     }
@@ -403,7 +403,7 @@ pub(crate) fn prepare(
     let clips = crate::media::slide_media(doc, slide);
     let hidden: Vec<_> = clips
         .iter()
-        .filter(|(id, _, clip)| clip.hidden_during_show(media.status(*id).is_some_and(|status| status.state != deckcraft_media::PlayState::Ended)))
+        .filter(|(id, _, clip)| clip.hidden_during_show(media.status(*id).is_some_and(|status| status.state != slideswaraq_media::PlayState::Ended)))
         .map(|clip| clip.0)
         .collect();
     let animating = show.state.playing || show.state.trigger_playing();
@@ -513,7 +513,7 @@ fn prepare_transition(
             let state = state_for(tl, id, 0, 0.0, &[], &[]);
             !state.visible || state.opacity <= 0.0 || frame.hidden.contains(&id)
         };
-        let morph = deckcraft_anim::morph_frame(doc, a, b, p, &hidden);
+        let morph = slideswaraq_anim::morph_frame(doc, a, b, p, &hidden);
         let state = |id| ShapeState { opacity: morph.opacity_of(id), ..Default::default() };
         let opts = RenderOpts {
             scale: size.0 as f64 / doc.slide_size.width.max(1.0),
@@ -525,12 +525,12 @@ fn prepare_transition(
         let text: Vec<_> = morph
             .text
             .iter()
-            .map(|text| deckcraft_render::TextMorph { old: text.old, new: text.new, from: text.from, to: text.to, chars: text.chars, t: morph.mix })
+            .map(|text| slideswaraq_render::TextMorph { old: text.old, new: text.new, from: text.from, to: text.to, chars: text.chars, t: morph.mix })
             .collect();
         let paths: Vec<_> = morph
             .paths
             .iter()
-            .map(|path| deckcraft_render::PathMorph {
+            .map(|path| slideswaraq_render::PathMorph {
                 id: path.id,
                 from: path.from.clone(),
                 from_box: path.from_box,
@@ -538,12 +538,12 @@ fn prepare_transition(
                 t: morph.mix,
             })
             .collect();
-        let image = deckcraft_render::render_blend(doc, (from, slide), morph.mix, &morph.shapes, &text, &paths, &opts);
+        let image = slideswaraq_render::render_blend(doc, (from, slide), morph.mix, &morph.shapes, &text, &paths, &opts);
         let key = FrameKey::Morph(frame.key.clone(), from);
         put_picture(store, ctx, key.clone(), doc, crate::textures::to_color_image(&image, false));
         frame.morph = Some(key);
     } else {
-        if deckcraft_anim::uses_slide_parts(&tr.kind, &tr.option) {
+        if slideswaraq_anim::uses_slide_parts(&tr.kind, &tr.option) {
             let keys: [FrameKey; 4] = std::array::from_fn(|part| FrameKey::Part { doc: frame.key.doc, from: tr.from, to: slide, size, part });
             let missing = keys
                 .iter()
@@ -628,9 +628,9 @@ pub(crate) fn paint(frames: &ShowFrames, media: &MediaHost, doc: &Presentation, 
 /// Transition layers at `p`; going back exchanges sources while running the departed slide's transition backwards.
 pub(super) fn transition_layers(kind: &str, option: &str, reverse: bool, p: f64, aspect: f64) -> Vec<Layer> {
     if !reverse {
-        return deckcraft_anim::transition_frame(kind, option, p, aspect);
+        return slideswaraq_anim::transition_frame(kind, option, p, aspect);
     }
-    let mut layers = deckcraft_anim::transition_frame(kind, option, 1.0 - p, aspect);
+    let mut layers = slideswaraq_anim::transition_frame(kind, option, 1.0 - p, aspect);
     for layer in &mut layers {
         layer.source = swap_old_new(layer.source);
     }
@@ -655,11 +655,11 @@ mod tests {
 
     #[test]
     fn fade_departing_texture_keeps_hidden_audio_invisible() -> Result<(), Box<dyn std::error::Error>> {
-        use deckcraft_geom::Xfrm;
-        use deckcraft_model::{MediaClip, Shape, ShapeKind};
+        use slideswaraq_geom::Xfrm;
+        use slideswaraq_model::{MediaClip, Shape, ShapeKind};
         use serde_json::json;
 
-        let mut session = deckcraft_engine::Session::with_new();
+        let mut session = slideswaraq_engine::Session::with_new();
         session.execute("slide.new", &json!({"layout": "blank"}))?;
         let audio = ShapeId(5000);
         session.edit(|doc, _| {

@@ -1,4 +1,4 @@
-# Writes a deckcraft-cli command file with Arabic cases. usage: make.py plex|default out.txt
+# Writes a slideswaraq-cli command file with Arabic cases. usage: make.py plex|default out.txt
 import json, sys
 variant, out = sys.argv[1], sys.argv[2]
 L = []

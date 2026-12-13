@@ -1,0 +1,217 @@
+# SlidesWaraq: the only workflow of this fork. Builds the Windows x64 portable zip, checks it and runs
+# the core tests. A GitHub release is made only when the run is started with publish = true, and only
+# after the build, the word gate and the tests passed. Started by hand only, to keep minutes low.
+name: Build Windows (SlidesWaraq)
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a GitHub release
+        type: boolean
+        default: false
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  EXTRA_FONTS_REF: 37827adc41fd165f9a9234ac40f94dbad353aa69
+
+jobs:
+  tests:
+    name: Core tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: System libraries
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libasound2-dev libgtk-3-dev libxkbcommon-dev libwayland-dev libfontconfig1-dev
+      # The native format carries the product name, so its byte-for-byte files are rewritten once
+      # here; the files are uploaded so they can be committed.
+      - name: Rewrite the native-format golden files
+        run: |
+          SLIDESWARAQ_BLESS_GOLDEN=1 cargo test -p slideswaraq-format golden -- --test-threads=1
+          SLIDESWARAQ_BLESS_GOLDEN=1 cargo test -p slideswaraq-format golden -- --test-threads=1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: golden-and-lock
+          path: |
+            crates/format/tests/golden
+            Cargo.lock
+          retention-days: 3
+      - name: Tests
+        run: |
+          cargo test --no-fail-fast -p slideswaraq-model -p slideswaraq-text -p slideswaraq-pdf -p slideswaraq-format -p slideswaraq-pptx -p slideswaraq-mcp -p slideswaraq-engine -p slideswaraq-cli
+
+  build:
+    name: Windows x64 portable
+    runs-on: windows-latest
+    timeout-minutes: 150
+    outputs:
+      name: ${{ steps.pack.outputs.name }}
+      tag: ${{ steps.pack.outputs.tag }}
+      sha: ${{ steps.pack.outputs.sha }}
+      size: ${{ steps.pack.outputs.size }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read the translations revision
+        id: i18n
+        shell: bash
+        run: echo "ref=$(tr -d '\r\n' < waraq-i18n.rev)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: waraq-apps/waraq-i18n
+          ref: ${{ steps.i18n.outputs.ref }}
+          path: waraq-i18n
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.EXTRA_FONTS_REF }}
+          path: waraq-fonts
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: slideswaraq-release
+          cache-on-failure: true
+      - name: Build (release, static CRT, no build paths)
+        shell: pwsh
+        env:
+          SLIDESWARAQ_BUILD_CHANNEL: stable
+          SLIDESWARAQ_REQUIRE_WINRES: "1"
+          SLIDESWARAQ_BUILD_SHA: ${{ github.sha }}
+          WARAQ_I18N_REQUIRED: "1"
+          WARAQ_FONTS_REQUIRED: "1"
+        run: |
+          $env:WARAQ_I18N_DIR = "$env:GITHUB_WORKSPACE\waraq-i18n"
+          $env:WARAQ_FONTS_DIR = "$env:GITHUB_WORKSPACE\waraq-fonts"
+          $env:SLIDESWARAQ_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+          $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
+          $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src"
+          cargo build --release -p slideswaraq -p slideswaraq-cli --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+      - name: Package portable zip
+        id: pack
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $inPkg = $false; $Version = $null
+          foreach ($line in Get-Content Cargo.toml) {
+            if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]'); continue }
+            if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $Version = $Matches[1]; break }
+          }
+          if (-not $Version) { throw 'no workspace version' }
+          $prior = @(gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName --jq '.[].tagName' | Where-Object { $_ -like "v$Version-waraq.*" })
+          $N = $prior.Count + 1
+          $Tag = "v$Version-waraq.$N"
+          $Bin = "target\x86_64-pc-windows-msvc\release"
+          function Get-PeHeader([string] $Path) {
+            $bytes = [System.IO.File]::ReadAllBytes($Path)
+            $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+            return @{ Machine = [BitConverter]::ToUInt16($bytes, $pe + 4); Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C) }
+          }
+          foreach ($check in @(@('slideswaraq.exe', 2), @('slideswaraq-cli.exe', 3))) {
+            $h = Get-PeHeader (Join-Path $Bin $check[0])
+            if ($h.Machine -ne 0x8664) { throw "$($check[0]) is not x64" }
+            if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
+          }
+          $Name = "SlidesWaraq-$Version-waraq.$N-windows-x64-portable"
+          $Dir = Join-Path 'dist' $Name
+          New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+          Copy-Item (Join-Path $Bin 'slideswaraq.exe') (Join-Path $Dir 'SlidesWaraq.exe')
+          Copy-Item (Join-Path $Bin 'slideswaraq-cli.exe') (Join-Path $Dir 'SlidesWaraq-cli.exe')
+          Copy-Item README.md $Dir
+          # Licence texts, unchanged, in their own folder.
+          $Licences = Join-Path $Dir 'licenses'
+          New-Item -ItemType Directory -Force -Path $Licences | Out-Null
+          foreach ($f in 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE') { Copy-Item $f $Licences }
+          Copy-Item NOTICE-ATTRIBUTION.md (Join-Path $Licences 'ATTRIBUTION.md')
+          Copy-Item -Recurse licenses\pdf-writer (Join-Path $Licences 'pdf-writer')
+          $ofl = @(Get-ChildItem -Path waraq-fonts -Recurse -File -Filter 'OFL*.txt')
+          if ($ofl.Count -eq 0) { throw 'no font licences found' }
+          foreach ($f in $ofl) { Copy-Item -LiteralPath $f.FullName (Join-Path $Licences "OFL-$($f.Directory.Name).txt") }
+          python -X utf8 packaging\waraq\third-party-notices.py (Join-Path $Licences 'THIRD-PARTY-NOTICES.txt')
+          if ($LASTEXITCODE -ne 0) { throw 'third-party notices failed' }
+          $info = (Get-Item (Join-Path $Dir 'SlidesWaraq.exe')).VersionInfo
+          Write-Output "ProductName: $($info.ProductName)  FileDescription: $($info.FileDescription)  OriginalFilename: $($info.OriginalFilename)"
+          if ($info.ProductName -ne 'SlidesWaraq') { throw "unexpected ProductName $($info.ProductName)" }
+          & (Join-Path $Dir 'SlidesWaraq-cli.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw 'SlidesWaraq-cli --version failed' }
+          Remove-Item -Recurse -Force (Join-Path $Dir 'SlidesWaraqData') -ErrorAction SilentlyContinue
+          $Zip = "dist\$Name.zip"
+          Compress-Archive -Path $Dir -DestinationPath $Zip
+          $Sha = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
+          $Size = (Get-Item $Zip).Length
+          Get-ChildItem -Recurse $Dir | Format-Table Name, Length
+          Write-Output "$Name.zip  $Size bytes  sha256 $Sha"
+          "zip=$Zip" >> $env:GITHUB_OUTPUT
+          "name=$Name" >> $env:GITHUB_OUTPUT
+          "tag=$Tag" >> $env:GITHUB_OUTPUT
+          "sha=$Sha" >> $env:GITHUB_OUTPUT
+          "size=$Size" >> $env:GITHUB_OUTPUT
+      # The owner's rule: the word may appear only in the licence texts. Bytes and UTF-16 (version
+      # resources) are both searched.
+      - name: Forbidden word gate
+        shell: pwsh
+        env:
+          PACKAGE: ${{ steps.pack.outputs.name }}
+        run: ./packaging/waraq/word-gate.ps1 -Package (Join-Path 'dist' $env:PACKAGE)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ steps.pack.outputs.zip }}
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    name: GitHub release
+    if: inputs.publish
+    needs: [build, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: dist
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.build.outputs.name }}
+          TAG: ${{ needs.build.outputs.tag }}
+          SHA256: ${{ needs.build.outputs.sha }}
+          SIZE: ${{ needs.build.outputs.size }}
+        run: |
+          set -euo pipefail
+          zip="dist/$NAME.zip"
+          echo "$SHA256  $zip" | sha256sum -c -
+          {
+            echo "SlidesWaraq portable build for Windows x64."
+            echo
+            echo "- File: \`$NAME.zip\` ($SIZE bytes)"
+            echo "- Program: \`SlidesWaraq.exe\`"
+            echo "- SHA-256: \`$SHA256\`"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Not code-signed."
+          } > notes.md
+          gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SlidesWaraq $TAG" --notes-file notes.md

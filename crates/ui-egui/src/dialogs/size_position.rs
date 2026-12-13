@@ -1,9 +1,9 @@
-use craft::behavior::Mixed;
-use craft::ui::contract::{Bind, Show as _};
-use craft::ui::dialog::DialogHost;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::{LengthUnits, UnitKind};
-use craft::ui::text::{LinkMode, LinkedFields, LinkedLayout, follow_ratio};
+use waraq::behavior::Mixed;
+use waraq::ui::contract::{Bind, Show as _};
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::{LengthUnits, UnitKind};
+use waraq::ui::text::{LinkMode, LinkedFields, LinkedLayout, follow_ratio};
 use egui::Context;
 use serde_json::{Value, json};
 
@@ -13,11 +13,11 @@ use crate::SlideApp;
 const DIMENSIONS: [(&str, &str, &str, &str); 2] = [("h", "scaleH", "Height", "Scale Height"), ("w", "scaleW", "Width", "Scale Width")];
 const BASE_FIELDS: [&str; 2] = ["baseH", "baseW"];
 
-fn selection_xfrm(app: &SlideApp) -> Option<deckcraft_geom::Xfrm> {
+fn selection_xfrm(app: &SlideApp) -> Option<slideswaraq_geom::Xfrm> {
     let st = app.session.active()?;
     let id = *st.selection.shapes.first()?;
     let sh = st.shape(id)?;
-    Some(deckcraft_engine::cmd::xfrm_of(&st.doc, &st.selection, sh))
+    Some(slideswaraq_engine::cmd::xfrm_of(&st.doc, &st.selection, sh))
 }
 
 /// Opens lengths in points with inch views and percentages of the opening dimensions.

@@ -1,8 +1,8 @@
 //! App selection mapping, section fold identity, rename isolation and Outline placeholders.
 
-use craft::behavior::PartKey;
-use craft::ui::runtime::inspect;
-use deckcraft_engine::Session;
+use waraq::behavior::PartKey;
+use waraq::ui::runtime::inspect;
+use slideswaraq_engine::Session;
 use egui::{Pos2, accesskit::Role};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -30,7 +30,7 @@ fn harness(with_sections: bool) -> Harness<'static, Framed> {
             let _ = inspect::record(ui, egui::Id::unique("sorter-trial"), |ui| app.ui(ui));
             // egui supplies events to the first pass only; rerunning that frame must not repeat them.
             if rerun {
-                craft::ui::runtime::frame::discard_pass(ui.ctx(), "exercise the input frame's second pass");
+                waraq::ui::runtime::frame::discard_pass(ui.ctx(), "exercise the input frame's second pass");
             }
         },
     );
@@ -278,7 +278,7 @@ fn the_outline_view_leaves_footer_date_and_slide_number_out() {
     });
     h.state_mut().ui.view = crate::ViewMode::Outline;
     h.run_steps(3);
-    let words = craft::ui::runtime::env::Env::of_root(&h.ctx).words::<super::SorterWords>();
+    let words = waraq::ui::runtime::env::Env::of_root(&h.ctx).words::<super::SorterWords>();
     let values: Vec<_> =
         h.query_all_by_role(Role::TextInput).chain(h.query_all_by_role(Role::MultilineTextInput)).filter_map(|node| node.value()).collect();
     assert!(h.query_all_by_role_and_label(Role::TextInput, words.slide_title.as_str()).next().is_some());
@@ -323,7 +323,7 @@ fn the_outline_gives_every_slide_a_title_field_and_wraps_long_paragraphs() {
     });
     h.state_mut().ui.view = crate::ViewMode::Outline;
     h.run_steps(3);
-    let words = craft::ui::runtime::env::Env::of_root(&h.ctx).words::<super::SorterWords>();
+    let words = waraq::ui::runtime::env::Env::of_root(&h.ctx).words::<super::SorterWords>();
     let titles: Vec<_> = h.query_all_by_role_and_label(Role::TextInput, words.slide_title.as_str()).collect();
     assert_eq!(titles.len(), slides, "each slide has its title field, with or without a title placeholder");
     let line = titles[0].rect().height();

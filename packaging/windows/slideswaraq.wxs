@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <?ifndef HasWaraqFontLicences ?>
+  <?define HasWaraqFontLicences=0 ?>
+  <?endif?>
+  <Package Name="SlidesWaraq" Manufacturer="Learning Machines LLC" Version="$(var.Version)" UpgradeCode="6F9C69E7-7825-40D2-BF26-C274DA676425" Scope="perUserOrMachine" Compressed="yes" Language="1033">
+    <SummaryInformation Description="SlidesWaraq presentations and slide shows" Manufacturer="Learning Machines LLC" />
+    <?include $(sys.SOURCEFILEDIR)install-policy.wxi?>
+    <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
+         (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of SlidesWaraq is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="SlideswaraqIcon.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="SlideswaraqIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://waraqapps.com" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://waraqapps.com" />
+    <Property Id="ARPHELPLINK" Value="https://waraqapps.com" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="WaraqSuiteFolder" Name="Waraq">
+        <Directory Id="INSTALLFOLDER" Name="SlidesWaraq" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="SlidesWaraq" Level="1">
+      <?if $(var.HasWaraqFontLicences) = 1 ?>
+      <ComponentGroupRef Id="WaraqFontLicences" />
+      <?endif?>
+      <ComponentGroupRef Id="SlideswaraqFiles" />
+    </Feature>
+  <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" Condition="NOT Installed" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" Condition="NOT Installed" />
+    </UI>
+  </Package>
+
+  <Fragment>
+    <?if $(var.HasWaraqFontLicences) = 1 ?>
+    <ComponentGroup Id="WaraqFontLicences" Directory="INSTALLFOLDER">
+      <Files Include="$(var.DocsDir)\**" />
+    </ComponentGroup>
+    <?endif?>
+    <ComponentGroup Id="SlideswaraqFiles" Directory="INSTALLFOLDER">
+      <Component Id="SlideswaraqApp" Guid="D87EA444-41A4-4C19-922E-66D1A29461FF">
+        <File Id="SlideswaraqNotice" Source="$(var.BinDir)\NOTICE" KeyPath="no" />
+        <File Id="SlideswaraqExe" Source="$(var.BinDir)\slideswaraq.exe" KeyPath="yes">
+          <!-- No Icon here, so the shortcut shows the icon embedded in slideswaraq.exe (build.rs). An
+               MSI Icon is cached under %APPDATA%\Microsoft\Installer\{ProductCode}\, and every
+               update is a major upgrade with a new ProductCode that deletes the old folder. A
+               taskbar pin is a copy of this shortcut that the update never touches, so it kept
+               pointing at the deleted file and lost its icon (#1114). The exe's path survives
+               updates; the shortcut is not advertised, so it targets that path and its icon is the
+               exe's own. The Icon above stays for ARPPRODUCTICON (Apps and features). -->
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="SlidesWaraq" Description="SlidesWaraq presentations and slide shows" WorkingDirectory="INSTALLFOLDER" Advertise="no" />
+        </File>
+
+        <!-- .slideswaraq: SlidesWaraq's own format. -->
+        <ProgId Id="SlidesWaraq.Presentation" Description="SlidesWaraq Presentation" Icon="SlideswaraqExe" IconIndex="0">
+          <Extension Id="slideswaraq" ContentType="application/x-slideswaraq">
+            <Verb Id="open" Command="Open" TargetFile="SlideswaraqExe" Argument="&quot;%1&quot;" />
+          </Extension>
+        </ProgId>
+
+        <!-- "Open with" for PowerPoint formats, without becoming the default. -->
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\slideswaraq.exe" Name="FriendlyAppName" Value="SlidesWaraq" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\slideswaraq.exe\shell\open\command" Value="&quot;[#SlideswaraqExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\slideswaraq.exe\SupportedTypes" Name=".slideswaraq" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\slideswaraq.exe\SupportedTypes" Name=".pptx" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\slideswaraq.exe\SupportedTypes" Name=".potx" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\slideswaraq.exe\SupportedTypes" Name=".ppsx" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\slideswaraq.exe\SupportedTypes" Name=".ppt" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\slideswaraq.exe\SupportedTypes" Name=".pot" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\slideswaraq.exe\SupportedTypes" Name=".pps" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.pptx\OpenWithProgids" Name="SlidesWaraq.Presentation" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.potx\OpenWithProgids" Name="SlidesWaraq.Presentation" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.ppsx\OpenWithProgids" Name="SlidesWaraq.Presentation" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.ppt\OpenWithProgids" Name="SlidesWaraq.Presentation" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.pot\OpenWithProgids" Name="SlidesWaraq.Presentation" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.pps\OpenWithProgids" Name="SlidesWaraq.Presentation" Value="" Type="string" />
+
+        <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\slideswaraq.exe" Value="[#SlideswaraqExe]" Type="string" />
+      <RegistryValue Root="HKMU" Key="Software\SlidesWaraq" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+      </Component>
+
+      <Component Id="SlideswaraqCli">
+        <File Id="SlideswaraqCliExe" Source="$(var.BinDir)\slideswaraq-cli.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

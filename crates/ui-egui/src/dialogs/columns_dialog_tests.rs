@@ -1,6 +1,6 @@
 //! The Columns dialog preserves untouched properties and groups both edits in one undo step.
 
-use deckcraft_engine::Session;
+use slideswaraq_engine::Session;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};

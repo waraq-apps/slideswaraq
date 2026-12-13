@@ -1,8 +1,8 @@
 //! Ruler and dialog edits map point positions, indents and tab kinds to one engine undo step.
 
-use craft::text::ui::ruler::TextRulerWords;
-use craft::ui::runtime::env::Env;
-use deckcraft_engine::Session;
+use waraq::text::ui::ruler::TextRulerWords;
+use waraq::ui::runtime::env::Env;
+use slideswaraq_engine::Session;
 use egui::{Modifiers, PointerButton, Pos2};
 use egui_kittest::{Harness, kittest::Queryable as _};
 use serde_json::json;
@@ -186,8 +186,8 @@ fn tabs_dialog_sets_clears_and_applies_on_ok() {
 /// minus sign left of and above the slide's edge.
 #[test]
 fn slide_rulers_label_whole_units_with_room_and_sign_the_far_side() {
-    use craft::ui::canvas::CENTIMETRE_LABEL_STEP_MIN;
-    use deckcraft_geom::Unit;
+    use waraq::ui::canvas::CENTIMETRE_LABEL_STEP_MIN;
+    use slideswaraq_geom::Unit;
     for unit in [Unit::Inches, Unit::Centimeters] {
         let units = super::rulers::ruler_text(unit).units;
         for zoom in [0.05, 0.2, 0.5, 1.0, 2.0, 8.0] {

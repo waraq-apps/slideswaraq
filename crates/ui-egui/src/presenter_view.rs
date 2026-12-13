@@ -3,19 +3,19 @@
 use crate::presenter::Command;
 use crate::show::commands::ShowCommands;
 use crate::show::{Blank, GridSource};
-use craft::i18n::{DateStyle, DateTime, TimeZone, Word, WordTemplate};
-use craft::theme::Mode;
-use craft::ui::buttons::{Button, ToggleButton};
-use craft::ui::contract::{BodyCx, Gap, Pad, Props as _, Scroll, Show as _, ShowContainer as _, ThemeScope};
-use craft::ui::display::{Picture, PictureSize, Shade, Text};
-use craft::ui::layout::{CellAlign, RowAlign};
-use craft::ui::layout_components::{Grid, Row, Stack};
-use craft::ui::list::ThumbAspect;
-use craft::ui::primitives::{CachedTexture, PaintShape, StrokeWidth, TextRun};
-use craft::ui::runtime::commands::{CommandScope, CommandSet as _, CommandState, Commands as _};
-use craft::ui::runtime::keys::{Intent, with_window_intents};
-use craft::ui::style::{DataColor, SurfaceKind, TypeRole};
-use deckcraft_model::text::TextBody;
+use waraq::i18n::{DateStyle, DateTime, TimeZone, Word, WordTemplate};
+use waraq::theme::Mode;
+use waraq::ui::buttons::{Button, ToggleButton};
+use waraq::ui::contract::{BodyCx, Gap, Pad, Props as _, Scroll, Show as _, ShowContainer as _, ThemeScope};
+use waraq::ui::display::{Picture, PictureSize, Shade, Text};
+use waraq::ui::layout::{CellAlign, RowAlign};
+use waraq::ui::layout_components::{Grid, Row, Stack};
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::primitives::{CachedTexture, PaintShape, StrokeWidth, TextRun};
+use waraq::ui::runtime::commands::{CommandScope, CommandSet as _, CommandState, Commands as _};
+use waraq::ui::runtime::keys::{Intent, with_window_intents};
+use waraq::ui::style::{DataColor, SurfaceKind, TypeRole};
+use slideswaraq_model::text::TextBody;
 
 /// The command scope installed by each presenter window, including a browser popup.
 pub const SHOW_SCOPE: CommandScope = ShowCommands::SCOPE;
@@ -67,7 +67,7 @@ pub struct PresenterModel<'a> {
     /// Whether the audience sees a zoomed part of the slide.
     pub zoomed: bool,
     /// Audience zoom bounds in unit coordinates over the current picture.
-    pub zoom_frame: Option<craft::behavior::kurbo::Rect>,
+    pub zoom_frame: Option<waraq::behavior::kurbo::Rect>,
     /// The frame shown to the audience.
     pub current: PreviewPic<'a>,
     /// The whole next slide, its pending state, or the end of the show.
@@ -141,7 +141,7 @@ pub fn presenter_body(ui: &mut egui::Ui, _cx: &mut BodyCx<'_>, model: &Presenter
             }
             // Plain Escape is a scope escape, not a shortcut: the window's leftover one is this window's Cancel. A
             // presenter shown as a layer over the audience is the window in front, so it reads first.
-            if !craft::ui::runtime::measure::active(ui.ctx()) && with_window_intents(ui.ctx(), false, |intents| intents.take(Intent::Cancel)) {
+            if !waraq::ui::runtime::measure::active(ui.ctx()) && with_window_intents(ui.ctx(), false, |intents| intents.take(Intent::Cancel)) {
                 out.push(Command::Run { command: ShowCommands::Cancel.id().to_owned() });
             }
         });
@@ -153,7 +153,7 @@ pub(crate) fn slide_aspect(aspect: f32) -> f32 {
 }
 
 fn pictures_and_notes(ui: &mut egui::Ui, model: &PresenterModel<'_>, aspect: f32, out: &mut Vec<Command>) {
-    const COLUMNS: &[craft::behavior::ColumnWidth] = &[craft::behavior::ColumnWidth::fill(62.0), craft::behavior::ColumnWidth::fill(38.0)];
+    const COLUMNS: &[waraq::behavior::ColumnWidth] = &[waraq::behavior::ColumnWidth::fill(62.0), waraq::behavior::ColumnWidth::fill(38.0)];
     Grid::new(COLUMNS).fill().gap(Gap::Section).cells(CellAlign::Top).show(ui, |ui, _| {
         Stack::new().fill().show(ui, |ui, cx| {
             let room = ui.available_size();
@@ -169,7 +169,7 @@ fn pictures_and_notes(ui: &mut egui::Ui, model: &PresenterModel<'_>, aspect: f32
                     if let Some(texture) = image {
                         cx.picture(texture.id, rect, texture.uv(), 0.0);
                     } else {
-                        cx.surface(rect, SurfaceKind::Sunken, craft::ui::style::Corners::None);
+                        cx.surface(rect, SurfaceKind::Sunken, waraq::ui::style::Corners::None);
                     }
                     cx.with_draw(|draw| {
                         if let Some(window) = model.zoom_frame {
@@ -191,7 +191,7 @@ fn pictures_and_notes(ui: &mut egui::Ui, model: &PresenterModel<'_>, aspect: f32
                 if model.zoom_armed {
                     let hit = ui.interact(response.rect, response.id.with("zoom"), egui::Sense::click());
                     hit.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, zoom_label.as_str()));
-                    if !craft::ui::runtime::measure::active(ui.ctx())
+                    if !waraq::ui::runtime::measure::active(ui.ctx())
                         && hit.clicked()
                         && let Some(point) = hit.interact_pointer_pos()
                         && response.rect.width() > 0.0
@@ -214,10 +214,10 @@ fn pictures_and_notes(ui: &mut egui::Ui, model: &PresenterModel<'_>, aspect: f32
                 Picture::painter(Word::plain("Next slide"), ThumbAspect::from_ratio(aspect), |cx, rect| match model.next {
                     NextPic::Shown(texture) => cx.picture(texture.id, rect, texture.uv(), 0.0),
                     NextPic::Pending | NextPic::End => {
-                        cx.surface(rect, SurfaceKind::Panel, craft::ui::style::Corners::None);
+                        cx.surface(rect, SurfaceKind::Panel, waraq::ui::style::Corners::None);
                         if matches!(model.next, NextPic::End) {
                             cx.with_draw(|draw| {
-                                draw.text(rect, &TextRun::new(end.as_str()).role(TypeRole::Caption).align(craft::ui::primitives::HAlign::Center));
+                                draw.text(rect, &TextRun::new(end.as_str()).role(TypeRole::Caption).align(waraq::ui::primitives::HAlign::Center));
                             });
                         }
                     }
@@ -233,7 +233,7 @@ fn pictures_and_notes(ui: &mut egui::Ui, model: &PresenterModel<'_>, aspect: f32
             });
             let mut notes = crate::notes::to_notes(model.notes);
             Stack::new().fill().scroll(Scroll::vertical()).show(ui, |ui, _| {
-                craft::text::ui::notes::NotesEditor::new(Word::plain(tl!("Notes")), &mut notes).read_only(true).zoom(model.notes_px / 12.0).show(ui);
+                waraq::text::ui::notes::NotesEditor::new(Word::plain(tl!("Notes")), &mut notes).read_only(true).zoom(model.notes_px / 12.0).show(ui);
             });
         });
     });

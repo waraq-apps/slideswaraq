@@ -1,12 +1,12 @@
-use craft::ui::contract::Bind;
-use craft::ui::dialog::DialogHost;
-use craft::ui::patterns::form_dialogs::{
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::patterns::form_dialogs::{
     DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult, ParamTab, SharedRows,
 };
-use craft::ui::pickers::{IconPicker, IconPickerGroup, IconPickerItem, IconPickerSearch};
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::tile_grid::{GlyphLayout, PictureEdge};
+use waraq::ui::pickers::{IconPicker, IconPickerGroup, IconPickerItem, IconPickerSearch};
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::tile_grid::{GlyphLayout, PictureEdge};
 use egui::Context;
 use serde_json::{Value, json};
 

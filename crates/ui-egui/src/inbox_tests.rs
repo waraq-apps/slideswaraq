@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use craft::host::{PickId, Picked, ScriptedFiles};
-use craft::platform::open::DroppedFile;
+use waraq::host::{PickId, Picked, ScriptedFiles};
+use waraq::platform::open::DroppedFile;
 
-use deckcraft_model::ShapeKind;
+use slideswaraq_model::ShapeKind;
 use serde_json::json;
 
 use super::{Services, SlideApp};
@@ -50,13 +50,13 @@ fn deliver(files: &ScriptedFiles, ticket: PickId, name: &str, bytes: Vec<u8>) {
     files.answer_to(ticket, Picked::Contents(vec![(name.into(), bytes)]));
 }
 
-fn pictures(app: &SlideApp, doc: u64, slide: deckcraft_model::SlideId) -> usize {
+fn pictures(app: &SlideApp, doc: u64, slide: slideswaraq_model::SlideId) -> usize {
     let st = app.session.documents().iter().find(|d| d.uid == doc).expect("document");
     let i = st.doc.slide_index(slide).expect("slide");
     st.doc.slides[i].shapes.iter().filter(|s| matches!(s.kind, ShapeKind::Picture { .. })).count()
 }
 
-fn audios(app: &SlideApp, doc: u64, slide: deckcraft_model::SlideId) -> usize {
+fn audios(app: &SlideApp, doc: u64, slide: slideswaraq_model::SlideId) -> usize {
     let st = app.session.documents().iter().find(|d| d.uid == doc).expect("document");
     let i = st.doc.slide_index(slide).expect("slide");
     st.doc.slides[i].shapes.iter().filter(|s| matches!(s.kind, ShapeKind::Media(ref m) if !m.video)).count()
@@ -130,7 +130,7 @@ fn late_picker_files_keep_their_document_slide_and_operation() {
 /// the browser could not read is reported instead of vanishing.
 #[test]
 fn a_pathless_drop_with_bytes_inserts_and_an_unread_one_is_reported() {
-    let (intake, drops) = craft::platform::open::FileIntake::new(craft::host::Wake::new(|| {}));
+    let (intake, drops) = waraq::platform::open::FileIntake::new(waraq::host::Wake::new(|| {}));
     let mut h = crate::test_harness::harness_with(Session::with_new(), Services::default(), egui_kittest::Harness::builder(), move |platform| {
         platform.intake = Some(intake)
     });

@@ -1,14 +1,14 @@
-use craft::behavior::{IconId, Proposal, kurbo::Point};
-use craft::theme::ControlSize;
-// PLAN: plan error: crates/ui-egui/Cargo.toml lacks the craft timeline feature required by cv.F22 (shell-w11).
-use craft::timeline::ui::MediaControls;
-use craft::ui::bars::BarBackgroundPress;
-use craft::ui::buttons::IconButton;
-use craft::ui::canvas::CanvasSpace;
-use craft::ui::contract::{Props as _, Show as _, clicked};
-use deckcraft_engine::Target;
-use deckcraft_geom::Xfrm;
-use deckcraft_media::PlayState;
+use waraq::behavior::{IconId, Proposal, kurbo::Point};
+use waraq::theme::ControlSize;
+// PLAN: plan error: crates/ui-egui/Cargo.toml lacks the waraq timeline feature required by cv.F22 (shell-w11).
+use waraq::timeline::ui::MediaControls;
+use waraq::ui::bars::BarBackgroundPress;
+use waraq::ui::buttons::IconButton;
+use waraq::ui::canvas::CanvasSpace;
+use waraq::ui::contract::{Props as _, Show as _, clicked};
+use slideswaraq_engine::Target;
+use slideswaraq_geom::Xfrm;
+use slideswaraq_media::PlayState;
 use egui::{Rect, Ui, UiBuilder, pos2, vec2};
 use serde_json::json;
 

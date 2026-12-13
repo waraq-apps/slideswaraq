@@ -7,13 +7,13 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-use craft::host::queue::{JobQueue, Priority, QueueOptions};
-use craft::host::{Jobs, Wake};
-use craft::ui::canvas_controls::SpellingMarks;
-use craft::ui::contract::Show;
-use deckcraft_engine::DocState;
-use deckcraft_geom::Point;
-use deckcraft_model::{Paragraph, ShapeId};
+use waraq::host::queue::{JobQueue, Priority, QueueOptions};
+use waraq::host::{Jobs, Wake};
+use waraq::ui::canvas_controls::SpellingMarks;
+use waraq::ui::contract::Show;
+use slideswaraq_engine::DocState;
+use slideswaraq_geom::Point;
+use slideswaraq_model::{Paragraph, ShapeId};
 
 /// Milliseconds of checking per pass on the UI thread (the web build).
 pub const FRAME_BUDGET_MS: f64 = 4.0;
@@ -38,7 +38,7 @@ pub enum Tag {
 }
 
 fn now_ms() -> f64 {
-    craft::platform::clock::monotonic_ms()
+    waraq::platform::clock::monotonic_ms()
 }
 
 fn hash_of(v: &impl Hash) -> u64 {
@@ -50,7 +50,7 @@ fn hash_of(v: &impl Hash) -> u64 {
 fn default_lang(st: &DocState) -> String {
     for sl in &st.doc.slides {
         let mut found = None;
-        deckcraft_model::walk(&sl.shapes, &mut |sh, _| {
+        slideswaraq_model::walk(&sl.shapes, &mut |sh, _| {
             if found.is_none()
                 && let Some(t) = &sh.text
             {
@@ -154,15 +154,15 @@ pub fn display_lang_name(ctx: &egui::Context, tag: &str) -> String {
 
 /// The flagged word (misspelt or repeated) of `pp` starting at `start`, with what the menu offers.
 pub fn menu_word(pp: &Paragraph, default: &str, tag: Tag, start: usize) -> Option<MenuWord> {
-    let w = deckcraft_engine::spell::misspelt(pp, default, &[]).into_iter().find(|w| w.start == start)?;
+    let w = slideswaraq_engine::spell::misspelt(pp, default, &[]).into_iter().find(|w| w.start == start)?;
     let suggestions =
-        if w.repeated.is_some() { vec![] } else { deckcraft_engine::spell::dictionary(&w.lang).map(|d| d.suggest(&w.text, 5)).unwrap_or_default() };
+        if w.repeated.is_some() { vec![] } else { slideswaraq_engine::spell::dictionary(&w.lang).map(|d| d.suggest(&w.text, 5)).unwrap_or_default() };
     Some(MenuWord { tag, start, word: w.text, suggestions, delete_from: w.repeated })
 }
 
 impl Squiggles {
     fn prepare(&mut self) -> u64 {
-        let user = deckcraft_engine::spell::user_generation();
+        let user = slideswaraq_engine::spell::user_generation();
         if self.queue.is_none() || self.user != Some(user) {
             if self.queue.is_none() && self.force_inline {
                 self.options.lanes = 0;
@@ -190,7 +190,7 @@ impl Squiggles {
             if !self.cache.contains_key(&key) && !queue.contains(&key) {
                 let lang = lang.to_owned();
                 queue.submit(key, Priority::VISIBLE, move |_| {
-                    deckcraft_engine::spell::misspelt(&p, &lang, &[]).into_iter().map(|w| (w.start, w.end)).collect()
+                    slideswaraq_engine::spell::misspelt(&p, &lang, &[]).into_iter().map(|w| (w.start, w.end)).collect()
                 });
             }
         }
@@ -229,13 +229,13 @@ impl Squiggles {
             self.lines_for = None;
             let mut paras = vec![];
             if let Some(sl) = st.doc.slides.get(st.selection.slide) {
-                deckcraft_model::walk(&sl.shapes, &mut |sh, _| {
+                slideswaraq_model::walk(&sl.shapes, &mut |sh, _| {
                     if let Some(t) = &sh.text {
                         for (i, p) in t.paragraphs.iter().enumerate() {
                             paras.push((Tag::Shape { id: sh.id, para: i }, p.clone()));
                         }
                     }
-                    if let deckcraft_model::ShapeKind::Table(tb) = &sh.kind {
+                    if let slideswaraq_model::ShapeKind::Table(tb) = &sh.kind {
                         for (r, row) in tb.rows.iter().enumerate() {
                             for (c, cell) in row.cells.iter().enumerate() {
                                 if cell.is_covered() {
@@ -252,8 +252,8 @@ impl Squiggles {
             let Some(ranges) = self.check(paras, &default_lang(st)) else { return vec![] };
             for (tag, a, b) in ranges {
                 let under = match tag {
-                    Tag::Shape { id, para } => deckcraft_engine::cmd::text::range_underlines(st, id, &[(para, a, b)]),
-                    Tag::Cell { id, row, col, para } => deckcraft_engine::cmd::text::cell_range_underlines(st, id, row, col, &[(para, a, b)]),
+                    Tag::Shape { id, para } => slideswaraq_engine::cmd::text::range_underlines(st, id, &[(para, a, b)]),
+                    Tag::Cell { id, row, col, para } => slideswaraq_engine::cmd::text::cell_range_underlines(st, id, row, col, &[(para, a, b)]),
                     Tag::Notes { .. } => vec![],
                 };
                 self.lines.extend(under.into_iter().map(|(p, q)| ((tag, a, b), p, q)));
@@ -357,9 +357,9 @@ impl Squiggles {
 fn paragraph_of(st: &DocState, tag: Tag) -> Option<Paragraph> {
     let sl = st.doc.slides.get(st.selection.slide)?;
     match tag {
-        Tag::Shape { id, para } => deckcraft_model::find_shape(&sl.shapes, id)?.text.as_ref()?.paragraphs.get(para).cloned(),
-        Tag::Cell { id, row, col, para } => match &deckcraft_model::find_shape(&sl.shapes, id)?.kind {
-            deckcraft_model::ShapeKind::Table(tb) => tb.cell(row, col)?.text.paragraphs.get(para).cloned(),
+        Tag::Shape { id, para } => slideswaraq_model::find_shape(&sl.shapes, id)?.text.as_ref()?.paragraphs.get(para).cloned(),
+        Tag::Cell { id, row, col, para } => match &slideswaraq_model::find_shape(&sl.shapes, id)?.kind {
+            slideswaraq_model::ShapeKind::Table(tb) => tb.cell(row, col)?.text.paragraphs.get(para).cloned(),
             _ => None,
         },
         Tag::Notes { .. } => None,
@@ -371,7 +371,7 @@ fn word_of(st: &DocState, tag: Tag, a: usize, b: usize) -> Option<String> {
 }
 
 /// Shows spelling marks over the slide picture through the canvas environment's flag style.
-pub(crate) fn show_marks(app: &mut crate::SlideApp, ui: &mut egui::Ui, space: &craft::ui::canvas::CanvasSpace) {
+pub(crate) fn show_marks(app: &mut crate::SlideApp, ui: &mut egui::Ui, space: &waraq::ui::canvas::CanvasSpace) {
     if app.anim_preview_active() {
         return;
     }
@@ -386,7 +386,7 @@ impl Squiggles {
         Self {
             jobs,
             wake,
-            options: QueueOptions { lanes: QueueOptions::default_lanes().min(1), name: "deckcraft-spelling", ..QueueOptions::default() },
+            options: QueueOptions { lanes: QueueOptions::default_lanes().min(1), name: "slideswaraq-spelling", ..QueueOptions::default() },
             queue: None,
             cache: HashMap::new(),
             user: None,

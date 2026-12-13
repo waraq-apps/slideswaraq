@@ -1,17 +1,17 @@
 use super::{SlideApp, Ui, json, run};
-use craft::behavior::{ColumnKey, ColumnWidth, DisplayOrder, ItemSource};
-use craft::i18n::Word;
-use craft::ui::contract::{ActivateOn, Bind, CollectionEvent, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _, Sizing};
-use craft::ui::display::{Shade, Text};
-use craft::ui::list::{List, ListRow};
-use craft::ui::runtime::env::Env;
-use craft::ui::text::TextField;
-use deckcraft_engine::thesaurus::Sense;
+use waraq::behavior::{ColumnKey, ColumnWidth, DisplayOrder, ItemSource};
+use waraq::i18n::Word;
+use waraq::ui::contract::{ActivateOn, Bind, CollectionEvent, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _, Sizing};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::runtime::env::Env;
+use waraq::ui::text::TextField;
+use slideswaraq_engine::thesaurus::Sense;
 use std::borrow::Cow;
 
-craft::ui::words! {
+waraq::ui::words! {
     struct ThesaurusWords {
-        no_synonyms: template "deckcraft.noSynonyms" = "No synonyms for \"{word}\".";
+        no_synonyms: template "slideswaraq.noSynonyms" = "No synonyms for \"{word}\".";
     }
 }
 
@@ -58,7 +58,7 @@ pub(super) fn thesaurus(app: &mut SlideApp, ui: &mut Ui) {
         Text::new(Word::plain(tl!("Select a word on the slide, or type one above."))).shade(Shade::Muted).show(ui);
         return;
     }
-    let senses = deckcraft_engine::thesaurus::lookup(query);
+    let senses = slideswaraq_engine::thesaurus::lookup(query);
     if senses.is_empty() {
         let words = Env::of(ui).words::<ThesaurusWords>();
         Text::new(words.no_synonyms.fill(&[("word", query)])).shade(Shade::Muted).show(ui);

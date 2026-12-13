@@ -2,19 +2,19 @@ use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use craft::behavior::{ColumnKey, DisplayOrder, ItemSource};
-use craft::i18n::Word;
-use craft::theme::ControlSize;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{
+use waraq::behavior::{ColumnKey, DisplayOrder, ItemSource};
+use waraq::i18n::Word;
+use waraq::theme::ControlSize;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{
     Bind, CollectionEvent, ColumnSpec, Props as _, Remember as _, Show as _, ShowCollection as _, ShowContainer as _, Sizing, SweepApply, SweepStep,
     ToggleColumn, clicked,
 };
-use craft::ui::dialog::DialogHost;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow, ToggleCell, ToggleState};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
-use craft::ui::runtime::env::{Env, Label};
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow, ToggleCell, ToggleState};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult};
+use waraq::ui::runtime::env::{Env, Label};
 use serde_json::Value;
 
 const CHECK: ColumnKey = ColumnKey::new("check");

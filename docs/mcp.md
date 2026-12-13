@@ -1,7 +1,7 @@
 # MCP server
 
-`deckcraft-cli mcp` runs a Model Context Protocol server on stdio. Every tool call goes to the open
-DeckCraft window while AI agents may use it, and otherwise to the server's own headless engine (no
+`slideswaraq-cli mcp` runs a Model Context Protocol server on stdio. Every tool call goes to the open
+SlidesWaraq window while AI agents may use it, and otherwise to the server's own headless engine (no
 window). `--headless` always uses the headless engine; `--sample` opens the sample deck in it. Stdio
 request frames are limited to 16 MiB including the newline; oversized frames receive a JSON-RPC
 error and are drained so the next request can still be handled. Invalid UTF-8 frames receive a
@@ -9,27 +9,27 @@ parse error.
 
 ## Agents in the open window
 
-One switch serves every Craft app: *ArtCraft Launcher › Settings › AI agents*. With the suite's
-`AI-MCP` flag on, DeckCraft lets agents into its open window while that switch names it; the
-launcher also adds one `ArtCraft` entry to the MCP clients it supports, so DeckCraft writes no client
+One switch serves every Waraq app: *Waraq Hub › Settings › AI agents*. With the suite's
+`AI-MCP` flag on, SlidesWaraq lets agents into its open window while that switch names it; the
+launcher also adds one `Waraq` entry to the MCP clients it supports, so SlidesWaraq writes no client
 configuration of its own.
 
 - **The window** (`crates/ui-egui/src/agents.rs`, over the framework's `AgentLink`): while the
-  switch allows it, DeckCraft serves its [control protocol](control-protocol.md) on `127.0.0.1`,
+  switch allows it, SlidesWaraq serves its [control protocol](control-protocol.md) on `127.0.0.1`,
   with a token in its settings folder, and publishes the port in `agent-connection.json` there. It
   stops and removes the file when the switch turns off; a file a crashed run left is removed at the
   next start. Port 0 (any free port) is the default; a taken port is tried again every few seconds.
-- **The client**: plain `deckcraft-cli mcp` reads that file on every tool call (the framework's
+- **The client**: plain `slideswaraq-cli mcp` reads that file on every tool call (the framework's
   `Live`), checks that the process it names is still running, and makes the window prove it holds
   the token before it proves it holds it too (`auth.challenge`), so the token never crosses the
   wire. A window opened after the session started is found too, unless a call already ran without
   a window: a session that went headless stays headless, so its documents don't move under the
   agent.
-- **While DeckCraft is closed**, the choice in *Preferences › AI Integrations* applies: open
-  DeckCraft and wait for it, work without a window, or answer with an error. `--when-closed
+- **While SlidesWaraq is closed**, the choice in *Preferences › AI Integrations* applies: open
+  SlidesWaraq and wait for it, work without a window, or answer with an error. `--when-closed
   launch|headless|error` overrides it for one session.
 - **Folders**: an agent's requests in the window open and save files only in the agent folders set
-  in *Preferences › AI Integrations* (`Documents/ArtCraft/Agents/DeckCraft` when none is set). That
+  in *Preferences › AI Integrations* (`Documents/Waraq/Agents/SlidesWaraq` when none is set). That
   covers the engine's commands, the window's own reads and writes (`app.open`, `ui.render` and
   screenshots with a `path`, Save to a presentation's own path) and the commands the keys and
   clicks an agent queues fire later. The `agent_folders` tool names the folders; a headless session
@@ -37,18 +37,18 @@ configuration of its own.
   (`app.agents` refuses them from a confined request).
 - With the switch off, or without the `AI-MCP` flag, nothing listens and plain `mcp` runs headless.
   A window started with `--control` serves that channel for the whole run instead, and Preferences
-  says the launch options manage it. A nightly and a run with `DECKCRAFT_NO_PREFS` let no agents in.
+  says the launch options manage it. A nightly and a run with `SLIDESWARAQ_NO_PREFS` let no agents in.
 
-The settings live in `agents.json` in the settings folder (`%APPDATA%\DeckCraft`,
-`~/Library/Application Support/DeckCraft`, `~/.config/deckcraft`), written by the app and read by
+The settings live in `agents.json` in the settings folder (`%APPDATA%\SlidesWaraq`,
+`~/Library/Application Support/SlidesWaraq`, `~/.config/slideswaraq`), written by the app and read by
 the CLI.
 
 ## `--connect` (deprecated)
 
-`deckcraft-cli mcp --connect PORT --control-token-file PATH` still drives a DeckCraft started with
+`slideswaraq-cli mcp --connect PORT --control-token-file PATH` still drives a SlidesWaraq started with
 `--control PORT --control-token-file PATH` for one more release, and says on stderr that it is
 deprecated. The client authenticates with the app's per-launch token. Alternatively, use
-`--control-token TOKEN`; `DECKCRAFT_CONTROL_TOKEN` and `DECKCRAFT_CONTROL_TOKEN_FILE` supply
+`--control-token TOKEN`; `SLIDESWARAQ_CONTROL_TOKEN` and `SLIDESWARAQ_CONTROL_TOKEN_FILE` supply
 fallbacks when their corresponding flags are absent. Headless mode does not resolve these
 credentials. Agent folders don't apply to it: nothing confines a `--control` window.
 
@@ -61,20 +61,20 @@ bytes) is replaced and authenticated again. Large image replies must fit this bu
 to a file or use a smaller scale when necessary.
 
 Regression coverage for #718 includes the framework trials in
-craft-libs' `crates/automation/src/client_tests.rs`: `replies_are_matched_by_id`,
+waraq-libs' `crates/automation/src/client_tests.rs`: `replies_are_matched_by_id`,
 `a_reply_cut_off_before_its_newline_is_a_lost_reply` and
-`an_unasked_line_makes_the_connection_unusable_before_sending`. DeckCraft's
+`an_unasked_line_makes_the_connection_unusable_before_sending`. SlidesWaraq's
 `crates/mcp/src/backend.rs` keeps `lost_reply_is_not_resent` and
 `connection_closed_before_the_call_is_retried` to guard its replay and reconnect policy.
 
 ## Confining file access
 
 ```sh
-deckcraft-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
+slideswaraq-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
 ```
 
 ```json
-{"mcpServers": {"deckcraft": {"command": "deckcraft-cli",
+{"mcpServers": {"slideswaraq": {"command": "slideswaraq-cli",
   "args": ["mcp", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"]}}}
 ```
 
@@ -106,7 +106,7 @@ folders:
 
 The flags confine the in-process server, so `--connect` together with them is an error: the server
 would otherwise talk to an app that isn't confined. With them, plain `mcp` always runs headless; the
-open window keeps to its own agent folders (above). A running app started with `deckcraft --control`
+open window keeps to its own agent folders (above). A running app started with `slideswaraq --control`
 is not confined. `--sample` is the operator's own choice and is opened before the roots apply.
 
 What the roots do not cover: commands that take no path still read and change the open deck, and
@@ -126,7 +126,7 @@ files it was given rather than guarding against other software on the computer.
 | `list_commands` | Every command (id, label, menu, shortcut, params doc), optionally filtered |
 | `run_command` | Run one command: `{command, params}` — every menu item, ribbon button and gesture is a command |
 | `batch` | Run several commands in order and stop at the first error |
-| `new_presentation`, `open_presentation`, `save_presentation`, `export` | Files: native `.deckcraft`, PowerPoint `.pptx`, PDF (slides, notes pages, handouts), PNG/JPEG, outline, animated GIF (size, seconds per slide, loop, slides) |
+| `new_presentation`, `open_presentation`, `save_presentation`, `export` | Files: native `.slideswaraq`, PowerPoint `.pptx`, PDF (slides, notes pages, handouts), PNG/JPEG, outline, animated GIF (size, seconds per slide, loop, slides) |
 | `inspect_document`, `inspect_slide` | Structure of the deck / one slide (shapes, text, placeholders, animations) |
 | `render_slide` | A slide as an image the model can look at |
 | `add_slide`, `go_to_slide` | Slides by layout |
@@ -143,5 +143,5 @@ Useful commands for building decks: `slide.new {layout, title, body}`, `shape.in
 rect, text}`, `shape.connect {from, to, preset}`, `shape.freeform {points, closed, smooth}`,
 `shape.merge {op, ids}`, `format.*`, `design.theme`, `transition.set`, `animation.set`,
 `chart.*` (`chart.options {textColor}` colours a chart's title, axes, legend and labels), `table.*`, `file.export {path, layout}` (PDF) or `{path, width, secondsPerSlide, loop}`
-(GIF). `deckcraft-cli describe COMMAND` prints any
+(GIF). `slideswaraq-cli describe COMMAND` prints any
 command's parameters.

@@ -1,18 +1,18 @@
 //! One background check at start-up (and on demand from Help) for a newer release, and the modal
-//! prompt that offers to update and restart. The flow itself is `craft::update::updater::Updater`.
+//! prompt that offers to update and restart. The flow itself is `waraq::update::updater::Updater`.
 
-use craft::ui::dialog::{DialogHost, DialogResult};
-use craft::ui::runtime::windows::{WindowAction, WindowHost};
+use waraq::ui::dialog::{DialogHost, DialogResult};
+use waraq::ui::runtime::windows::{WindowAction, WindowHost};
 
-use craft::update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
-use craft::update::updater::{self, Action, Status, Updater};
+use waraq::update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
+use waraq::update::updater::{self, Action, Status, Updater};
 
 use crate::SlideApp;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// What Help > Check for Updates… answers in Nightly, which ArtCraft Launcher updates.
-pub(crate) const NIGHTLY_UPDATES: &str = "DeckCraft Nightly is updated by ArtCraft Launcher";
+/// What Help > Check for Updates… answers in Nightly, which Waraq Hub updates.
+pub(crate) const NIGHTLY_UPDATES: &str = "SlidesWaraq Nightly is updated by Waraq Hub";
 
 pub(crate) struct Runtime {
     updater: Updater,
@@ -133,7 +133,7 @@ pub(crate) fn offer(app: &mut SlideApp, tag: &str) -> Result<(), String> {
     }
     // The release's page is the app's release on GitHub, which the prompt's What's new link opens.
     let html_url = format!("https://github.com/{}/releases/tag/{tag}", crate::UPDATE_APP.repo);
-    app.updates_rt.updater.offer(craft::update::Release { tag: tag.into(), html_url, ..Default::default() });
+    app.updates_rt.updater.offer(waraq::update::Release { tag: tag.into(), html_url, ..Default::default() });
     Ok(())
 }
 
@@ -144,7 +144,7 @@ mod tests {
     /// Nightly's launcher owns updates, so stable services stay idle through every entry point.
     #[test]
     fn a_nightly_launch_never_starts_the_stable_updater() {
-        let mut h = crate::test_harness::harness(deckcraft_engine::Session::new(), crate::Services::default());
+        let mut h = crate::test_harness::harness(slideswaraq_engine::Session::new(), crate::Services::default());
         let ctx = h.ctx.clone();
         let app = h.state_mut();
         assert!(app.updates_rt.stable_services, "the test binary is a stable launch");

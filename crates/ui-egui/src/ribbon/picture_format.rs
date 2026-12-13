@@ -1,24 +1,24 @@
 use super::arrange::{arrange_group, size_group};
 use super::galleries::{apply_line_answer, line_menu, shapes_gallery};
 use crate::{SlideApp, icons::Icon};
-use craft::behavior::{Selection, SelectionChange, keyed};
-use craft::menu::ribbon::{Gallery, GalleryFace, GalleryItem, GalleryMore, RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu};
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{
+use waraq::behavior::{Selection, SelectionChange, keyed};
+use waraq::menu::ribbon::{Gallery, GalleryFace, GalleryItem, GalleryMore, RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu};
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{
     Bind, BodyCx, CollectionEvent, Props as _, Remember as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Trigger,
 };
-use craft::ui::controls::disclosure::DisclosureGlyph;
-use craft::ui::display::{Divider, Text};
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{ThumbAspect, ThumbSize};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::popover::Popover;
-use craft::ui::primitives::{ContentPainterCx, DataWidth, IconMark, IconSpec, PaintShape, StrokePlace};
-use craft::ui::runtime::access::PopupKind;
-use craft::ui::runtime::commands::{CommandRef, resolve};
-use craft::ui::style::{DataColor, TypeRole};
-use craft::ui::tile_grid::{CaptionPlace, ColumnRule, Tile, TileGrid};
+use waraq::ui::controls::disclosure::DisclosureGlyph;
+use waraq::ui::display::{Divider, Text};
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::popover::Popover;
+use waraq::ui::primitives::{ContentPainterCx, DataWidth, IconMark, IconSpec, PaintShape, StrokePlace};
+use waraq::ui::runtime::access::PopupKind;
+use waraq::ui::runtime::commands::{CommandRef, resolve};
+use waraq::ui::style::{DataColor, TypeRole};
+use waraq::ui::tile_grid::{CaptionPlace, ColumnRule, Tile, TileGrid};
 use egui::{Color32, CornerRadius, Rect, Ui, pos2, vec2};
 use serde_json::{Value, json};
 
@@ -84,7 +84,7 @@ pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             Divider::horizontal().show(ui);
             MenuItem::heading(tl!("Recolor")).show(ui);
             let sc = app.color_scheme();
-            let presets = deckcraft_engine::cmd::recolor::presets();
+            let presets = slideswaraq_engine::cmd::recolor::presets();
             if let Some(preset) = style_grid(
                 ui,
                 TileGrid::new(tl!("Recolor")).natural_height(true).card_columns(7).thumb_size(ThumbSize::Large).aspect(40.0 / 30.0),
@@ -110,7 +110,7 @@ pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .popup(PopupKind::Menu)
             .show(ui);
         Menu::new(tl!("Artistic Effects")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
-            for (effect, label) in std::iter::once(("none", "None")).chain(deckcraft_engine::cmd::artistic::EFFECTS.iter().copied()) {
+            for (effect, label) in std::iter::once(("none", "None")).chain(slideswaraq_engine::cmd::artistic::EFFECTS.iter().copied()) {
                 if MenuItem::command(CommandRef::with_params("picture.artisticEffect", json!({"effect": effect})))
                     .label(if effect == "none" { tl!(label) } else { label })
                     .show(ui)
@@ -151,7 +151,7 @@ pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         });
     });
     row.group(RibbonGroup::new("picture.styles", tl!("Picture Styles"), Icon::QuickStyles.id().into()), |ui| {
-        use deckcraft_engine::cmd::picture_style::{STYLES, look};
+        use slideswaraq_engine::cmd::picture_style::{STYLES, look};
         let styles: Vec<_> = STYLES.iter().map(|(id, label)| ((*id).to_owned(), (*label).to_owned())).collect();
         let paints: Vec<_> = styles.iter().map(|(id, _)| move |cx: &ContentPainterCx<'_>, rect| paint_picture_style(cx, rect, look(id))).collect();
         let items: Vec<_> = styles
@@ -269,7 +269,7 @@ const SHADOW: Color32 = Color32::from_black_alpha(60);
 const SHADOW_OFFSET: f32 = 0.06;
 
 /// A Picture Styles gallery tile: a landscape picture in the style's shape and frame.
-fn paint_picture_style(cx: &ContentPainterCx<'_>, r: Rect, lk: Option<deckcraft_engine::cmd::picture_style::Look>) {
+fn paint_picture_style(cx: &ContentPainterCx<'_>, r: Rect, lk: Option<slideswaraq_engine::cmd::picture_style::Look>) {
     let Some(lk) = lk else { return };
     let r = r.shrink(7.0);
     cx.with_draw(|d| {
@@ -314,9 +314,9 @@ fn paint_picture_style(cx: &ContentPainterCx<'_>, r: Rect, lk: Option<deckcraft_
 }
 
 /// A Recolor gallery tile: a dark-to-light ramp as the preset would draw it.
-fn paint_recolor(cx: &ContentPainterCx<'_>, r: Rect, id: &str, sc: &deckcraft_color::ColorScheme) {
-    let mut adj = deckcraft_model::style::PictureAdjust::default();
-    deckcraft_engine::cmd::recolor::apply(&mut adj, id);
+fn paint_recolor(cx: &ContentPainterCx<'_>, r: Rect, id: &str, sc: &slideswaraq_color::ColorScheme) {
+    let mut adj = slideswaraq_model::style::PictureAdjust::default();
+    slideswaraq_engine::cmd::recolor::apply(&mut adj, id);
     let r = r.shrink(3.0);
     let n = 8;
     cx.with_draw(|d| {

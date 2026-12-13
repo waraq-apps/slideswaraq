@@ -1,8 +1,8 @@
 //! Guide commits preserve engine indices, round moved positions and ignore hidden guides.
 
-use craft::ui::canvas_controls::CanvasControlWords;
-use craft::ui::runtime::env::Env;
-use deckcraft_engine::Session;
+use waraq::ui::canvas_controls::CanvasControlWords;
+use waraq::ui::runtime::env::Env;
+use slideswaraq_engine::Session;
 use egui::{Modifiers, PointerButton, Pos2};
 use egui_kittest::{Harness, kittest::Queryable as _};
 use serde_json::json;

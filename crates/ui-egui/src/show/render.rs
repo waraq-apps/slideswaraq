@@ -4,13 +4,13 @@ pub(super) fn render_threads() -> u16 {
     if cfg!(target_arch = "wasm32") { 0 } else { std::thread::available_parallelism().map(|n| n.get().min(8) as u16).unwrap_or(0) }
 }
 
-pub(super) fn render_backdrop(doc: &Presentation, key: BackKey, threads: u16) -> deckcraft_render::Image {
+pub(super) fn render_backdrop(doc: &Presentation, key: BackKey, threads: u16) -> slideswaraq_render::Image {
     let opts = RenderOpts { scale: key.size.0 as f64 / doc.slide_size.width.max(1.0), size: Some(key.size), threads, ..Default::default() };
-    deckcraft_render::render_slide_part(doc, key.slide, deckcraft_render::SlidePart::Backdrop, &opts)
+    slideswaraq_render::render_slide_part(doc, key.slide, slideswaraq_render::SlidePart::Backdrop, &opts)
 }
 
 /// `top` laid over `back` (both premultiplied RGBA of the same size; `top` alone otherwise).
-fn over(back: &deckcraft_render::Image, top: &deckcraft_render::Image) -> egui::ColorImage {
+fn over(back: &slideswaraq_render::Image, top: &slideswaraq_render::Image) -> egui::ColorImage {
     if back.width != top.width || back.height != top.height || back.pixels.len() != top.pixels.len() {
         return crate::textures::to_color_image(top, false);
     }
@@ -44,7 +44,7 @@ pub(super) fn render_frame(
     threads: u16,
     plays: &[TriggerPlay],
     stamps: &[StepStamp],
-    backdrop: Option<&deckcraft_render::Image>,
+    backdrop: Option<&slideswaraq_render::Image>,
 ) -> egui::ColorImage {
     let f = move |id: ShapeId| {
         let mut st = state_for(&tl, id, step, t, plays, stamps);
@@ -62,8 +62,8 @@ pub(super) fn render_frame(
         ..Default::default()
     };
     match backdrop {
-        Some(back) => over(back, &deckcraft_render::render_slide_part(doc, idx, deckcraft_render::SlidePart::Content, &opts)),
-        None => crate::textures::to_color_image(&deckcraft_render::render_slide(doc, idx, &opts), false),
+        Some(back) => over(back, &slideswaraq_render::render_slide_part(doc, idx, slideswaraq_render::SlidePart::Content, &opts)),
+        None => crate::textures::to_color_image(&slideswaraq_render::render_slide(doc, idx, &opts), false),
     }
 }
 
@@ -100,7 +100,7 @@ pub(super) fn render_overlay(
         threads,
         ..Default::default()
     };
-    let img = deckcraft_render::render_slide_part(doc, idx, deckcraft_render::SlidePart::Content, &opts);
+    let img = slideswaraq_render::render_slide_part(doc, idx, slideswaraq_render::SlidePart::Content, &opts);
     crate::textures::to_color_image(&img, false)
 }
 
@@ -112,12 +112,12 @@ pub(super) fn below_playing_video(doc: &Presentation, idx: usize, videos: &[Shap
         return vec![];
     }
     let Some(slide) = doc.slides.get(idx) else { return vec![] };
-    fn walk(shapes: &[deckcraft_model::Shape], videos: &[ShapeId], depth: usize, seen: &mut bool, above: &mut bool, skip: &mut Vec<ShapeId>) {
+    fn walk(shapes: &[slideswaraq_model::Shape], videos: &[ShapeId], depth: usize, seen: &mut bool, above: &mut bool, skip: &mut Vec<ShapeId>) {
         if depth > 32 {
             return;
         }
         for shape in shapes {
-            if let deckcraft_model::ShapeKind::Group { children, .. } = &shape.kind {
+            if let slideswaraq_model::ShapeKind::Group { children, .. } = &shape.kind {
                 // Keep ancestors: skipping a group would also discard its children above the video,
                 // and rendering the children separately would lose their transforms and inherited style.
                 walk(children, videos, depth + 1, seen, above, skip);
@@ -146,7 +146,7 @@ pub(super) fn prefetch_job(
     doc: std::sync::Arc<Presentation>,
     next: usize,
     size: (u32, u32),
-) -> impl FnOnce(&craft::host::queue::Cancel) -> egui::ColorImage + Send {
+) -> impl FnOnce(&waraq::host::queue::Cancel) -> egui::ColorImage + Send {
     move |_cancel| {
         let hidden = hidden_on_entry(&doc, next);
         // Leave a core for the UI thread; wasm's renderer must remain sequential.
@@ -162,12 +162,12 @@ pub(super) fn preview_job(
     doc: std::sync::Arc<Presentation>,
     next: usize,
     size: (u32, u32),
-) -> impl FnOnce(&craft::host::queue::Cancel) -> egui::ColorImage + Send {
+) -> impl FnOnce(&waraq::host::queue::Cancel) -> egui::ColorImage + Send {
     move |_cancel| {
         // Leave a core for the UI thread; wasm's renderer must remain sequential.
         let threads = if cfg!(target_arch = "wasm32") { 0 } else { render_threads().saturating_sub(1).max(1) };
         let hidden = hidden_on_entry(&doc, next);
-        let state = |id| deckcraft_render::ShapeState { visible: !hidden.contains(&id), ..Default::default() };
+        let state = |id| slideswaraq_render::ShapeState { visible: !hidden.contains(&id), ..Default::default() };
         let opts = RenderOpts {
             scale: f64::from(size.0) / doc.slide_size.width.max(1.0),
             size: Some(size),
@@ -175,18 +175,18 @@ pub(super) fn preview_job(
             state: Some(&state),
             ..Default::default()
         };
-        crate::textures::to_color_image(&deckcraft_render::render_slide(&doc, next, &opts), false)
+        crate::textures::to_color_image(&slideswaraq_render::render_slide(&doc, next, &opts), false)
     }
 }
 
-/// A transition layer as an egui mesh: [`deckcraft_anim::layer_mesh`]'s triangles (perspective
+/// A transition layer as an egui mesh: [`slideswaraq_anim::layer_mesh`]'s triangles (perspective
 /// cards subdivided so their pictures stay straight) with per-vertex opacity.
 pub(super) fn quad_mesh(tex: Option<egui::TextureId>, rect: Rect, l: &Layer, color: Color32) -> Mesh {
     let mut m = match tex {
         Some(id) => Mesh::with_texture(id),
         None => Mesh::default(),
     };
-    let (verts, tris) = deckcraft_anim::layer_mesh(l);
+    let (verts, tris) = slideswaraq_anim::layer_mesh(l);
     for v in &verts {
         let a = if v.a.is_finite() { v.a.clamp(0.0, 1.0) } else { 0.0 };
         let col = if tex.is_some() { Color32::from_white_alpha((a * 255.0).round() as u8) } else { color.gamma_multiply(a as f32) };
@@ -201,14 +201,14 @@ pub(super) fn quad_mesh(tex: Option<egui::TextureId>, rect: Rect, l: &Layer, col
 
 /// Renders the backgrounds and contents of a transition's two slides once.
 pub(super) fn part_textures(doc: &Presentation, from: Option<usize>, to: usize, size: (u32, u32)) -> [Option<egui::ColorImage>; 4] {
-    use deckcraft_render::SlidePart;
+    use slideswaraq_render::SlidePart;
     let threads = render_threads();
     let tex = |i: usize, part: SlidePart| {
         let hidden = hidden_on_entry(doc, i);
-        let state = move |id: ShapeId| deckcraft_render::ShapeState { visible: !hidden.contains(&id), ..Default::default() };
+        let state = move |id: ShapeId| slideswaraq_render::ShapeState { visible: !hidden.contains(&id), ..Default::default() };
         let opts =
             RenderOpts { scale: size.0 as f64 / doc.slide_size.width.max(1.0), size: Some(size), state: Some(&state), threads, ..Default::default() };
-        let img = deckcraft_render::render_slide_part(doc, i, part, &opts);
+        let img = slideswaraq_render::render_slide_part(doc, i, part, &opts);
         crate::textures::to_color_image(&img, false)
     };
     [

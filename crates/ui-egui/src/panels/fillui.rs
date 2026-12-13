@@ -2,26 +2,26 @@
 //! type, direction, angle and a stop bar (add, drag, recolour, set transparency, remove stops); and
 //! the pattern editor: a gallery of the preset patterns with foreground and background colors.
 
-use craft::color_ui::gradient::{ColorStop, GradientStops, StopRows, StopRules};
-use craft::color_ui::ui::gradient::{GradientEditor, StopFields};
-use craft::i18n::Word;
-use craft::theme::{Rgba, Srgba};
-use craft::ui::buttons::IconButton;
-use craft::ui::contract::overlay::Anchor;
-use craft::ui::contract::{Bind, Entry, FieldLayout, Props as _, Show as _, ShowContainer as _, clicked};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::list::ThumbAspect;
-use craft::ui::pickers::Select;
-use craft::ui::popover::Popover;
-use craft::ui::primitives::{Glyph, IconSpec};
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::runtime::requests::HostAnswer;
-use craft::ui::text::{NumberField, StepArrows};
-use deckcraft_color::{ColorScheme, ColorTransform, SchemeSlot};
-use deckcraft_model::ColorRef;
-use deckcraft_model::style::{Gradient, GradientFlip, GradientShape, GradientStop, PatternFill};
+use waraq::color_ui::gradient::{ColorStop, GradientStops, StopRows, StopRules};
+use waraq::color_ui::ui::gradient::{GradientEditor, StopFields};
+use waraq::i18n::Word;
+use waraq::theme::{Rgba, Srgba};
+use waraq::ui::buttons::IconButton;
+use waraq::ui::contract::overlay::Anchor;
+use waraq::ui::contract::{Bind, Entry, FieldLayout, Props as _, Show as _, ShowContainer as _, clicked};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::pickers::Select;
+use waraq::ui::popover::Popover;
+use waraq::ui::primitives::{Glyph, IconSpec};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::runtime::requests::HostAnswer;
+use waraq::ui::text::{NumberField, StepArrows};
+use slideswaraq_color::{ColorScheme, ColorTransform, SchemeSlot};
+use slideswaraq_model::ColorRef;
+use slideswaraq_model::style::{Gradient, GradientFlip, GradientShape, GradientStop, PatternFill};
 use egui::{Color32, CornerRadius, Rect, Ui, vec2};
 use serde_json::{Value, json};
 
@@ -106,8 +106,8 @@ const LINEAR_ICONS: [DirectionGlyph; 8] = [
 const PATH_ICONS: [DirectionGlyph; 5] =
     [DirectionGlyph::Focus(0), DirectionGlyph::Focus(1), DirectionGlyph::Focus(2), DirectionGlyph::Focus(3), DirectionGlyph::Focus(4)];
 
-impl craft::ui::contract::MemoProps for DirectionGlyph {
-    fn key(&self, key: &mut craft::ui::contract::MemoKey) {
+impl waraq::ui::contract::MemoProps for DirectionGlyph {
+    fn key(&self, key: &mut waraq::ui::contract::MemoKey) {
         match self {
             Self::Linear(i) => {
                 key.write_u32(0);
@@ -122,7 +122,7 @@ impl craft::ui::contract::MemoProps for DirectionGlyph {
 }
 
 impl Glyph for DirectionGlyph {
-    fn paint(&self, painter: &egui::Painter, tokens: &craft::ui::style::UiTokens, rect: Rect, color: Color32, _: bool) {
+    fn paint(&self, painter: &egui::Painter, tokens: &waraq::ui::style::UiTokens, rect: Rect, color: Color32, _: bool) {
         let stroke = egui::Stroke::new(tokens.stroke.thin, color);
         match self {
             Self::Linear(i) => {
@@ -216,7 +216,7 @@ pub(crate) fn gradient_editor(app: &mut crate::SlideApp, ui: &mut Ui, label: &st
         preset_grid(ui, tl!("Preset gradients"), &presets, None, ThumbAspect::new(17, 11), |cx, rect, i| {
             let stops: Vec<_> = variants[*i].stops.iter().map(|s| (s.pos as f32, c32(&s.color, sc).into())).collect();
             cx.checker(rect);
-            cx.ramp(rect, CornerRadius::ZERO, &stops, craft::behavior::Axis::X);
+            cx.ramp(rect, CornerRadius::ZERO, &stops, waraq::behavior::Axis::X);
         })
     });
     if let Some(i) = grid.settle(|_, picked| picked.take()).flatten() {
@@ -428,11 +428,11 @@ pub fn pattern_json(pt: &PatternFill) -> Value {
 fn paint_pattern(p: &egui::Painter, r: Rect, name: &str, fg: Color32, bg: Color32) {
     const CELL: f32 = 2.0;
     p.rect_filled(r, CornerRadius::ZERO, bg);
-    let tile = deckcraft_render::pattern_tile(name);
+    let tile = slideswaraq_render::pattern_tile(name);
     let (nx, ny) = ((r.width() / CELL).floor().max(0.0) as usize, (r.height() / CELL).floor().max(0.0) as usize);
     for y in 0..ny {
         for x in 0..nx {
-            if deckcraft_render::pattern_is_fg(&tile, x, y) {
+            if slideswaraq_render::pattern_is_fg(&tile, x, y) {
                 let min = r.min + vec2(x as f32 * CELL, y as f32 * CELL);
                 p.rect_filled(Rect::from_min_size(min, vec2(CELL, CELL)), CornerRadius::ZERO, fg);
             }
@@ -520,7 +520,7 @@ fn source_stop(tag: u64, g: &Gradient) -> Option<&GradientStop> {
 }
 
 fn stop_menu(app: &mut crate::SlideApp, ui: &mut Ui, label: &str, g: &Gradient, out: &mut Option<Gradient>) {
-    if craft::ui::runtime::measure::active(ui.ctx()) {
+    if waraq::ui::runtime::measure::active(ui.ctx()) {
         return;
     }
     // The UI scope names the fill property; document, subject and value prevent delayed samples crossing targets.
@@ -573,7 +573,7 @@ mod tests {
 
     fn selected_gradient(h: &Harness<'_, crate::SlideApp>) -> Gradient {
         let shapes = h.state().session.active().unwrap().selected_shapes();
-        let Some(deckcraft_model::Fill::Gradient(g)) = shapes[0].fill.clone() else { panic!("the shape keeps a gradient fill") };
+        let Some(slideswaraq_model::Fill::Gradient(g)) = shapes[0].fill.clone() else { panic!("the shape keeps a gradient fill") };
         g
     }
 
@@ -581,7 +581,7 @@ mod tests {
     /// stop.
     #[test]
     fn double_clicking_a_stop_opens_its_color_menu() {
-        let mut session = deckcraft_engine::Session::with_new();
+        let mut session = slideswaraq_engine::Session::with_new();
         session.execute("slide.new", &json!({"layout": "blank"})).unwrap();
         let id = session.execute("shape.insert", &json!({"preset": "rect", "rect": [40.0, 40.0, 120.0, 80.0]})).unwrap()["id"].clone();
         session.execute("edit.select", &json!({"ids": [id]})).unwrap();
@@ -636,14 +636,14 @@ mod tests {
         let g = Gradient {
             stops: vec![
                 GradientStop { pos: 0.0, color: with_alpha(scheme_color.clone(), 0.4) },
-                GradientStop { pos: 1.0, color: with_alpha(ColorRef::rgb(deckcraft_color::Rgba::rgb(10, 40, 80)), 0.7) },
+                GradientStop { pos: 1.0, color: with_alpha(ColorRef::rgb(slideswaraq_color::Rgba::rgb(10, 40, 80)), 0.7) },
             ],
             shape: GradientShape::Path { path: "rect".into(), focus: [0.0, 0.0, 1.0, 1.0] },
             flip: Some(GradientFlip::Xy),
             tile: [0.1, 0.2, 0.3, 0.4],
             rotate_with_shape: false,
         };
-        let mut stops = to_stops(&g, &deckcraft_model::Theme::default().colors);
+        let mut stops = to_stops(&g, &slideswaraq_model::Theme::default().colors);
         assert_eq!(from_stops(&stops, &g), g);
         stops.color.swap(0, 1);
         stops.color[0].location = 0.0;

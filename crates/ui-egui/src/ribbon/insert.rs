@@ -1,20 +1,20 @@
 use super::galleries::{Fl, kurbo_flatten, layout_gallery, shapes_gallery};
 use super::view::zoom_menu;
 use super::{Icon, SlideApp, states};
-use craft::keymap::CommandRef;
-use craft::menu::ribbon::{RibbonGroup, RibbonRow};
-use craft::pages::ui::TableSizePicker;
-use craft::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu};
-use craft::ui::contract::{Bind, BodyCx, Entry, MemoKey, MemoProps, Props as _, Show as _, ShowContainer as _, TooltipSpec, Trigger};
-use craft::ui::display::Divider;
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::pickers::{IconPicker, IconPickerGroup, IconPickerGroups, IconPickerItem, IconPickerSearch};
-use craft::ui::popover::Popover;
-use craft::ui::primitives::{Glyph, IconSpec};
-use craft::ui::runtime::access::PopupKind;
-use craft::ui::runtime::commands;
-use craft::ui::style::UiTokens;
-use deckcraft_engine::ToolKind;
+use waraq::keymap::CommandRef;
+use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
+use waraq::pages::ui::TableSizePicker;
+use waraq::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu};
+use waraq::ui::contract::{Bind, BodyCx, Entry, MemoKey, MemoProps, Props as _, Show as _, ShowContainer as _, TooltipSpec, Trigger};
+use waraq::ui::display::Divider;
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::pickers::{IconPicker, IconPickerGroup, IconPickerGroups, IconPickerItem, IconPickerSearch};
+use waraq::ui::popover::Popover;
+use waraq::ui::primitives::{Glyph, IconSpec};
+use waraq::ui::runtime::access::PopupKind;
+use waraq::ui::runtime::commands;
+use waraq::ui::style::UiTokens;
+use slideswaraq_engine::ToolKind;
 use egui::{Color32, Rect, Ui, pos2};
 use serde_json::json;
 use std::sync::OnceLock;
@@ -62,7 +62,7 @@ pub(crate) fn insert(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                     app.open_dialog("table", json!({}));
                     cx.request_close();
                 }
-                MenuItem::command(states::tool_ref(&ToolKind::Shape { preset: deckcraft_engine::tools::DRAW_TABLE.into() }, false))
+                MenuItem::command(states::tool_ref(&ToolKind::Shape { preset: slideswaraq_engine::tools::DRAW_TABLE.into() }, false))
                     .label(tl!("Draw Table"))
                     .show(ui);
             },
@@ -207,9 +207,9 @@ pub(crate) fn insert(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
 
 fn icons_popup(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
     static GLYPHS: OnceLock<Vec<IconGlyph>> = OnceLock::new();
-    let glyphs = GLYPHS.get_or_init(|| deckcraft_engine::icons::icons().iter().map(|icon| IconGlyph { name: icon.name }).collect());
+    let glyphs = GLYPHS.get_or_init(|| slideswaraq_engine::icons::icons().iter().map(|icon| IconGlyph { name: icon.name }).collect());
     let mut groups: Vec<IconPickerGroup<&'static str>> = Vec::new();
-    for (icon, glyph) in deckcraft_engine::icons::icons().iter().zip(glyphs) {
+    for (icon, glyph) in slideswaraq_engine::icons::icons().iter().zip(glyphs) {
         let at = match groups.iter().position(|group| group.name == icon.category) {
             Some(at) => at,
             None => {
@@ -246,11 +246,11 @@ impl MemoProps for IconGlyph {
 
 impl Glyph for IconGlyph {
     fn paint(&self, painter: &egui::Painter, _tokens: &UiTokens, rect: Rect, color: Color32, _mirrored: bool) {
-        let Some(icon) = deckcraft_engine::icons::find(self.name) else { return };
-        let Some(outline) = deckcraft_engine::icons::outline(self.name) else { return };
+        let Some(icon) = slideswaraq_engine::icons::find(self.name) else { return };
+        let Some(outline) = slideswaraq_engine::icons::outline(self.name) else { return };
         let mut path = outline.clone();
-        let view = deckcraft_engine::icons::VIEW;
-        path.apply_affine(deckcraft_geom::Affine::scale_non_uniform(rect.width().max(1.0) as f64 / view, rect.height().max(1.0) as f64 / view));
+        let view = slideswaraq_engine::icons::VIEW;
+        path.apply_affine(slideswaraq_geom::Affine::scale_non_uniform(rect.width().max(1.0) as f64 / view, rect.height().max(1.0) as f64 / view));
         let width = (rect.width() * icon.stroke as f32 / view as f32).clamp(1.0, 3.5);
         let stroke_path = |points: Vec<egui::Pos2>, closed: bool| {
             if points.len() > 1 {
@@ -281,8 +281,8 @@ impl Glyph for IconGlyph {
 
 /// The chart types in the Insert Chart and Change Chart Type menus: the main ones, a separator
 /// (`None`), then the Office 2016 types not already listed.
-pub(super) fn chart_menu_types() -> Vec<Option<deckcraft_model::chart::ChartType>> {
-    use deckcraft_model::chart::ChartType;
+pub(super) fn chart_menu_types() -> Vec<Option<slideswaraq_model::chart::ChartType>> {
+    use slideswaraq_model::chart::ChartType;
     let mut v: Vec<Option<ChartType>> = ChartType::MAIN.iter().copied().map(Some).collect();
     v.push(None);
     v.extend(ChartType::OFFICE_2016.iter().copied().filter(|k| !ChartType::MAIN.contains(k)).map(Some));
