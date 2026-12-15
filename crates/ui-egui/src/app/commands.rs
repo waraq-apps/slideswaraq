@@ -203,6 +203,7 @@ impl SlideApp {
                 self.ui.ribbon_collapsed = false;
             }
             "view.collapseRibbon" => self.ui.ribbon_collapsed = !self.ui.ribbon_collapsed,
+            "view.dark" if p.get("mode").and_then(Value::as_str) == Some("auto") => self.ui.brightness = crate::Brightness::Auto,
             "view.dark" => {
                 let on = self.flag(p, self.ui.brightness == crate::Brightness::Dark);
                 self.ui.brightness = if on { crate::Brightness::Dark } else { crate::Brightness::Light };
@@ -368,8 +369,8 @@ impl SlideApp {
                 self.open_dialog(d, p.clone());
             }
             "app.links" => {
-                use slideswaraq_engine::links::{APP_PAGE, APPS, DISCORD, GITHUB, WEBSITE};
-                return Ok(json!({"discord": DISCORD, "website": WEBSITE, "apps": APPS, "appPage": APP_PAGE, "github": GITHUB}));
+                use slideswaraq_engine::links::{APP_PAGE, APPS, GITHUB, ISSUES, WEBSITE};
+                return Ok(json!({"website": WEBSITE, "apps": APPS, "appPage": APP_PAGE, "github": GITHUB, "feedback": ISSUES}));
             }
             _ => return Err(format!("unknown UI command `{id}`")),
         }

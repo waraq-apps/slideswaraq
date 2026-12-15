@@ -163,9 +163,8 @@ impl Server {
                     "capabilities": {"tools": {}, "resources": {}},
                     "serverInfo": {"name": "slideswaraq", "title": "SlidesWaraq", "version": env!("CARGO_PKG_VERSION"), "websiteUrl": slideswaraq_engine::links::APP_PAGE},
                     "instructions": format!(
-                        "{INSTRUCTIONS} Backend: {}. Website: {}, {} (app page), {} (source). The `app.links` command returns these links.",
+                        "{INSTRUCTIONS} Backend: {}. Website: {} (app page), {} (source). The `app.links` command returns these links.",
                         self.backend.describe(),
-                        slideswaraq_engine::links::DISCORD,
                         slideswaraq_engine::links::APP_PAGE,
                         slideswaraq_engine::links::GITHUB
                     ),

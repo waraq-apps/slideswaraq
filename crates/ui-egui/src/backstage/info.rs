@@ -224,17 +224,28 @@ pub(super) fn about(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
                 let _ = app.run("app.about", json!({}));
             }
             for (label, url) in
-                [("waraqapps.com", slideswaraq_engine::links::WEBSITE), ("Source on GitHub", slideswaraq_engine::links::GITHUB)]
+                [
+                ("waraqapps.com", slideswaraq_engine::links::WEBSITE),
+                ("Send feedback", slideswaraq_engine::links::ISSUES),
+                ("Source on GitHub", slideswaraq_engine::links::GITHUB),
+            ]
             {
                 Link::new(tl!(label)).url(url).show(ui);
             }
         });
         Stack::new().sizing(Sizing::Content).show(ui, |ui, _| {
             Text::new(tl!("Appearance")).role(TypeRole::Heading).show(ui);
-            let dark = app.ui.brightness == crate::state::Brightness::Dark;
-            let entries = [Entry::new(false, "Light"), Entry::new(true, "Dark")];
-            if let Some(on) = Select::new(tl!("Appearance"), Bind::given(dark), &entries).show(ui).value() {
-                let _ = app.run("view.dark", json!({"on": on}));
+            let current = match app.ui.brightness {
+                crate::state::Brightness::Auto => "auto",
+                crate::state::Brightness::Light => "light",
+                crate::state::Brightness::Dark => "dark",
+            };
+            let entries = [Entry::new("auto", "Auto (system)"), Entry::new("light", "Light"), Entry::new("dark", "Dark")];
+            if let Some(mode) = Select::new(tl!("Appearance"), Bind::given(current), &entries).show(ui).value() {
+                let _ = match mode {
+                    "auto" => app.run("view.dark", json!({"mode": "auto"})),
+                    other => app.run("view.dark", json!({"on": other == "dark"})),
+                };
             }
         });
     });

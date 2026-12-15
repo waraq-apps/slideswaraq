@@ -371,6 +371,7 @@ impl SlideApp {
             // PLAN: plan error: InterfaceScale::apply is absent; runtime::frame::set_input applies this root Scale.
             let mut root = self.root.clone().scale(Scale::new(self.ui.ui_scale));
             root.mode = match self.ui.brightness {
+                crate::Brightness::Auto => waraq::theme::ModeChoice::System,
                 crate::Brightness::Light => waraq::theme::ModeChoice::Light,
                 crate::Brightness::Dark => waraq::theme::ModeChoice::Dark,
             };

@@ -93,7 +93,7 @@ pub struct UiState {
 impl Default for UiState {
     fn default() -> Self {
         UiState {
-            brightness: Brightness::Light,
+            brightness: Brightness::Auto,
             tab: "Home".into(),
             ribbon_collapsed: false,
             view: ViewMode::Normal,
@@ -182,8 +182,10 @@ pub const RECENT_MAX: usize = 12;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Brightness {
-    /// Light window surfaces.
+    /// Follows the system's light or dark setting.
     #[default]
+    Auto,
+    /// Light window surfaces.
     Light,
     /// Dark window surfaces.
     Dark,

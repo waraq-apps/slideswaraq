@@ -17,8 +17,12 @@ fn about_info() -> AboutInfo {
         build_version(),
     )
     .mark(AboutImage::svg(crate::flavor::app_name(), include_bytes!("../../../../assets/app-icon/slideswaraq-mark.svg")))
-    .links([AboutLink::new("waraqapps.com", links::APP_PAGE), AboutLink::new("Source on GitHub", links::GITHUB)])
-    .built_with(tl!("MIT OR Apache-2.0 · © 2026 Waraq · original authors: see the licenses folder"))
+    .links([
+        AboutLink::new("waraqapps.com", links::APP_PAGE),
+        AboutLink::new("Send feedback", links::ISSUES),
+        AboutLink::new("Source on GitHub", links::GITHUB),
+    ])
+    .built_with(tl!("MIT OR Apache-2.0 · © 2026 عارف أبورويس — Waraq · original authors: see the licenses folder"))
 }
 
 /// "Version X.Y.Z", with the build of [`build_version`].
