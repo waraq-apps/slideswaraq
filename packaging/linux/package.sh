@@ -49,7 +49,7 @@ case "$ARCH" in
   aarch64 | arm64) ARCH=aarch64; DEB_ARCH=arm64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-export SLIDESWARAQ_MAINTAINER="${SLIDESWARAQ_MAINTAINER:-SlidesWaraq maintainers <slideswaraq@storyteller.ai>}"
+export SLIDESWARAQ_MAINTAINER="${SLIDESWARAQ_MAINTAINER:-SlidesWaraq maintainers <support@waraqapps.com>}"
 IS_NIGHTLY=0
 if [[ "${SLIDESWARAQ_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
   IS_NIGHTLY=1

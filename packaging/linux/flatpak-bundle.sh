@@ -89,7 +89,7 @@ if [[ "$FLATPAK_ID" != "$APP_ID" ]]; then
     "$WORK/stage/share/icons/hicolor/256x256/apps/$FLATPAK_ID.png"
   # Flatpak starts `command`, and the desktop entry's Exec names the same launcher; the GUI sits
   # beside it in /app/bin, where the launcher looks first.
-  sed -e "s|ai\.storyteller\.slideswaraq|$FLATPAK_ID|g" \
+  sed -e "s|com\.waraqapps\.slideswaraq|$FLATPAK_ID|g" \
       -e 's|^command: slideswaraq$|command: slideswaraq-nightly|' \
       -e 's|^      - install -Dm755 bin/slideswaraq /app/bin/slideswaraq$|      - install -Dm755 bin/slideswaraq-bin /app/bin/slideswaraq-bin\n      - install -Dm755 bin/slideswaraq-nightly /app/bin/slideswaraq-nightly|' \
       -e 's|<binary>slideswaraq</binary>|<binary>slideswaraq-nightly</binary>|' \

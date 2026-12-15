@@ -13,7 +13,7 @@ release: 1
 section: editors
 priority: optional
 maintainer: ${SLIDESWARAQ_MAINTAINER}
-vendor: Learning Machines LLC
+vendor: Waraq
 homepage: https://waraqapps.com
 license: MIT OR Apache-2.0
 description: |-

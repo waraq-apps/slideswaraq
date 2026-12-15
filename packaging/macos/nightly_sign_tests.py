@@ -276,7 +276,7 @@ class Checks(unittest.TestCase):
                        DETAILS.replace("Timestamp=23 Nov 2026\n", "Signed Time=23 Nov 2026\n"),
                        "Identifier=slideswaraq-1234\nSignature=adhoc\nTeamIdentifier=not set\n",
                        DETAILS.replace("com.waraqapps.slideswaraq.nightly", "com.waraqapps.slideswaraq"),
-                       DETAILS.replace("com.waraqapps.slideswaraq.nightly", "aiXstorytellerXslideswaraqXnightly")):
+                       DETAILS.replace("com.waraqapps.slideswaraq.nightly", "comXwaraqappsXslideswaraqXnightly")):
             with self.subTest(broken=broken):
                 self.assertNotEqual(lib("mac_nightly_check_signature", broken, TEAM)[0], 0)
         self.assertNotEqual(lib("mac_nightly_check_signature", DETAILS, "ZZZZZ99999")[0], 0, "another team")
