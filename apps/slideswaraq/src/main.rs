@@ -62,6 +62,9 @@ struct App {
     _control: Option<Listening>,
     /// The licence lock; absent in tests.
     gate: Option<waraq_licence::ui::Gate>,
+    /// «يتوفر إصدار جديد»: a newer version on waraqapps.com, checked once a day in the background; the Hub
+    /// installs it. Absent in tests.
+    update_bar: Option<waraq_update_notice::ui::UpdateBar>,
 }
 
 impl eframe::App for App {
@@ -89,6 +92,9 @@ impl eframe::App for App {
             if slideswaraq_ui_egui::take_licence_request() {
                 gate.open_account();
             }
+        }
+        if let Some(bar) = self.update_bar.as_mut() {
+            let _ = bar.show(ui, waraq_update_notice::ui::Lang::from_tag(slideswaraq_ui_egui::i18n::current().code()));
         }
         self.app.ui(ui);
         self.panels.pump(Some(frame));
@@ -536,7 +542,8 @@ fn main() -> eframe::Result {
                 waraq_licence::Config::new("slides", env!("CARGO_PKG_VERSION")).policy(waraq_licence::LockPolicy::Refuse),
                 waraq_licence::ui::AppName::new("SlidesWaraq", "عروض ورق"),
             );
-            Ok(Box::new(App { app, panels, _control: listening, gate: Some(gate) }))
+            let update_bar = waraq_update_notice::ui::UpdateBar::for_program("slides", env!("CARGO_PKG_VERSION"), ctx);
+            Ok(Box::new(App { app, panels, _control: listening, gate: Some(gate), update_bar: Some(update_bar) }))
         }),
     );
     // The exit hook normally finished it already; this covers a start that never created a window.
@@ -583,7 +590,7 @@ mod tests {
         let counted = runs.clone();
         let install = InstallSpec::new(ShellInfo::default(), Arc::new(waraq::window::system::SystemWindows));
         let (platform, panels) = desktop_platform(install, Location::Memory, Wake::none(), Some(Box::new(move || counted.set(counted.get() + 1))));
-        let mut app = App { app: SlideApp::new(&ctx, platform).unwrap(), panels, _control: None, gate: None };
+        let mut app = App { app: SlideApp::new(&ctx, platform).unwrap(), panels, _control: None, gate: None, update_bar: None };
         assert_eq!(runs.get(), 0);
         app.app.leave();
         assert_eq!(runs.get(), 1);
