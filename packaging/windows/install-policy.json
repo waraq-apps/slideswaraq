@@ -30,6 +30,12 @@
     ],
     [
       "-1",
+      "Software\\Classes\\Applications\\slideswaraq.exe\\DefaultIcon",
+      "",
+      "[#SlideswaraqFileIcon]"
+    ],
+    [
+      "-1",
       "Software\\Classes\\Applications\\slideswaraq.exe\\SupportedTypes",
       ".slideswaraq",
       ""

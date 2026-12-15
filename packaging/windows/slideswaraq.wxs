@@ -46,6 +46,9 @@
     <ComponentGroup Id="SlideswaraqFiles" Directory="INSTALLFOLDER">
       <Component Id="SlideswaraqApp" Guid="D87EA444-41A4-4C19-922E-66D1A29461FF">
         <File Id="SlideswaraqNotice" Source="$(var.BinDir)\NOTICE" KeyPath="no" />
+        <!-- The file icon: the same Waraq logo as the exe, installed beside it. .pptx and the other types show it
+             through the ProgId and the application key below, not the exe's embedded resource. -->
+        <File Id="SlideswaraqFileIcon" Name="waraq-file.ico" Source="$(var.IconPath)" KeyPath="no" />
         <File Id="SlideswaraqExe" Source="$(var.BinDir)\slideswaraq.exe" KeyPath="yes">
           <!-- No Icon here, so the shortcut shows the icon embedded in slideswaraq.exe (build.rs). An
                MSI Icon is cached under %APPDATA%\Microsoft\Installer\{ProductCode}\, and every
@@ -58,7 +61,7 @@
         </File>
 
         <!-- .slideswaraq: SlidesWaraq's own format. -->
-        <ProgId Id="SlidesWaraq.Presentation" Description="SlidesWaraq Presentation" Icon="SlideswaraqExe" IconIndex="0">
+        <ProgId Id="SlidesWaraq.Presentation" Description="SlidesWaraq Presentation" Icon="SlideswaraqFileIcon" IconIndex="0">
           <Extension Id="slideswaraq" ContentType="application/x-slideswaraq">
             <Verb Id="open" Command="Open" TargetFile="SlideswaraqExe" Argument="&quot;%1&quot;" />
           </Extension>
@@ -67,6 +70,7 @@
         <!-- "Open with" for PowerPoint formats, without becoming the default. -->
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\slideswaraq.exe" Name="FriendlyAppName" Value="SlidesWaraq" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\slideswaraq.exe\shell\open\command" Value="&quot;[#SlideswaraqExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\slideswaraq.exe\DefaultIcon" Value="[#SlideswaraqFileIcon]" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\slideswaraq.exe\SupportedTypes" Name=".slideswaraq" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\slideswaraq.exe\SupportedTypes" Name=".pptx" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\slideswaraq.exe\SupportedTypes" Name=".potx" Value="" Type="string" />
