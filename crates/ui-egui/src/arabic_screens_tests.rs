@@ -21,6 +21,7 @@ fn window(language: &str) -> Harness<'static, SlideApp> {
         platform.host = waraq::host::Host::builder(waraq::host::AppInfo { id: "slideswaraq", name: "SlidesWaraq", version: env!("CARGO_PKG_VERSION") })
             .files(Arc::new(waraq::host::ScriptedFiles::new()))
             .i18n(crate::i18n::host_i18n())
+            .commands(crate::i18n::host_commands())
             .build();
     });
     h.run_steps(3);

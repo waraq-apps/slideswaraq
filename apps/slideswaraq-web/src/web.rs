@@ -73,6 +73,7 @@ pub fn start() {
                     let host = Host::builder(AppInfo { id: "slideswaraq", name: "SlidesWaraq", version: env!("CARGO_PKG_VERSION") })
                         .files(Arc::new(files))
                         .i18n(slideswaraq_ui_egui::i18n::host_i18n())
+                        .commands(slideswaraq_ui_egui::i18n::host_commands())
                         .build();
                     let wake = cc.egui_ctx.clone();
                     let (intake, drops) = FileIntake::new(Wake::new(move || wake.request_repaint()));

@@ -63,6 +63,21 @@ pub fn host_lang(lang: Lang) -> waraq_i18n::Lang {
     I18N.from_code(lang.code()).unwrap_or(waraq_i18n::Lang::EN)
 }
 
+/// Command labels for the host (the Keyboard Shortcuts window and anything else that asks the host): the app
+/// catalog's translation of the English label, in the interface language of the pass.
+pub struct CatalogCommands;
+
+impl waraq::host::Commands for CatalogCommands {
+    fn label(&self, _id: &str, english: &str) -> String {
+        t(english).to_string()
+    }
+}
+
+/// The commands the host is built with.
+pub fn host_commands() -> Arc<dyn waraq::host::Commands> {
+    Arc::new(CatalogCommands)
+}
+
 /// A new document's default title ("Presentation1") as the interface language names it.
 pub fn doc_title(title: &str) -> String {
     match title.strip_prefix("Presentation") {
