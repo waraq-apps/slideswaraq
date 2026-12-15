@@ -153,7 +153,7 @@ fn command_for(purpose: FilePurpose, name: &str, bytes: &[u8]) -> Result<&'stati
         FilePurpose::Open => open_command(name),
         FilePurpose::Infer => infer_command(name, bytes),
     };
-    cmd.ok_or_else(|| format!("{name}: SlidesWaraq can't open this kind of file"))
+    cmd.ok_or_else(|| format!("{name}: {} can't open this kind of file", crate::i18n::product_name()))
 }
 
 impl SlideApp {
@@ -234,7 +234,7 @@ impl SlideApp {
             "rtf" => ("rtf", "rtf", false),
             "slideswaraq" => ("slideswaraq", "slideswaraq", false),
             "gif" => ("gif", "gif", false),
-            other => return self.file_failure(format!("SlidesWaraq can't export “{other}”")),
+            other => return self.file_failure(format!("{} can't export “{other}”", crate::i18n::product_name())),
         };
         let suggested = self.suggested_name(ext);
         let files = match format {
@@ -836,7 +836,7 @@ impl SlideApp {
             // A file SlidesWaraq can't write (.pptm, a legacy .slidewaraq …) is never written in
             // place: Save asks for a new file instead, as an untitled document's Save does.
             let ext = Path::new(&name).extension().unwrap_or_default().to_string_lossy();
-            self.set_status(format!("SlidesWaraq can't save {original} in its file type; choose a name to save a copy as .{ext}"));
+            self.set_status(format!("{} can't save {original} in its file type; choose a name to save a copy as .{ext}", crate::i18n::product_name()));
             own = None;
         }
         let bytes = match save_bytes(&snapshot, format) {
@@ -1025,7 +1025,7 @@ impl SlideApp {
                     // A document is never written under a name whose type SlidesWaraq can't write
                     // (a Save As typed back to .pptm): its bytes would not be that type.
                     let format = writable_format_for_path(&out.to_string_lossy()).ok_or_else(|| {
-                        format!("SlidesWaraq can't save the file type of {}; it saves as .{}", out.display(), WRITABLE_EXTENSIONS.join(", ."))
+                        format!("{} can't save the file type of {}; it saves as .{}", crate::i18n::product_name(), out.display(), WRITABLE_EXTENSIONS.join(", ."))
                     })?;
                     if format == format_for_path(name) {
                         bytes

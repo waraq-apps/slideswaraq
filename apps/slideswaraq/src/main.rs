@@ -392,9 +392,21 @@ fn main() -> eframe::Result {
     #[cfg(not(all(unix, not(target_os = "macos"))))]
     let backend = Backend::from_env();
     let decision = decide_for(PREFIX, backend, if cfg!(target_os = "macos") { TitleBarPref::Integrated } else { TitleBarPref::System });
+    // The window and taskbar name come from the saved interface language, so they read «عروض ورق» from the first frame.
+    let early_settings = if std::env::var_os("SLIDESWARAQ_NO_PREFS").is_some() {
+        Location::Memory
+    } else {
+        app_dirs::config_dir().map_or(Location::Memory, Location::Dir)
+    };
+    let english_name = slideswaraq_ui_egui::os_window::name_for(slideswaraq_ui_egui::os_window::identity());
+    let window_title: &'static str = if slideswaraq_ui_egui::os_window::identity() == slideswaraq_ui_egui::os_window::LaunchIdentity::Stable {
+        Box::leak(slideswaraq_ui_egui::window_name(early_settings, english_name).into_boxed_str())
+    } else {
+        english_name
+    };
     let spec = AppSpec::new(
         slideswaraq_ui_egui::os_window::app_id(),
-        slideswaraq_ui_egui::os_window::name_for(slideswaraq_ui_egui::os_window::identity()),
+        window_title,
         Defaults::new([1440.0, 900.0], [900.0, 560.0]),
     )
     .shell_info(ShellInfo::default().backend(backend))
@@ -437,7 +449,7 @@ fn main() -> eframe::Result {
         nightly_session::finish_once(&exit_session, exit_notice.load(std::sync::atomic::Ordering::Relaxed));
     }));
     let result = eframe::run_native(
-        slideswaraq_ui_egui::os_window::name_for(slideswaraq_ui_egui::os_window::identity()),
+        window_title,
         options,
         Box::new(move |cc| {
             let ctx = &cc.egui_ctx;

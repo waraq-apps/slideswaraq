@@ -71,6 +71,11 @@ pub fn doc_title(title: &str) -> String {
     }
 }
 
+/// The app's own name in the interface language: «عروض ورق» in Arabic, the English name otherwise.
+pub fn product_name() -> &'static str {
+    if current().code() == "ar" { "عروض ورق" } else { crate::flavor::app_name() }
+}
+
 /// The `language` setting that follows the system.
 pub const AUTO: &str = "auto";
 

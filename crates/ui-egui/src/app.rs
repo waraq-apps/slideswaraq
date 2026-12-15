@@ -88,6 +88,44 @@ pub(crate) fn ui_fonts() -> waraq::ui::fonts::UiFonts<'static> {
         .egui_face("Hack", &[waraq::ui::fonts::FontRef::proportional()])
 }
 
+/// The settings store options for `location`: the portable or configured folder, and the legacy files.
+fn settings_options(location: waraq::settings::Location) -> waraq::settings::OpenOptions<crate::settings::DeckSettings> {
+    let mut options = waraq::settings::OpenOptions::<crate::settings::DeckSettings>::new(location);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use waraq::settings::Settings as _;
+        let portable = waraq::settings::Portable {
+            markers: crate::settings::DeckSettings::PORTABLE_MARKERS,
+            dir: crate::settings::DeckSettings::PORTABLE_DIR,
+        };
+        let resolved = waraq::settings::paths::resolve_named(
+            crate::settings::DeckSettings::APP_ID,
+            crate::settings::DeckSettings::FOLDER_NAME,
+            &portable,
+            &options.location,
+            &options.probe,
+        );
+        if let Some(dir) = resolved.dir {
+            options.location = waraq::settings::Location::Dir(dir.clone());
+            options.legacy = crate::settings::legacy(&dir);
+        } else {
+            options.location = waraq::settings::Location::Memory;
+        }
+    }
+    #[cfg(target_arch = "wasm32")]
+    if options.location != waraq::settings::Location::Memory {
+        options.legacy = crate::settings::legacy(std::path::Path::new(""));
+    }
+    options
+}
+
+/// The window and taskbar name before the window exists: «عروض ورق» when the saved (or default) interface language is Arabic.
+pub fn window_name(location: waraq::settings::Location, english: &'static str) -> String {
+    let (store, _) = waraq::settings::SettingsStore::open_with(settings_options(location));
+    let saved = store.get().clone().sanitized();
+    if crate::i18n::Lang::from_pref(&saved.ui.language).code() == "ar" { "عروض ورق".to_string() } else { english.to_string() }
+}
+
 impl SlideApp {
     /// Installs one window's runtime, fonts, host services and persisted preferences.
     pub fn new(ctx: &egui::Context, platform: Platform) -> Result<Self, AppError> {
@@ -98,32 +136,7 @@ impl SlideApp {
         embed::install(ctx, install, &fonts)?;
         host.clone().install(ctx);
 
-        let mut options = waraq::settings::OpenOptions::<crate::settings::DeckSettings>::new(location);
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            use waraq::settings::Settings as _;
-            let portable = waraq::settings::Portable {
-                markers: crate::settings::DeckSettings::PORTABLE_MARKERS,
-                dir: crate::settings::DeckSettings::PORTABLE_DIR,
-            };
-            let resolved = waraq::settings::paths::resolve_named(
-                crate::settings::DeckSettings::APP_ID,
-                crate::settings::DeckSettings::FOLDER_NAME,
-                &portable,
-                &options.location,
-                &options.probe,
-            );
-            if let Some(dir) = resolved.dir {
-                options.location = waraq::settings::Location::Dir(dir.clone());
-                options.legacy = crate::settings::legacy(&dir);
-            } else {
-                options.location = waraq::settings::Location::Memory;
-            }
-        }
-        #[cfg(target_arch = "wasm32")]
-        if options.location != waraq::settings::Location::Memory {
-            options.legacy = crate::settings::legacy(std::path::Path::new(""));
-        }
+        let options = settings_options(location);
         let (store, report) = waraq::settings::SettingsStore::open_with(options);
         // PLAN: assumed DeckSettings { ui: UiState, prefs: Prefs } (shell-w12)
         let saved = store.get().clone().sanitized();

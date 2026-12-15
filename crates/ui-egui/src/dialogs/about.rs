@@ -8,7 +8,7 @@ use crate::SlideApp;
 /// Product information shared by every opening of About.
 fn about_info() -> AboutInfo {
     AboutInfo::new(
-        crate::flavor::app_name(),
+        crate::i18n::product_name(),
         format!(
             "{}\n{}",
             tl!("Presentations and slide shows, rebuilt from scratch in pure Rust."),
@@ -16,7 +16,7 @@ fn about_info() -> AboutInfo {
         ),
         build_version(),
     )
-    .mark(AboutImage::svg(crate::flavor::app_name(), include_bytes!("../../../../assets/app-icon/slideswaraq-mark.svg")))
+    .mark(AboutImage::svg(crate::i18n::product_name(), include_bytes!("../../../../assets/app-icon/slideswaraq-mark.svg")))
     .links([
         AboutLink::new("waraqapps.com", links::APP_PAGE),
         AboutLink::new(tl!("Send feedback"), links::ISSUES),
