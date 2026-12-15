@@ -56,7 +56,6 @@ pub(crate) fn current(saved: &[(String, Vec<String>)]) -> Option<Arc<Overrides>>
 struct ShortcutsDlg {
     keymap: Option<Keymap>,
     state: DialogState,
-    options: Options,
     /// The overrides after the last edit, until the pump has copied them.
     pending: Option<Overrides>,
 }
@@ -79,7 +78,8 @@ impl StackDialog for ShortcutsDlg {
         let Some(keymap) = self.keymap.as_mut() else {
             return Some(DialogResult::Cancel);
         };
-        let shown = ShortcutsDialog::new(keymap).options(&self.options).show(ui, &mut self.state);
+        let options = Options::default();
+        let shown = ShortcutsDialog::new(keymap).options(&options).show(ui, &mut self.state);
         match shown.outcome {
             Some(Outcome::Changed) => {
                 self.pending = Some(keymap.overrides().clone());
@@ -94,8 +94,7 @@ impl StackDialog for ShortcutsDlg {
 
 /// Opens the dialog.
 pub(crate) fn open(_app: &mut SlideApp, _ctx: &Context, host: &mut DialogHost, _params: &Value) -> Result<Option<DialogId>, String> {
-    let options = Options::default();
-    Ok(Some(host.open(ShortcutsDlg { keymap: None, state: DialogState::new(), options, pending: None })))
+    Ok(Some(host.open(ShortcutsDlg { keymap: None, state: DialogState::new(), pending: None })))
 }
 
 /// Keeps the edits in the saved UI state, in the pass they are made and when the dialog closes.
