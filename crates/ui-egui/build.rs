@@ -72,9 +72,35 @@ const APP_CATALOG: &str = "deckwaraq.tsv";
 /// The shared catalogs name the app by its library name: write a copy under this app's name.
 fn branded(source: &std::path::Path, code: &str, file: &str) -> std::path::PathBuf {
     let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap_or_default()).join(format!("i18n-{code}-{file}"));
-    let written = std::fs::read_to_string(source).and_then(|t| std::fs::write(&out, t.replace("DeckWaraq", "SlidesWaraq")));
+    let written = std::fs::read_to_string(source).and_then(|t| std::fs::write(&out, overlaid(&t.replace("DeckWaraq", "SlidesWaraq"), code, file)));
     if let Err(e) = written {
         println!("cargo::error=copying {}: {e}", source.display());
+    }
+    out
+}
+
+/// The app catalog with this app's own rows (`i18n/<code>.tsv`) in place of waraq-i18n rows of the same
+/// context and source text, so a string can be fixed here before waraq-i18n has it.
+fn overlaid(text: &str, code: &str, file: &str) -> String {
+    if file != APP_CATALOG {
+        return text.to_string();
+    }
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("i18n").join(format!("{code}.tsv"));
+    println!("cargo::rerun-if-changed={}", path.display());
+    let Ok(own) = std::fs::read_to_string(&path) else { return text.to_string() };
+    let rows: Vec<&str> = own.lines().map(|l| l.trim_end_matches('\r')).filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
+    let key = |line: &str| -> String { line.splitn(3, '\t').take(2).collect::<Vec<_>>().join("\t") };
+    let own_keys: std::collections::HashSet<String> = rows.iter().map(|l| key(l)).collect();
+    let mut out = String::new();
+    for line in text.lines() {
+        if line.starts_with('#') || line.trim().is_empty() || !own_keys.contains(&key(line.trim_end_matches('\r'))) {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    for row in rows {
+        out.push_str(row);
+        out.push('\n');
     }
     out
 }

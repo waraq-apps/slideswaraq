@@ -246,7 +246,7 @@ pub(super) fn about(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
                 crate::state::Brightness::Light => "light",
                 crate::state::Brightness::Dark => "dark",
             };
-            let entries = [Entry::new("auto", "Auto (system)"), Entry::new("light", "Light"), Entry::new("dark", "Dark")];
+            let entries = [Entry::new("auto", tl!("Auto (system)")), Entry::new("light", tl!("Light")), Entry::new("dark", tl!("Dark"))];
             if let Some(mode) = Select::new(tl!("Appearance"), Bind::given(current), &entries).show(ui).value() {
                 let _ = match *mode {
                     "auto" => app.run("view.dark", json!({"mode": "auto"})),

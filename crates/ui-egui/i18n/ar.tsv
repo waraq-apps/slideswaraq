@@ -1,0 +1,15 @@
+# Arabic (ar) rows owned by SlidesWaraq; each replaces the same (context, source) row of the waraq-i18n catalog.
+# Columns, separated by a TAB: context, English source text, translation.
+@msg	About {app}	حول {app}
+@id	aboutDialog.title	حول {app}
+	Send feedback	إرسال ملاحظات
+	MIT OR Apache-2.0 · © 2026 عارف أبورويس — Waraq · original authors: see the licenses folder	MIT أو Apache-2.0 · © 2026 عارف أبورويس — ورق · المؤلفون الأصليون: انظر مجلد التراخيص
+@id	app.licence	الترخيص…
+@id	app.keyboardShortcuts	اختصارات لوحة المفاتيح…
+	Licence	الترخيص
+	Your plan, end date and account.	خطتك وتاريخ انتهائها وحسابك.
+	Keyboard Shortcuts	اختصارات لوحة المفاتيح
+	See every shortcut and change the keys.	اعرض كل الاختصارات وغيّر المفاتيح.
+	Auto (system)	تلقائي (النظام)
+	Presentations and slide shows, rebuilt from scratch in pure Rust.	تطبيق عروض تقديمية مكتوب بالكامل بلغة Rust
+	An open-source, clean-room project. Not affiliated with Microsoft.	مشروع مفتوح المصدر مبني من الصفر. لا علاقة له بشركة مايكروسوفت.

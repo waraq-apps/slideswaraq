@@ -19,8 +19,8 @@ fn about_info() -> AboutInfo {
     .mark(AboutImage::svg(crate::flavor::app_name(), include_bytes!("../../../../assets/app-icon/slideswaraq-mark.svg")))
     .links([
         AboutLink::new("waraqapps.com", links::APP_PAGE),
-        AboutLink::new("Send feedback", links::ISSUES),
-        AboutLink::new("Source on GitHub", links::GITHUB),
+        AboutLink::new(tl!("Send feedback"), links::ISSUES),
+        AboutLink::new(tl!("Source on GitHub"), links::GITHUB),
     ])
     .built_with(tl!("MIT OR Apache-2.0 · © 2026 عارف أبورويس — Waraq · original authors: see the licenses folder"))
 }
@@ -52,7 +52,7 @@ pub(crate) fn open(_app: &mut SlideApp, _ctx: &egui::Context, host: &mut DialogH
         Some("models") => AboutTab::Models,
         _ => AboutTab::About,
     };
-    Ok(Some(host.open(HostedAbout::new(about_info(), super::credits::credits()).layout(AboutLayout::Column).tab(tab))))
+    Ok(Some(host.open(HostedAbout::new(about_info(), super::credits::credits()).layout(AboutLayout::Listed).tab(tab))))
 }
 
 /// Opens each activated product or contributor link once, including across passes of a frame.
