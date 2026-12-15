@@ -215,8 +215,8 @@ pub(super) fn about(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
         Stack::new().wrap_width(WrapWidth::Column).show(ui, |ui, _| {
             Text::new(tl!("Product Information")).role(TypeRole::Heading).show(ui);
             Row::new().show(ui, |ui, _| {
-                Picture::svg(tl!("SlidesWaraq"), include_bytes!("../../../../assets/app-icon/slideswaraq-mark.svg")).show(ui);
-                Text::styled(vec![Span::new(tl!("SlidesWaraq")).strong()]).role(TypeRole::Display).show(ui);
+                Picture::new(crate::i18n::product_name(), 0x5157_4152_4151, &crate::brand_mark).show(ui);
+                Text::styled(vec![Span::new(crate::i18n::product_name()).strong()]).role(TypeRole::Display).show(ui);
             });
             Text::new(crate::dialogs::version_line()).shade(Shade::Muted).show(ui);
             Text::new(tl!("Open source under MIT OR Apache-2.0. Not affiliated with Microsoft.")).shade(Shade::Muted).show(ui);

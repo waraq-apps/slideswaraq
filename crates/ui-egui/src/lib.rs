@@ -326,3 +326,9 @@ static LICENCE_REQUEST: std::sync::atomic::AtomicBool = std::sync::atomic::Atomi
 pub fn take_licence_request() -> bool {
     LICENCE_REQUEST.swap(false, std::sync::atomic::Ordering::Relaxed)
 }
+
+/// The Waraq Slides logo as a raster for pictures (the shared SVG renderer does not draw the logo's embedded image):
+/// 128 x 128 straight-alpha RGBA, exported from the official master.
+pub(crate) fn brand_mark() -> egui::ColorImage {
+    egui::ColorImage::from_rgba_unmultiplied([128, 128], include_bytes!("../../../assets/app-icon/slideswaraq-mark-128.rgba"))
+}
