@@ -64,6 +64,7 @@ pub static UI_COMMANDS: &[UiCommand] = &[
     UiCommand { id: "app.checkUpdates", label: "Check for Updates…", params: "{}" },
     UiCommand { id: "app.palette", label: "Command Palette", params: "{}" },
     UiCommand { id: "app.preferences", label: "Preferences…", params: "{}" },
+    UiCommand { id: "app.licence", label: "Licence…", params: "{}" },
     UiCommand { id: "app.keyboardShortcuts", label: "Keyboard Shortcuts…", params: "{}" },
     UiCommand { id: "app.language", label: "Interface Language", params: "{language?: auto|en|de} → {language, current, available}" },
     UiCommand { id: "app.openDialog", label: "Open…", params: "{purpose?}" },
@@ -283,4 +284,4 @@ fn translate_labels(app: &SlideApp, states: &mut CommandStates) {
 }
 
 /// Commands admitted while no document is open.
-pub(crate) const START_SCREEN: &[&str] = &["app.openDialog", "app.palette", "app.preferences", "app.backstage", "file.new"];
+pub(crate) const START_SCREEN: &[&str] = &["app.openDialog", "app.palette", "app.preferences", "app.keyboardShortcuts", "app.licence", "app.backstage", "file.new"];

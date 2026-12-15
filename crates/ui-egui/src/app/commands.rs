@@ -296,6 +296,7 @@ impl SlideApp {
                 self.palette_open = true;
             }
             "app.preferences" => self.open_dialog("preferences", p.clone()),
+            "app.licence" => crate::LICENCE_REQUEST.store(true, std::sync::atomic::Ordering::Relaxed),
             "app.keyboardShortcuts" => self.open_dialog("shortcuts", json!({})),
             "app.language" => {
                 if let Some(v) = p.get("language") {

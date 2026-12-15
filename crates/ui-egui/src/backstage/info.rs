@@ -226,6 +226,9 @@ pub(super) fn about(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
             if task_row(ui, Icon::Help, "Keyboard Shortcuts", "Keyboard Shortcuts", "See every shortcut and change the keys.", true) {
                 let _ = app.run("app.keyboardShortcuts", json!({}));
             }
+            if task_row(ui, Icon::Help, "Licence", "Licence", "Your plan, end date and account.", true) {
+                let _ = app.run("app.licence", json!({}));
+            }
             for (label, url) in
                 [
                 ("waraqapps.com", slideswaraq_engine::links::WEBSITE),

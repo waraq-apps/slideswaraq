@@ -318,3 +318,11 @@ mod thumb_source_tests;
 mod ui_soak_tests;
 #[cfg(test)]
 mod units_tests;
+
+/// Set by the Licence command; the desktop shell takes it and opens its account window.
+static LICENCE_REQUEST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the Licence command ran since the last call.
+pub fn take_licence_request() -> bool {
+    LICENCE_REQUEST.swap(false, std::sync::atomic::Ordering::Relaxed)
+}
