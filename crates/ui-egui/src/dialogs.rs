@@ -54,6 +54,7 @@ use hyperlink::{common_click, current_link_of, link_covering};
 pub use language::selected_language;
 
 pub mod credits;
+pub mod shortcuts;
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) mod updates_ui;
 
@@ -235,6 +236,7 @@ pub(crate) fn open_now(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost,
         "quit" => closing::open(app, ctx, host, waraq::quit::CloseScope::Quit),
         "close" => closing::open(app, ctx, host, waraq::quit::CloseScope::Close),
         "about" => about::open(app, ctx, host, params),
+        "shortcuts" => shortcuts::open(app, ctx, host, params),
         "preferences" => preferences::open(app, ctx, host, params),
         "autocorrect" => preferences::open_autocorrect(app, ctx, host, params),
         _ => Err(format!("no dialog {id}")),
@@ -289,6 +291,7 @@ fn settle(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost, spelled: &mu
     find::pump(app, ctx, host);
     closing::pump(app, ctx, host);
     about::pump(app, ctx, host);
+    shortcuts::pump(app, ctx, host);
 }
 
 /// Advances dialogs inside the main window's single host lock for this pass.

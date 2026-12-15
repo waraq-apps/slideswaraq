@@ -368,6 +368,10 @@ impl SlideApp {
                         || catalog::START_SCREEN.contains(&command.id.as_str())
                 }))
                 .paste_reads_clipboard(true);
+            let commands = match crate::dialogs::shortcuts::current(&self.ui.shortcut_keys) {
+                Some(overrides) => commands.overrides(overrides),
+                None => commands,
+            };
             // PLAN: plan error: InterfaceScale::apply is absent; runtime::frame::set_input applies this root Scale.
             let mut root = self.root.clone().scale(Scale::new(self.ui.ui_scale));
             root.mode = match self.ui.brightness {

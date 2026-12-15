@@ -88,6 +88,8 @@ pub struct UiState {
     pub qat: Vec<qat::QatItem>,
     /// Interface language: [`crate::i18n::AUTO`] (follow the system) or a language code (`de`).
     pub language: String,
+    /// The user's keyboard shortcut changes: a command key and its chords as text.
+    pub shortcut_keys: Vec<(String, Vec<String>)>,
 }
 
 impl Default for UiState {
@@ -120,6 +122,7 @@ impl Default for UiState {
             comment_focus: None,
             qat: qat::defaults(),
             language: crate::i18n::AUTO.into(),
+            shortcut_keys: Vec::new(),
         }
     }
 }
