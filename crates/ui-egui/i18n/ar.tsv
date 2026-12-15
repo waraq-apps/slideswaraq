@@ -1,0 +1,15 @@
+# Arabic (ar) rows owned by SlidesWaraq until waraq-i18n has them; each replaces the same (context, source) row.
+# Columns, separated by a TAB: context, English source text, translation.
+	Meadow	مرج
+	Nocturne	ليلي
+	Lesson	درس
+	Pitch	عرض ترويجي
+	Field Notes	ملاحظات ميدانية
+	Quarterly	ربع سنوي
+	Evening Talk	حديث مسائي
+	A weekly check-in: what changed, what's stuck, and who does the next thing	متابعة أسبوعية: ما الذي تغيّر، وما الذي تعثّر، ومن يتولى الخطوة التالية
+	A short class that ends with the learner explaining the idea	درس قصير ينتهي بأن يشرح المتعلّم الفكرة بنفسه
+	A ten-minute conversation about one promise, not a tour of features	حديث من عشر دقائق عن وعد واحد، لا جولة في الميزات
+	What an outing set out to see, and what it actually found	ما أرادت الرحلة أن تراه، وما وجدته فعلًا
+	A report meant to be read aloud in half an hour	تقرير يُقرأ بصوت عالٍ في نصف ساعة
+	A public talk the audience can check on the way home	حديث عام يستطيع الجمهور التحقق منه في طريق العودة

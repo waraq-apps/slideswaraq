@@ -121,7 +121,7 @@ impl Default for UiState {
             grayscale: false,
             comment_focus: None,
             qat: qat::defaults(),
-            language: crate::i18n::AUTO.into(),
+            language: "ar".into(),
             shortcut_keys: Vec::new(),
         }
     }

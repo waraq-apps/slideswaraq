@@ -54,4 +54,7 @@ fn arabic_screens() {
     shot("07-preferences", Some(("app.preferences", json!({}))));
     shot("08-about", Some(("app.about", json!({}))));
     shot("09-backstage", Some(("app.backstage", json!({}))));
+    shot("10-shortcuts", Some(("app.keyboardShortcuts", json!({}))));
+    shot("11-new-page", Some(("app.backstage", json!({"page": "new"}))));
+    shot("12-info-page", Some(("app.backstage", json!({"page": "info"}))));
 }

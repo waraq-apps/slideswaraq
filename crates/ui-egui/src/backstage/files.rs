@@ -102,7 +102,7 @@ fn show_tiles(app: &mut SlideApp, ui: &mut Ui, label: &'static str, tiles: &[New
             return Tile::new("");
         };
         let theme = tile.theme.as_ref();
-        let face = Tile::new(tile.label.clone()).thumb(ThumbAspect::new(16, 9), move |cx, rect| match theme {
+        let face = Tile::new(crate::i18n::t(&tile.label).to_string()).thumb(ThumbAspect::new(16, 9), move |cx, rect| match theme {
             Some(theme) => crate::ribbon::paint_theme_tile(cx, rect, theme),
             None => {
                 // The thumbnail depicts document paper, independently of the interface theme.
@@ -112,7 +112,7 @@ fn show_tiles(app: &mut SlideApp, ui: &mut Ui, label: &'static str, tiles: &[New
                 ]);
             }
         });
-        if matches!(&tile.key, NewChoice::Template(_)) { face.tooltip(tile.detail.clone()) } else { face }
+        if matches!(&tile.key, NewChoice::Template(_)) { face.tooltip(crate::i18n::t(&tile.detail).to_string()) } else { face }
     });
     for event in out.response.events {
         if let CollectionEvent::Activate(choice) = event {

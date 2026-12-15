@@ -379,6 +379,7 @@ impl SlideApp {
                 crate::Brightness::Light => waraq::theme::ModeChoice::Light,
                 crate::Brightness::Dark => waraq::theme::ModeChoice::Dark,
             };
+            root.direction = if crate::i18n::Lang::from_pref(&self.ui.language).rtl() { waraq::i18n::Direction::Rtl } else { waraq::i18n::Direction::Ltr };
             root.values.set(waraq::ui::primitives::FlagMark::Wave);
             root.values.set(super::state::editor_zoom_scheme(ctx.pixels_per_point()));
             let mut input = FrameInput::new(root).commands(commands);

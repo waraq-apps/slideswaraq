@@ -63,6 +63,14 @@ pub fn host_lang(lang: Lang) -> waraq_i18n::Lang {
     I18N.from_code(lang.code()).unwrap_or(waraq_i18n::Lang::EN)
 }
 
+/// A new document's default title ("Presentation1") as the interface language names it.
+pub fn doc_title(title: &str) -> String {
+    match title.strip_prefix("Presentation") {
+        Some(n) if !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()) && current().code() == "ar" => format!("عرض تقديمي {n}"),
+        _ => title.to_string(),
+    }
+}
+
 /// The `language` setting that follows the system.
 pub const AUTO: &str = "auto";
 
@@ -103,6 +111,11 @@ impl Lang {
 
     pub fn code(self) -> &'static str {
         self.i18n().code(self.lang)
+    }
+
+    /// Whether the language is written right to left.
+    pub fn rtl(self) -> bool {
+        self.i18n().rtl(self.lang)
     }
 
     /// The language's name in itself (its `@id language.name` row), shown in the Preferences list.

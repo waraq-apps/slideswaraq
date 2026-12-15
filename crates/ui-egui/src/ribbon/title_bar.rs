@@ -12,11 +12,13 @@ use crate::icons::Icon;
 
 /// Shows the document title and command bars using the host's window frame.
 pub fn title_bar(app: &mut SlideApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
-    let text = app.session.active().map(|doc| doc.title().to_string()).unwrap_or_else(|| "SlidesWaraq".into());
+    let text = app.session.active().map(|doc| crate::i18n::doc_title(&doc.title())).unwrap_or_else(|| "SlidesWaraq".into());
     let dirty = app.session.active().is_some_and(|doc| doc.is_dirty());
     let title = if dirty { Title::unsaved(text).mark(UnsavedMark::Edited) } else { Title::new(text) };
     let dark = app.ui.brightness == crate::state::Brightness::Dark;
     let mut switch_appearance = false;
+    let mut switch_language: Option<&str> = None;
+    let app_language = app.ui.language.clone();
     // The bar under the OS frame still carries the document's title, centred.
     TitleBar::new().title_when_native().show_titled(
         ui,
@@ -31,10 +33,18 @@ pub fn title_bar(app: &mut SlideApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
                 .icon(Icon::CommentsBubble.id())
                 .icon_only()
                 .show(ui);
+            let arabic = crate::i18n::Lang::from_pref(&app_language).code() == "ar";
+            let (label, to) = if arabic { ("English", "en") } else { ("العربية", "ar") };
+            if Button::new(label.to_string()).variant(Variant::GHOST).show(ui).clicked() {
+                switch_language = Some(to);
+            }
             Button::command(CommandRef::new("show.fromCurrent")).label(tl!("  Present  ").trim()).variant(Variant::PRIMARY).show(ui);
             IconButton::command(Icon::Search.id(), "app.palette").label(tl!("Search commands")).show(ui);
         },
     );
+    if let Some(to) = switch_language {
+        let _ = app.run("app.language", json!({"language": to}));
+    }
     if switch_appearance {
         let _ = app.run("view.dark", json!({}));
     }
