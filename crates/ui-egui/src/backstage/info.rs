@@ -2,20 +2,18 @@ use super::{Backstage, Icon, Outcome, Page, SlideApp, Ui, Value, json};
 use crate::app::files::SaveOutcome;
 use waraq::behavior::ColumnWidth;
 use waraq::theme::variant::Tone;
-use waraq::ui::buttons::{Arrangement, Button, Link};
+use waraq::ui::buttons::{Arrangement, Button};
 use waraq::ui::contract::{
-    Bind, BodyCx, Entry, FieldLayout, Gap, LabelGap, LabelScheme, Props as _, Show as _, ShowContainer as _, Sizing, WrapWidth,
+    Bind, BodyCx, Entry, FieldLayout, Gap, LabelGap, LabelScheme, Props as _, Show as _, ShowContainer as _, WrapWidth,
 };
-use waraq::ui::display::{Picture, Shade, Text};
+use waraq::ui::display::{Shade, Text};
 use waraq::ui::form::{Field, FieldGroup};
 use waraq::ui::layout::CellAlign;
 use waraq::ui::layout_components::{Grid, Row, Stack};
-use waraq::ui::pickers::Select;
-use waraq::ui::primitives::Span;
 use waraq::ui::runtime::commands::{ClipItem, ClipboardHandle};
 use waraq::ui::runtime::env::{Overrides, with_env};
 use waraq::ui::runtime::focus;
-use waraq::ui::style::{TypeRole, Variant};
+use waraq::ui::style::TypeRole;
 use waraq::ui::text::TextField;
 
 /// Save As and Change File Type: (id for [`SlideApp::export_as`], label, detail).
@@ -207,52 +205,4 @@ pub(super) fn save_as(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs:
     if let Some((_, _, detail)) = SAVE_TYPES.iter().find(|entry| entry.0 == bs.file_type) {
         Text::new(tl!(*detail)).shade(Shade::Muted).show(ui);
     }
-}
-
-/// Product information, project links, credits and appearance preferences.
-pub(super) fn about(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
-    Row::new().wrap(true).show(ui, |ui, _| {
-        Stack::new().wrap_width(WrapWidth::Column).show(ui, |ui, _| {
-            Text::new(tl!("Product Information")).role(TypeRole::Heading).show(ui);
-            Row::new().show(ui, |ui, _| {
-                Picture::new(crate::i18n::product_name(), 0x5157_4152_4151, &crate::brand_mark).show(ui);
-                Text::styled(vec![Span::new(crate::i18n::product_name()).strong()]).role(TypeRole::Display).show(ui);
-            });
-            Text::new(crate::dialogs::version_line()).shade(Shade::Muted).show(ui);
-            Text::new(tl!("Open source under MIT OR Apache-2.0. Not affiliated with Microsoft.")).shade(Shade::Muted).show(ui);
-            if task_row(ui, Icon::Help, "Credits", "Credits", "The people and models who built SlidesWaraq.", true) {
-                let _ = app.run("app.about", json!({}));
-            }
-            if task_row(ui, Icon::Help, "Keyboard Shortcuts", "Keyboard Shortcuts", "See every shortcut and change the keys.", true) {
-                let _ = app.run("app.keyboardShortcuts", json!({}));
-            }
-            if task_row(ui, Icon::Help, "Licence", "Licence", "Your plan, end date and account.", true) {
-                let _ = app.run("app.licence", json!({}));
-            }
-            for (label, url) in
-                [
-                ("waraqapps.com", slideswaraq_engine::links::WEBSITE),
-                ("Send feedback", slideswaraq_engine::links::ISSUES),
-                ("Source on GitHub", slideswaraq_engine::links::GITHUB),
-            ]
-            {
-                Link::new(tl!(label)).url(url).show(ui);
-            }
-        });
-        Stack::new().sizing(Sizing::Content).show(ui, |ui, _| {
-            Text::new(tl!("Appearance")).role(TypeRole::Heading).show(ui);
-            let current = match app.ui.brightness {
-                crate::state::Brightness::Auto => "auto",
-                crate::state::Brightness::Light => "light",
-                crate::state::Brightness::Dark => "dark",
-            };
-            let entries = [Entry::new("auto", tl!("Auto (system)")), Entry::new("light", tl!("Light")), Entry::new("dark", tl!("Dark"))];
-            if let Some(mode) = Select::new(tl!("Appearance"), Bind::given(current), &entries).show(ui).value() {
-                let _ = match *mode {
-                    "auto" => app.run("view.dark", json!({"mode": "auto"})),
-                    other => app.run("view.dark", json!({"on": other == "dark"})),
-                };
-            }
-        });
-    });
 }

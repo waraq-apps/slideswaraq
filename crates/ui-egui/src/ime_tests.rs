@@ -154,9 +154,6 @@ fn ime_delete_surrounding_handles_chars_bytes_and_composition_undo() {
 
 #[test]
 fn opening_backstage_palette_and_modal_routes_are_explicitly_ineligible() {
-    use waraq::ui::runtime::env::WindowKey;
-    use waraq::ui::shell::WindowDialogs;
-
     let mut h = harness(Session::with_new());
     let title = h.state().session.active().unwrap().doc.slides[0].shapes[0].id.0;
     h.state_mut().run("text.edit", json!({"id": title})).unwrap();
@@ -176,10 +173,9 @@ fn opening_backstage_palette_and_modal_routes_are_explicitly_ineligible() {
             1 => h.state_mut().close_backstage(),
             2 => h.state_mut().palette_open = false,
             _ => {
-                // The request id "about" opens the framework's hosted About, keyed "help.about".
-                assert!(crate::dialogs::open_keys(&h.ctx).iter().any(|key| key == "help.about"));
-                let id = crate::dialogs::top_dialog(&h.ctx).unwrap();
-                assert!(WindowDialogs::of(&h.ctx, &WindowKey::main()).with(|host| host.cancel_by_id(&h.ctx, id)));
+                // The request id "about" opens the shared About of the Waraq programs.
+                assert!(h.state().dialogs.about.is_open());
+                h.state_mut().dialogs.about.close();
             }
         }
         // The old owner's interrupt goes out first, so the editor may publish a frame later.

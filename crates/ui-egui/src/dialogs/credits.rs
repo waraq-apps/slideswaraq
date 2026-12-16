@@ -3,8 +3,6 @@
 //! build.rs from contributors/contributors.json; nothing is
 //! read at run time.
 
-use waraq::ui::patterns::form_dialogs::{Contributor as AboutContributor, Credits, ModelCredit};
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Contributor {
     pub login: &'static str,
@@ -32,30 +30,3 @@ pub struct Model {
 }
 
 include!(concat!(env!("OUT_DIR"), "/credits.rs"));
-
-/// Credits from the baked, consent-checked records, with explicit contributor profile links.
-pub(crate) fn credits() -> Credits {
-    let contributors: Vec<_> = CONTRIBUTORS
-        .iter()
-        .map(|record| {
-            let mut contributor = AboutContributor::new(record.login)
-                .profile(format!("https://github.com/{}", record.login))
-                .counts(record.prs, record.commits)
-                .lines(record.lines_added, record.lines_deleted)
-                .binary(record.binary_added, record.binary_deleted)
-                .active(record.first_commit, record.last_commit);
-            if let Some(name) = record.display_name {
-                contributor = contributor.display_name(name);
-            }
-            if let Some(name) = record.real_name {
-                contributor = contributor.real_name(name);
-            }
-            contributor
-        })
-        .collect();
-    let models: Vec<_> = MODELS
-        .iter()
-        .map(|record| ModelCredit::new(record.company, record.model, record.version).work(record.commits, record.lines_added, record.lines_deleted))
-        .collect();
-    Credits::new(contributors, models, TOTAL_COMMITS)
-}

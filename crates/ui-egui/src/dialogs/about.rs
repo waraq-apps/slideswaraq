@@ -1,31 +1,67 @@
-use waraq::ui::dialog::{DialogHost, DialogId};
-use waraq::ui::patterns::form_dialogs::{AboutImage, AboutInfo, AboutLayout, AboutLink, AboutTab, HostedAbout};
-use slideswaraq_engine::links;
-use serde_json::Value;
+//! Help > About: the one dialog of the Waraq programs (waraq-about), with what this program says of itself.
 
-use crate::SlideApp;
+use egui::{Context, TextureHandle, TextureOptions, load::SizedTexture, vec2};
+use waraq_about::{AboutDialog, AboutInfo, Lang};
 
-/// Product information shared by every opening of About.
-fn about_info() -> AboutInfo {
-    AboutInfo::new(
-        crate::i18n::product_name(),
-        format!(
-            "{}\n{}",
-            tl!("Presentations and slide shows, rebuilt from scratch in pure Rust."),
-            tl!("An open-source, clean-room project. Not affiliated with Microsoft.")
-        ),
-        build_version(),
-    )
-    .mark(AboutImage::svg(crate::i18n::product_name(), include_bytes!("../../../../assets/app-icon/slideswaraq-mark.svg")))
-    .links([
-        AboutLink::new("waraqapps.com", links::APP_PAGE),
-        AboutLink::new(tl!("Send feedback"), links::ISSUES),
-        AboutLink::new(tl!("Source on GitHub"), links::GITHUB),
-    ])
-    .built_with(tl!("MIT OR Apache-2.0 · © 2026 عارف أبورويس — Waraq · original authors: see the licenses folder"))
+/// The dialog and what it keeps between passes.
+#[derive(Default)]
+pub(crate) struct About {
+    dialog: AboutDialog,
+    mark: Option<TextureHandle>,
+    licences: Option<String>,
 }
 
-/// "Version X.Y.Z", with the build of [`build_version`].
+impl About {
+    pub(crate) fn open(&mut self) {
+        self.dialog.open();
+    }
+
+    pub(crate) fn close(&mut self) {
+        self.dialog.close();
+    }
+
+    pub(crate) fn is_open(&self) -> bool {
+        self.dialog.is_open()
+    }
+
+    /// Draws the dialog while it is open.
+    pub(crate) fn show(&mut self, ctx: &Context) {
+        if !self.dialog.is_open() {
+            return;
+        }
+        let mark = self.mark.get_or_insert_with(|| ctx.load_texture("slideswaraq-about-mark", crate::brand_mark(), TextureOptions::LINEAR));
+        let version = build_version();
+        let info = AboutInfo {
+            name_ar: "عروض ورق",
+            name_en: "SlidesWaraq",
+            version: &version,
+            line_ar: "العروض التقديمية",
+            line_en: "Presentations",
+            mark: Some(SizedTexture::new(mark.id(), vec2(96.0, 96.0))),
+            licences: self.licences.get_or_insert_with(licence_texts),
+        };
+        let lang = if crate::i18n::current().rtl() { Lang::Ar } else { Lang::En };
+        self.dialog.show(ctx, &info, lang);
+    }
+}
+
+/// The licence texts and notices of the `licenses` folder beside the program, word for word. Read at
+/// run time: they name the upstream authors, and the program file carries none of those names.
+fn licence_texts() -> String {
+    let folder = std::env::current_exe().ok().and_then(|exe| exe.parent().map(|dir| dir.join("licenses")));
+    let texts: Vec<String> = folder
+        .iter()
+        .flat_map(|folder| ["NOTICE", "LICENSE-MIT", "LICENSE-APACHE"].map(|name| folder.join(name)))
+        .filter_map(|path| std::fs::read_to_string(path).ok())
+        .collect();
+    if texts.is_empty() {
+        "The licence texts and notices are in the licenses folder beside the program.".to_owned()
+    } else {
+        texts.join("\n\n")
+    }
+}
+
+/// "Version X.Y.Z", with the build of `build_version`.
 pub fn version_line() -> String {
     format!("Version {}", build_version())
 }
@@ -43,21 +79,4 @@ fn build_version() -> String {
         (None, None) => {}
     }
     s
-}
-
-/// Opens the product information or the requested credits tab.
-pub(crate) fn open(_app: &mut SlideApp, _ctx: &egui::Context, host: &mut DialogHost, params: &Value) -> Result<Option<DialogId>, String> {
-    let tab = match params.get("tab").and_then(Value::as_str) {
-        Some("contributors") => AboutTab::Contributors,
-        Some("models") => AboutTab::Models,
-        _ => AboutTab::About,
-    };
-    Ok(Some(host.open(HostedAbout::new(about_info(), super::credits::credits()).layout(AboutLayout::Listed).tab(tab))))
-}
-
-/// Opens each activated product or contributor link once, including across passes of a frame.
-pub(crate) fn pump(app: &mut SlideApp, _ctx: &egui::Context, host: &mut DialogHost) {
-    if let Some(url) = host.get_mut::<HostedAbout>().and_then(HostedAbout::take_link) {
-        app.open_url(&url);
-    }
 }

@@ -117,7 +117,6 @@ fn every_page_renders() {
         (Page::Print, "Print Hidden Slides"),
         (Page::Export, "Create PDF Document"),
         (Page::Account, "No account is signed in"),
-        (Page::About, "Credits"),
     ];
     for (shown, marker) in checks {
         h.state_mut().run("app.backstage", json!({"page": shown.id()})).unwrap();

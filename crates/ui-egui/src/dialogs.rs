@@ -2,7 +2,7 @@
 
 use waraq::automation::{dialogs as automation, protocol::Params};
 use waraq::ui::dialog::{DialogHost, DialogId, DialogResult, StackDialog, UnsavedChangesDialog};
-use waraq::ui::patterns::form_dialogs::{HostedAbout, HostedListManager, HostedParamDialog, ParamResult};
+use waraq::ui::patterns::form_dialogs::{HostedListManager, HostedParamDialog, ParamResult};
 use waraq::ui::runtime::env::{Label, WindowKey};
 use waraq::ui::shell::WindowDialogs;
 use egui::Context;
@@ -54,6 +54,10 @@ use hyperlink::{common_click, current_link_of, link_covering};
 pub use language::selected_language;
 
 pub mod credits;
+/// Whether the shared About is on screen, for the keyboard and canvas gates that only hold a context.
+fn about_flag() -> egui::Id {
+    egui::Id::unique("slideswaraq-about-open")
+}
 pub mod shortcuts;
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) mod updates_ui;
@@ -84,6 +88,8 @@ mod theme_fonts_tests;
 pub(crate) struct DialogState {
     /// Opens waiting for the main window's host.
     pub requests: Vec<DialogRequest>,
+    /// Help > About.
+    pub(crate) about: about::About,
     /// Unapplied Paragraph values held during a Tabs round trip.
     pub paragraph_draft: Option<waraq::text::ui::character::ParagraphFormat>,
     /// Document locations corresponding to the spelling dialog's items.
@@ -193,7 +199,6 @@ fn matching_dialog(host: &DialogHost, key: &str) -> Option<DialogId> {
         "spelling" => typed_id::<waraq::text::ui::spelling::CheckSpellingDialog>(host),
         "find" => typed_id::<waraq::text::ui::find::FindReplaceDialog>(host),
         "quit" | "close" => typed_id::<UnsavedChangesDialog>(host),
-        "about" => typed_id::<HostedAbout>(host),
         _ => host.open_dialogs().into_iter().find(|dialog| dialog.key.as_deref() == Some(key)).map(|dialog| dialog.id),
     }
 }
@@ -235,7 +240,11 @@ pub(crate) fn open_now(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost,
         "find" => find::open(app, ctx, host, params),
         "quit" => closing::open(app, ctx, host, waraq::quit::CloseScope::Quit),
         "close" => closing::open(app, ctx, host, waraq::quit::CloseScope::Close),
-        "about" => about::open(app, ctx, host, params),
+        "about" => {
+            app.dialogs.about.open();
+            ctx.data_mut(|data| data.insert_temp(about_flag(), true));
+            Ok(None)
+        }
         "shortcuts" => shortcuts::open(app, ctx, host, params),
         "preferences" => preferences::open(app, ctx, host, params),
         "autocorrect" => preferences::open_autocorrect(app, ctx, host, params),
@@ -290,7 +299,6 @@ fn settle(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost, spelled: &mu
     accessibility::pump(app, ctx, host);
     find::pump(app, ctx, host);
     closing::pump(app, ctx, host);
-    about::pump(app, ctx, host);
     shortcuts::pump(app, ctx, host);
 }
 
@@ -324,6 +332,9 @@ pub(crate) fn pump(app: &mut SlideApp, ctx: &Context) {
         #[cfg(not(target_arch = "wasm32"))]
         updates_ui::run(app, ctx, host);
     });
+    app.dialogs.about.show(ctx);
+    let shown = app.dialogs.about.is_open();
+    ctx.data_mut(|data| data.insert_temp(about_flag(), shown));
 }
 
 /// Handles dialog automation on the same host as pointer and keyboard interaction.
@@ -396,7 +407,7 @@ fn current_fields(host: &DialogHost, id: DialogId) -> Value {
 
 /// The dialog key `id` opened under: the typed dialogs' own, or the key a form carries.
 fn dialog_key(host: &DialogHost, id: DialogId) -> Option<String> {
-    ["paragraph", "tabs", "hyperlink", "customShow", "spelling", "find", "quit", "about"]
+    ["paragraph", "tabs", "hyperlink", "customShow", "spelling", "find", "quit"]
         .into_iter()
         .find(|key| matching_dialog(host, key) == Some(id))
         .map(str::to_owned)
@@ -410,7 +421,8 @@ pub(crate) fn inspect(ctx: &Context) -> Value {
 
 /// Reports whether the main window has a hosted modal.
 pub(crate) fn modal_open(ctx: &Context) -> bool {
-    WindowDialogs::of(ctx, &WindowKey::main()).with(|host| host.shows_modal())
+    ctx.data(|data| data.get_temp::<bool>(about_flag())) == Some(true)
+        || WindowDialogs::of(ctx, &WindowKey::main()).with(|host| host.shows_modal())
 }
 
 /// Returns the main window's top hosted dialog id.

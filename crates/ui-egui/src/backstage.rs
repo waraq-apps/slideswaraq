@@ -2,7 +2,8 @@
 //! With no document it is the start screen, showing the same Home page.
 //!
 //! A side menu in the app's colour, on the reading start, picks a page (Home, New, Open, Info, Save As,
-//! Print, Export, Account, About); Save, Close, Options and Waraq Programs act at once. Every action runs an existing command through
+//! Print, Export, Account); About,
+//! Save, Close, Options and Waraq Programs act at once. Every action runs an existing command through
 //! [`SlideApp::run`] or one of the app's file helpers ([`SlideApp::export_as`],
 //! [`SlideApp::print_pdf`], [`SlideApp::save_as_dialog`]); the state here is UI-only and never
 //! saved. Recent presentations are listed by path: nothing on disk is read until one is picked.
@@ -30,7 +31,7 @@ use account::account;
 pub use files::split_path;
 use files::{home, new_page, open_page};
 pub use info::SAVE_TYPES;
-use info::{PROPERTIES, about, commit_props, info, save_as};
+use info::{PROPERTIES, commit_props, info, save_as};
 use print::{export, print};
 pub use print::{print_page_size, print_params, print_slides};
 
@@ -53,14 +54,12 @@ pub enum Page {
     Export,
     /// The signed-in account and its licence.
     Account,
-    /// Product information and appearance settings.
-    About,
 }
 
 impl Page {
     /// Every File page accepted by the automation command.
-    pub const ALL: [Page; 9] =
-        [Page::Home, Page::New, Page::Open, Page::Info, Page::SaveAs, Page::Print, Page::Export, Page::Account, Page::About];
+    pub const ALL: [Page; 8] =
+        [Page::Home, Page::New, Page::Open, Page::Info, Page::SaveAs, Page::Print, Page::Export, Page::Account];
 
     /// The id `app.backstage {page}` takes.
     pub fn id(self) -> &'static str {
@@ -73,7 +72,6 @@ impl Page {
             Page::Print => "print",
             Page::Export => "export",
             Page::Account => "account",
-            Page::About => "about",
         }
     }
 
@@ -94,7 +92,6 @@ impl Page {
             Page::Print => "Print",
             Page::Export => "Export",
             Page::Account => "Account",
-            Page::About => "About",
         }
     }
 
@@ -108,7 +105,6 @@ impl Page {
             Page::Print => Icon::Print,
             Page::Export => Icon::Export,
             Page::Account => Icon::Account,
-            Page::About => Icon::Help,
         }
     }
 
@@ -129,6 +125,8 @@ pub enum Nav {
     Close,
     /// Opens preferences above the File view.
     Options,
+    /// Opens Help > About.
+    About,
     /// Opens the Waraq programs' page in the browser.
     Apps,
 }
@@ -140,6 +138,7 @@ impl Nav {
             Nav::Save => "Save",
             Nav::Close => "Close",
             Nav::Options => "Options",
+            Nav::About => "About",
             Nav::Apps => "Waraq Programs",
         }
     }
@@ -150,6 +149,7 @@ impl Nav {
             Nav::Save => Icon::Save,
             Nav::Close => Icon::File,
             Nav::Options => Icon::Settings,
+            Nav::About => Icon::Help,
             Nav::Apps => Icon::Grid,
         }
     }
@@ -163,7 +163,7 @@ pub fn entries(has_doc: bool) -> (Vec<Nav>, Vec<Nav>, Vec<Nav>) {
     } else {
         Vec::new()
     };
-    (first, document, vec![Nav::Page(Page::Account), Nav::Options, Nav::Page(Page::About), Nav::Apps])
+    (first, document, vec![Nav::Page(Page::Account), Nav::Options, Nav::About, Nav::Apps])
 }
 
 /// Print page: which slides.
@@ -306,6 +306,10 @@ fn act(app: &mut SlideApp, nav: Nav, current: Page) -> Option<Page> {
             let _ = app.run("app.preferences", json!({}));
             Some(current)
         }
+        Nav::About => {
+            let _ = app.run("app.about", json!({}));
+            Some(current)
+        }
         Nav::Apps => {
             app.open_url(crate::WARAQ_SITE);
             Some(current)
@@ -375,8 +379,6 @@ pub(crate) fn page(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
             Page::Print => print(app, ui, cx, &mut bs),
             // PLAN: assumed export(app, ui, cx, bs) (shell-w8)
             Page::Export => export(app, ui, cx, &mut bs),
-            // PLAN: assumed about(app, ui, cx) (shell-w8)
-            Page::About => about(app, ui, cx),
             Page::Account => account(app, ui),
                     }
                     if matches!(bs.page, Page::Home | Page::Account) {
