@@ -1,6 +1,6 @@
 //! Help > About: the one dialog of the Waraq programs (waraq-about), with what this program says of itself.
 
-use egui::{Context, TextureHandle, TextureOptions, load::SizedTexture, vec2};
+use egui::{Context, FontData, FontFamily, FontInsert, FontPriority, InsertFontFamily, TextureHandle, TextureOptions, load::SizedTexture, vec2};
 use waraq_about::{AboutDialog, AboutInfo, Lang};
 
 /// The dialog and what it keeps between passes.
@@ -26,7 +26,7 @@ impl About {
 
     /// Draws the dialog while it is open.
     pub(crate) fn show(&mut self, ctx: &Context) {
-        if !self.dialog.is_open() {
+        if !self.dialog.is_open() || !fonts_ready(ctx) {
             return;
         }
         let mark = self.mark.get_or_insert_with(|| ctx.load_texture("slideswaraq-about-mark", crate::brand_mark(), TextureOptions::LINEAR));
@@ -43,6 +43,29 @@ impl About {
         let lang = if crate::i18n::current().rtl() { Lang::Ar } else { Lang::En };
         self.dialog.show(ctx, &info, lang);
     }
+}
+
+/// The shared dialog asks for its weights by family name, and egui panics on a family it has no
+/// faces for. Where the installed fonts lack them, they get the interface faces; true once a pass
+/// has them.
+fn fonts_ready(ctx: &Context) -> bool {
+    const WEIGHTS: [&str; 4] = ["wq-regular", "wq-medium", "wq-semibold", "wq-bold"];
+    let faces: Option<Vec<(String, FontData)>> = ctx.fonts(|fonts| {
+        let definitions = fonts.definitions();
+        if WEIGHTS.iter().all(|weight| definitions.families.contains_key(&FontFamily::Name((*weight).into()))) {
+            return None;
+        }
+        let interface = definitions.families.get(&FontFamily::Proportional).into_iter().flatten();
+        Some(interface.filter_map(|name| definitions.font_data.get(name).map(|data| (name.clone(), (**data).clone()))).collect())
+    });
+    let Some(faces) = faces else { return true };
+    for (name, data) in faces {
+        let families = WEIGHTS.map(|weight| InsertFontFamily { family: FontFamily::Name(weight.into()), priority: FontPriority::Lowest });
+        // A new name: egui ignores a face it already holds.
+        ctx.add_font(FontInsert { name: format!("wq-{name}"), data, families: families.to_vec() });
+    }
+    ctx.request_repaint();
+    false
 }
 
 /// The licence texts and notices of the `licenses` folder beside the program, word for word. Read at

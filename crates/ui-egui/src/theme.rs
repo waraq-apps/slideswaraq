@@ -224,11 +224,6 @@ pub fn font_definitions(extra: &[std::sync::Arc<slideswaraq_fonts::FontFace>]) -
         }
     }
     add_fallback_faces(&mut defs, extra);
-    // The shared About dialog asks for these weights by name.
-    for (name, like) in [("wq-regular", FontFamily::Proportional), ("wq-medium", FontFamily::Proportional), ("wq-semibold", FontFamily::Name("bold".into())), ("wq-bold", FontFamily::Name("bold".into()))] {
-        let chain = defs.families.get(&like).cloned().unwrap_or_default();
-        defs.families.insert(FontFamily::Name(name.into()), chain);
-    }
     // The Japanese interface face (the first one when Inter isn't embedded) hints its en and em
     // dashes, bars thinner than a pixel, down to nothing, so they drew as gaps in interface text;
     // unhinted, they draw.
