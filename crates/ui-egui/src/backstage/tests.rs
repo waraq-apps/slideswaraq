@@ -22,6 +22,8 @@ fn harness(session: Session, files: Arc<ScriptedFiles>) -> Harness<'static, Slid
         Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_step_dt(1.0 / 60.0),
         |platform| platform.host = platform.host.with_files(files),
     );
+    // The interface starts in Arabic; these tests find things by their English names.
+    h.state_mut().ui.language = "en".into();
     h.run_steps(8);
     h
 }
