@@ -34,6 +34,7 @@ fn window(language: &str) -> Harness<'static, SlideApp> {
         name: "مستخدم ورق".into(),
         email: "user@example.com".into(),
         days_left: Some(28),
+        end: Some("2027-01-13".into()),
         owner: false,
     });
     h.run_steps(4);

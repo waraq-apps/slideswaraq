@@ -105,6 +105,7 @@ impl eframe::App for App {
                 name: status.name.clone(),
                 email: status.email.clone(),
                 days_left: status.days_left,
+                end: status.end.clone(),
                 owner: status.owner,
             });
         }

@@ -20,6 +20,8 @@ pub struct AccountInfo {
     pub email: String,
     /// Days left in the licence, when it has an end.
     pub days_left: Option<i64>,
+    /// The licence's last day, `YYYY-MM-DD`, when it has one.
+    pub end: Option<String>,
     /// The owner's account: the licence has no end.
     pub owner: bool,
 }
@@ -47,6 +49,9 @@ pub(super) fn account(app: &mut SlideApp, ui: &mut Ui) {
         field(ui, tl!("Name"), &info.name);
         field(ui, tl!("E-mail"), &info.email);
         field(ui, tl!("Licence"), &days_text(&info));
+        if let Some(end) = info.end.as_deref().filter(|_| !info.owner) {
+            field(ui, tl!("End date"), end);
+        }
     } else {
         let _ = Text::new(tl!("No account is signed in on this device.")).show(ui);
     }
