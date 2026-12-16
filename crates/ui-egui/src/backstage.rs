@@ -339,23 +339,22 @@ pub(crate) fn page(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
     let bottom = view_entries(bottom);
     // Measuring does not consume the request: the real pass takes it once.
     let focus_shown = !waraq::ui::runtime::measure::active(ui.ctx()) && std::mem::take(&mut bs.focus_shown);
-    let mut view = BackstageView::new(Nav::Page(bs.page))
-        .back(has_doc)
-        .back_look(BackLook::Glyph)
-        .group(&first)
-        .group(&document)
-        .bottom(&bottom)
-        .focus_shown(focus_shown);
     let mut out = Outcome::default();
     let dark = ui.visuals().dark_mode;
     app.licence_notice(ui);
-    let mut view = Some(view);
     let shown = Stack::new()
         .theme(side::menu(dark))
         .fill()
         .show(ui, |ui, cx| {
-            let view = view.take()?;
-            Some(view.show(ui, cx, |ui, _| {
+            // Built here: the stack may run this twice, to measure and then to draw.
+            let view = BackstageView::new(Nav::Page(bs.page))
+                .back(has_doc)
+                .back_look(BackLook::Glyph)
+                .group(&first)
+                .group(&document)
+                .bottom(&bottom)
+                .focus_shown(focus_shown);
+            view.show(ui, cx, |ui, _| {
                 Stack::new().theme(side::page(dark)).fill_width().gap(Gap::PageSection).show(ui, |ui, cx| {
                     // Drawn here, in the page's colours; the view's own heading would take the menu's.
                     let _ = Text::new(tl!(bs.page.label())).role(TypeRole::Title).show(ui);
@@ -383,11 +382,10 @@ pub(crate) fn page(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
                         app.licence_footer(ui);
                     }
                 });
-            }))
+            })
         })
         .inner;
-    // The stack and the view each may not run: two layers to see through.
-    match shown.flatten().and_then(|shown| shown.event) {
+    match shown.and_then(|shown| shown.event) {
         Some(BackstageEvent::Show(Nav::Page(page))) => bs.go(page),
         Some(BackstageEvent::Act(nav)) => {
             commit_props(app, &bs);

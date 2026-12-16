@@ -254,6 +254,17 @@ jobs:
           path: ${{ steps.pack.outputs.zip }}
           if-no-files-found: error
           retention-days: 3
+      # How this egui lays out and places the caret in Arabic (the suite's shared check). After the
+      # package is kept, so a finding does not lose the build.
+      - uses: actions/checkout@v4
+        with:
+          repository: waraq-apps/waraq-libs
+          ref: arabic-check-v1
+          path: .waraq-libs
+          persist-credentials: false
+      - name: Arabic render check
+        shell: bash
+        run: bash .waraq-libs/tools/arabic-check/run.sh Cargo.toml
 
   release:
     name: GitHub release
