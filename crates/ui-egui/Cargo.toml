@@ -35,7 +35,7 @@ web-time = { workspace = true }
 waraq = { workspace = true, features = ["update", "automation-agents", "control-agents"] }
 waraq-update = { workspace = true }
 # Help > Check for Updates asks waraqapps.com through it (waraq-libs crates/update-notice), with the Hub's identity.
-waraq-update-notice = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-update-notice", default-features = false }
+waraq-update-notice = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-update-notice", default-features = false }
 
 [dev-dependencies]
 waraq = { workspace = true, features = ["screen-testing"] }
