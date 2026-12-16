@@ -1,5 +1,7 @@
-//! One background check at start-up (and on demand from Help) for a newer release, and the modal
-//! prompt that offers to update and restart. The flow itself is `waraq::update::updater::Updater`.
+//! Help > Check for Updates… and its dialog. The flow is `waraq::update::updater::Updater`, which asks
+//! waraqapps.com (with the Hub's identity, through `waraq-update-notice`) instead of GitHub. The check at
+//! start-up is the in-app update bar's (`waraq_update_notice::ui::UpdateBar`, drawn by the app): the
+//! updater runs no check of its own at start. Updates are installed by Waraq Hub.
 
 use waraq::ui::dialog::{DialogHost, DialogResult};
 use waraq::ui::runtime::windows::{WindowAction, WindowHost};
@@ -28,12 +30,30 @@ pub(crate) struct Runtime {
 impl Default for Runtime {
     fn default() -> Self {
         Self {
-            updater: Updater::new(&crate::UPDATE_APP, VERSION),
+            updater: Updater::new(&crate::UPDATE_APP, VERSION).with_source(site_check()),
             enabled: false,
             check_requested: false,
             stable_services: crate::os_window::stable_services_allowed(),
         }
     }
+}
+
+/// Help > Check for Updates… asks waraqapps.com now (the bar's daily rule does not hold it back) and gets
+/// what the Hub would install. The release has no files: the program never downloads the site's files
+/// itself; its page is the site's, which [`apply_action`] opens through the Hub.
+fn site_check() -> updater::CheckSource {
+    let cfg = waraq_update_notice::Config::new("slides", VERSION);
+    std::sync::Arc::new(move || {
+        let found = waraq_update_notice::ask_now(&cfg).map_err(waraq::update::CheckError::Failed)?;
+        Ok(found.map(|u| waraq::update::Release {
+            tag: format!("v{}", u.version),
+            version: waraq::update::parse_version(&u.version),
+            name: format!("SlidesWaraq {}", u.version),
+            html_url: waraq_update_notice::update_page(&cfg),
+            notes: u.notes,
+            ..Default::default()
+        }))
+    })
 }
 
 pub(crate) fn enable(app: &mut SlideApp) {
@@ -65,10 +85,10 @@ pub(crate) fn tick(app: &mut SlideApp, ctx: &egui::Context) {
     if !rt.stable_services {
         return;
     }
-    if std::mem::take(&mut rt.check_requested) {
+    // The check at start-up is the update bar's; the updater checks when Help asks (and only in the
+    // desktop app, which turns `enabled` on).
+    if std::mem::take(&mut rt.check_requested) && rt.enabled {
         rt.updater.check_now();
-    } else if rt.enabled {
-        rt.updater.check_at_start();
     }
     rt.updater.tick(ctx);
 }
@@ -117,7 +137,13 @@ pub(crate) fn run(app: &mut SlideApp, ctx: &egui::Context, host: &mut DialogHost
 
 fn apply_action(app: &mut SlideApp, ctx: &egui::Context, action: Action) {
     match action {
-        Action::OpenUrl(url) => app.open_url(&url),
+        // The site's update page opens the Hub, which installs the update.
+        Action::OpenUrl(url) => {
+            let cfg = waraq_update_notice::Config::new("slides", VERSION);
+            if !waraq_update_notice::open_update(&cfg, &url) {
+                app.open_url(&url);
+            }
+        }
         // The close path asks about unsaved work; the exit starts the restart helper.
         Action::Close => {
             WindowHost::of(ctx).act(egui::ViewportId::ROOT, WindowAction::Close);
