@@ -416,6 +416,15 @@ fn main() -> eframe::Result {
         }
         Startup::Run { control, files, sample, show } => (control, files, sample, show),
     };
+    // An update the Hub has ready goes in before the window opens. Not when a file or a script asked
+    // for this run: the Hub reopens the program without them. Nightly is the Hub's own to update.
+    if files.is_empty()
+        && control.port.is_none()
+        && slideswaraq_ui_egui::os_window::identity() == slideswaraq_ui_egui::os_window::LaunchIdentity::Stable
+        && waraq_update_notice::restart_into_staged_update(&waraq_update_notice::Config::new("slides", env!("CARGO_PKG_VERSION")))
+    {
+        return Ok(());
+    }
     log::info!("SlidesWaraq {} ({} {})", slideswaraq_ui_egui::flavor::version(), std::env::consts::OS, std::env::consts::ARCH);
 
     // The log file lives under the settings directory; opened after the arguments, so `--help` and
