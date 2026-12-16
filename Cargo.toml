@@ -4,7 +4,7 @@ members = ["crates/*", "apps/*", "xtask"]
 default-members = ["crates/*", "apps/slideswaraq", "apps/slideswaraq-cli"]
 
 [workspace.package]
-version = "0.20.2"
+version = "0.20.3"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
@@ -12,7 +12,7 @@ repository = "https://github.com/waraq-apps/slideswaraq"
 
 [workspace.dependencies]
 # The licence lock; the repository is private and CI fetches it over SSH.
-waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.0.1" }
+waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.1.0" }
 # OPC part-name primitives and package reader/writer.
 waraq-opc = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-slideswaraq", version = "0.1.0" }
 # Compound File Binary directory reads (password-protected deck detection).

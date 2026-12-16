@@ -1,13 +1,11 @@
 use std::borrow::Cow;
-
-use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use slideswaraq_model::text::TextBody;
 use slideswaraq_model::{Presentation, SlideId, defaults};
 use waraq::behavior::{Selection, keyed};
-use waraq::theme::variant::Variant;
+use waraq::theme::Variant;
 use waraq::ui::buttons::{Button, ControlPlace, Link};
 use waraq::ui::contract::{
     ActivateOn, Bind, BodyCx, CollectionEvent, LeastWidth, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing,
@@ -199,7 +197,7 @@ fn recent_section(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, out: &mut
     Row::new().show(ui, |ui, _| {
         for (pinned, label) in [(false, tl!("Recent")), (true, tl!("Pinned"))] {
             let tab = Button::new(label).variant(Variant::GHOST).selected(bs.pinned_tab == pinned);
-            if clicked(&tab.show(ui).response) {
+            if clicked(&tab.show(ui)) {
                 bs.pinned_tab = pinned;
             }
         }

@@ -29,7 +29,12 @@ impl SlideApp {
         // The current slide by place and by id: a delete or an undo can put another slide at the same place.
         let current = |d: &slideswaraq_engine::DocState| (d.uid, d.selection.slide, d.current_slide().map(|slide| slide.id));
         let before = self.session.active().map(current);
-        let r = if is_ui_command(id) {
+        // Saving through the engine asks the licence first; `save_document` asks for itself.
+        let saves_here = matches!(id, "file.save" | "file.saveAs") && !(id == "file.save" && self.host.files().saves_to_page() && params.get("path").is_none());
+        let refused = saves_here && self.session.active().map(|d| d.uid).is_some_and(|uid| !self.licence_lets_save(uid));
+        let r = if refused {
+            Err(slideswaraq_engine::READ_ONLY.to_string())
+        } else if is_ui_command(id) {
             self.run_ui(id, &params)
         } else if id == "file.save" && self.host.files().saves_to_page() && params.get("path").is_none() {
             match self.session.active() {

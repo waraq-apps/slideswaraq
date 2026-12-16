@@ -25,6 +25,7 @@ pub const UPDATE_APP: waraq::update::app::App = waraq::update::app::App {
 pub mod agents;
 pub mod backstage;
 pub mod canvas;
+mod licensing;
 pub mod confined_files;
 pub mod control;
 pub mod dialogs;
@@ -245,6 +246,8 @@ pub struct SlideApp {
     pending_urls: Vec<String>,
     /// The signed-in account, as the desktop shell reads it from the licence; File › Account shows it.
     account: Option<AccountInfo>,
+    /// The licence lock, when the shell has one.
+    licence: Option<Box<dyn Licensing>>,
     #[cfg(not(target_arch = "wasm32"))]
     print_previews: waraq::platform::temp::TempFiles,
     #[cfg(not(target_arch = "wasm32"))]
@@ -330,6 +333,7 @@ pub fn take_licence_request() -> bool {
 }
 
 pub use backstage::AccountInfo;
+pub use licensing::Licensing;
 
 /// Waraq's own site: File › Waraq Programs.
 pub const WARAQ_SITE: &str = "https://waraqapps.com";

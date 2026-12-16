@@ -348,6 +348,7 @@ pub(crate) fn page(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
         .focus_shown(focus_shown);
     let mut out = Outcome::default();
     let dark = ui.visuals().dark_mode;
+    app.licence_notice(ui);
     let mut view = Some(view);
     let shown = Stack::new()
         .theme(side::menu(dark))
@@ -377,6 +378,9 @@ pub(crate) fn page(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
             // PLAN: assumed about(app, ui, cx) (shell-w8)
             Page::About => about(app, ui, cx),
             Page::Account => account(app, ui),
+                    }
+                    if matches!(bs.page, Page::Home | Page::Account) {
+                        app.licence_footer(ui);
                     }
                 });
             }))

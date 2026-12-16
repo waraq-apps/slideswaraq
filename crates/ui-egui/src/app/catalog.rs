@@ -230,8 +230,13 @@ pub(crate) fn edit_command_of(id: &str) -> &str {
 pub(crate) fn command_states(app: &mut SlideApp) -> CommandStates {
     let mut states = CommandStates::new();
     let has_document = app.session.active().is_some();
+    let read_only = app.session.read_only;
     for row in app.session.commands() {
-        let state = CommandState::new().enabled(row.enabled);
+        // Editing is greyed once the licence has ended.
+        let locked = read_only
+            && slideswaraq_engine::find_command(row.id).is_some_and(|spec| slideswaraq_engine::edits_while_read_only(row.id, spec, &Value::Null))
+            && row.id != "file.export";
+        let state = CommandState::new().enabled(row.enabled && !locked);
         states.set(CommandRef::new(row.id), state.clone());
         if framework_id_of(row.id) != row.id {
             states.set(CommandRef::new(framework_id_of(row.id)), state);

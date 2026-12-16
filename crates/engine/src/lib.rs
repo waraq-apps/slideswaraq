@@ -496,6 +496,20 @@ pub struct Clipboard {
 
 type TextEditTarget = (u64, usize, Target, ShapeId, Option<(usize, usize)>, bool);
 
+/// Why a command is refused while the licence has ended.
+pub const READ_ONLY: &str = "the licence has ended: presentations open for reading only";
+
+/// Whether command `id` would edit or save a copy, so is off while read-only. Saving itself is the shell's to
+/// decide (one last save of each presentation); exporting PDF stays on.
+pub fn edits_while_read_only(id: &str, spec: &CommandSpec, params: &Value) -> bool {
+    if id == "file.export" {
+        let format = params.get("format").and_then(Value::as_str).map(str::to_ascii_lowercase);
+        let path = params.get("path").and_then(Value::as_str).map(str::to_ascii_lowercase);
+        return format.as_deref().map_or_else(|| !path.is_some_and(|p| p.ends_with(".pdf")), |f| f != "pdf");
+    }
+    spec.undoable || matches!(id, "edit.undo" | "edit.redo" | "file.new" | "file.revert" | "file.properties")
+}
+
 #[derive(Clone)]
 struct TextEditSession {
     target: TextEditTarget,
@@ -505,6 +519,8 @@ struct TextEditSession {
 }
 
 pub struct Session {
+    /// The licence ended: nothing may change a presentation (the desktop shell keeps one last save of each).
+    pub read_only: bool,
     docs: Vec<DocState>,
     active: Option<usize>,
     pub prefs: Prefs,
@@ -555,6 +571,7 @@ impl Session {
     pub fn new() -> Self {
         guard::install_panic_hook();
         Session {
+            read_only: false,
             docs: vec![],
             active: None,
             prefs: Prefs::default(),
@@ -711,6 +728,9 @@ impl Session {
                 return Err(EngineError::Disabled(id.into(), e));
             }
         }
+        if self.depth == 0 && self.read_only && edits_while_read_only(id, spec, params) {
+            return Err(EngineError::Disabled(id.into(), READ_ONLY.into()));
+        }
         let before = self.active().map(|d| (d.uid, d.doc.clone(), d.selection.clone()));
         let vertex_kind = self.tool.vertex_kind.clone();
         let outer = self.depth == 0;
@@ -740,6 +760,19 @@ impl Session {
                 return Err(e);
             }
         };
+        // The net under the list above: a command that changed an open presentation while read-only is undone.
+        if outer
+            && self.read_only
+            && !id.starts_with("file.")
+            && let (Some((uid, old, sel)), Some(st)) = (before.as_ref(), self.active_mut())
+            && st.uid == *uid
+            && !Arc::ptr_eq(old, &st.doc)
+        {
+            st.doc = old.clone();
+            st.selection = sel.clone();
+            st.revision += 1;
+            return Err(EngineError::Disabled(id.into(), READ_ONLY.into()));
+        }
         if let Some(st) = self.active_mut() {
             clamp_selection(st);
         }

@@ -7,11 +7,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use egui::{Align2, Rect, Sense, TextureHandle, TextureOptions, UiBuilder, pos2, vec2};
 use serde_json::json;
 use waraq::behavior::IconId;
-use waraq::theme::variant::Variant;
-use waraq::ui::buttons::Button;
-use waraq::ui::contract::{Show as _, clicked};
+use waraq::ui::buttons::IconButton;
+use waraq::ui::contract::{Props as _, Show as _, clicked};
 use waraq::ui::display::{Shade, Text};
-use waraq::ui::runtime::env::{Env, Label};
 
 use super::{Backstage, Icon, SlideApp, Ui, split_path};
 use crate::theme::{Tokens, font};
@@ -83,8 +81,8 @@ fn mark(ui: &Ui) -> TextureHandle {
 /// A button showing `icon` alone at `rect`, named `name` for the pointer and for assistive technology.
 fn icon_button(ui: &mut Ui, rect: Rect, name: String, icon: IconId, selected: bool) -> bool {
     ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| {
-        let button = Button::new(name.clone()).icon(icon).painted(Label::Empty).tooltip(name).variant(Variant::GHOST).selected(selected);
-        clicked(&button.show(ui).response)
+        let button = IconButton::new(icon).label(name).selected(selected);
+        clicked(&button.show(ui))
     })
     .inner
 }
@@ -104,7 +102,7 @@ pub(super) fn rows(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, paths: V
         return;
     }
     let tokens = Tokens::get(ui.ctx());
-    let rtl = Env::of(ui).direction().is_rtl();
+    let rtl = crate::i18n::current().rtl();
     let width = ui.available_width();
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |at| at.as_secs());
     let texture = mark(ui);

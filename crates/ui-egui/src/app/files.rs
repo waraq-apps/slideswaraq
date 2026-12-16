@@ -223,6 +223,11 @@ impl SlideApp {
         let Some((uid, doc, slide, title)) = self.session.active().map(|d| (d.uid, d.doc.clone(), d.selection.slide, d.title())) else {
             return SaveOutcome::Failed("no presentation is open".into());
         };
+        // Once the licence has ended only PDF copies leave the program.
+        if self.session.read_only && fmt != "pdf" {
+            let reason = slideswaraq_engine::READ_ONLY.to_string();
+            return self.file_failure(reason);
+        }
         let (ext, format, all) = match fmt {
             "pdf" => ("pdf", "pdf", false),
             "png" => ("png", "png", false),
@@ -823,6 +828,9 @@ impl SlideApp {
         if self.document_save_pending(uid) {
             return SaveOutcome::Pending;
         }
+        if !self.licence_lets_save(uid) {
+            return SaveOutcome::Cancelled;
+        }
         let Some(d) = self.session.documents().iter().find(|d| d.uid == uid) else {
             let outcome = SaveOutcome::Failed("the presentation is closed".into());
             self.save_settled(uid, outcome.clone());
@@ -870,6 +878,11 @@ impl SlideApp {
 
     /// Save As with completion intent for this particular File view.
     pub(crate) fn backstage_save_as(&mut self, format: &str, instance: Arc<()>) -> SaveOutcome {
+        if let Some(uid) = self.session.active().map(|d| d.uid)
+            && !self.licence_lets_save(uid)
+        {
+            return SaveOutcome::Cancelled;
+        }
         self.save_as_outcome(format, Some(instance))
     }
 

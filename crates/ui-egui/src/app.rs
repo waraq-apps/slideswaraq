@@ -221,6 +221,7 @@ impl SlideApp {
             sorter: Default::default(),
             recent_checked: HashMap::new(),
             account: None,
+            licence: None,
             pending_files: Vec::new(),
             host_start: None,
             store,
@@ -448,6 +449,7 @@ impl SlideApp {
         // The language every label this pass draws is looked up in (Preferences › Language).
         let lang = crate::i18n::Lang::from_pref(&self.ui.language);
         crate::i18n::set_current(lang);
+        self.session.read_only = self.licence.as_ref().is_some_and(|licence| licence.read_only());
         // waraq-ui draws its own words and `Word` labels in the host's language: a new host on a switch.
         let host_lang = crate::i18n::host_lang(lang);
         if self.host.i18n().is_some() && self.host.lang() != host_lang {
@@ -475,7 +477,10 @@ impl SlideApp {
         let editor = !show_page && self.backstage.is_none() && self.session.active().is_some();
         AppShell::new(WindowKey::main())
             .title_bar(|_| None, |ui, cx, app| ribbon::title_bar(app, ui, cx))
-            .top(Slot::new("ribbon").label("Ribbon").visible(editor).size(SlotSize::Content), |_| None, |ui, _, app| ribbon::show(app, ui))
+            .top(Slot::new("ribbon").label("Ribbon").visible(editor).size(SlotSize::Content), |_| None, |ui, _, app| {
+                ribbon::show(app, ui);
+                app.licence_notice(ui);
+            })
             .status(editor, |_| None, |ui, _, app| status::status_bar(app, ui))
             .page(
                 show_page || self.backstage.is_some(),
@@ -642,6 +647,49 @@ impl SlideApp {
                 }
             }),
         );
+    }
+
+    /// Puts the licence lock in place.
+    pub fn set_licensing(&mut self, licence: Box<dyn crate::Licensing>) {
+        self.session.read_only = licence.read_only();
+        self.licence = Some(licence);
+    }
+
+    /// The window title without the lock's mark: the presentation and the app's name.
+    pub fn window_title_base(&self) -> String {
+        let name = crate::i18n::product_name();
+        match self.session.active() {
+            Some(doc) => format!("{} — {name}", crate::i18n::doc_title(&doc.title())),
+            None => name.to_string(),
+        }
+    }
+
+    /// Whether the presentation `uid` may be written: always while licensed, once more after that.
+    pub(crate) fn licence_lets_save(&mut self, uid: u64) -> bool {
+        // Named by the open presentation, not its path: Save As would otherwise count as another document.
+        let Some(licence) = self.licence.as_mut() else {
+            return true;
+        };
+        let may = licence.may_save(&format!("presentation:{uid}"));
+        if !may {
+            licence.show_card();
+            self.set_status(tl!("The licence has ended: this presentation was already saved one last time."));
+        }
+        may
+    }
+
+    /// Draws the lock's red bar, when there is something to say.
+    pub(crate) fn licence_notice(&mut self, ui: &mut egui::Ui) {
+        if let Some(licence) = self.licence.as_mut() {
+            licence.notice_bar(ui);
+        }
+    }
+
+    /// Draws the copyright and version line.
+    pub(crate) fn licence_footer(&mut self, ui: &mut egui::Ui) {
+        if let Some(licence) = self.licence.as_mut() {
+            licence.footer(ui);
+        }
     }
 
     /// What File › Account tells; the desktop shell sets it from the licence.

@@ -25,11 +25,15 @@ mod build_flavor;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod display;
 mod launch_profile;
+#[cfg(test)]
+mod licence_tests;
 mod nightly_session;
 mod platform_dir;
 mod process_identity;
 mod profile_root;
 
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 
 use waraq::automation::args::{ControlOptions, EnvNames, FlagNames, OptionsError, Source, USAGE_EXIT_CODE, control_port};
@@ -61,7 +65,7 @@ struct App {
     panels: FilePanels,
     _control: Option<Listening>,
     /// The licence lock; absent in tests.
-    gate: Option<waraq_licence::ui::Gate>,
+    gate: Option<Rc<RefCell<waraq_licence::ui::Gate>>>,
     /// «يتوفر إصدار جديد»: a newer version on waraqapps.com, checked once a day in the background; the Hub
     /// installs it. Absent in tests.
     update_bar: Option<waraq_update_notice::ui::UpdateBar>,
@@ -84,16 +88,17 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         #[cfg(not(target_arch = "wasm32"))]
         embed::before_ui(ui.ctx(), frame);
-        if let Some(gate) = self.gate.as_mut() {
-            let lang = waraq_licence::ui::Lang::from_tag(slideswaraq_ui_egui::i18n::current().code());
+        if let Some(gate) = self.gate.as_ref() {
+            let mut gate = gate.borrow_mut();
+            let lang = licence_lang();
             if gate.show(ui, lang) == waraq_licence::ui::Access::Blocked {
                 return;
             }
             if slideswaraq_ui_egui::take_licence_request() {
                 gate.open_account();
             }
-        }
-        if let Some(gate) = self.gate.as_ref() {
+            // «تقرير — عروض ورق (غير مرخّص)»
+            gate.sync_title(ui.ctx(), &self.app.window_title_base(), lang);
             let status = gate.status();
             self.app.set_account(slideswaraq_ui_egui::AccountInfo {
                 signed_in: status.signed_in(),
@@ -111,6 +116,32 @@ impl eframe::App for App {
     }
     fn on_exit(&mut self) {
         self.app.leave();
+    }
+}
+
+/// The language the licence screens are drawn in: the interface's.
+fn licence_lang() -> waraq_licence::ui::Lang {
+    waraq_licence::ui::Lang::from_tag(slideswaraq_ui_egui::i18n::current().code())
+}
+
+/// The licence lock as the interface asks it.
+struct Lock(Rc<RefCell<waraq_licence::ui::Gate>>);
+
+impl slideswaraq_ui_egui::Licensing for Lock {
+    fn read_only(&self) -> bool {
+        self.0.borrow().is_read_only()
+    }
+    fn may_save(&mut self, document: &str) -> bool {
+        self.0.borrow_mut().may_save(document)
+    }
+    fn show_card(&mut self) {
+        self.0.borrow_mut().show_expired_card();
+    }
+    fn notice_bar(&mut self, ui: &mut egui::Ui) {
+        self.0.borrow_mut().notice_bar(ui, licence_lang());
+    }
+    fn footer(&mut self, ui: &mut egui::Ui) {
+        waraq_licence::ui::footer(ui, licence_lang(), env!("CARGO_PKG_VERSION"));
     }
 }
 
@@ -548,10 +579,15 @@ fn main() -> eframe::Result {
             if show {
                 app.start_show(0, false);
             }
-            let gate = waraq_licence::ui::Gate::start(
-                waraq_licence::Config::new("slides", env!("CARGO_PKG_VERSION")).policy(waraq_licence::LockPolicy::Refuse),
-                waraq_licence::ui::AppName::new("SlidesWaraq", "عروض ورق"),
-            );
+            // Once the licence ends, presentations still open for reading, printing and PDF export.
+            let mut name = waraq_licence::ui::AppName::new("SlidesWaraq", "عروض ورق");
+            if let Some(icon) = decode_png(ICON_128) {
+                name = name.with_icon(icon.rgba, icon.width, icon.height);
+            }
+            let mut gate = waraq_licence::ui::Gate::start(waraq_licence::Config::new("slides", env!("CARGO_PKG_VERSION")), name);
+            gate.show_expired_card();
+            let gate = Rc::new(RefCell::new(gate));
+            app.set_licensing(Box::new(Lock(gate.clone())));
             let update_bar = waraq_update_notice::ui::UpdateBar::for_program("slides", env!("CARGO_PKG_VERSION"), ctx);
             Ok(Box::new(App { app, panels, _control: listening, gate: Some(gate), update_bar: Some(update_bar) }))
         }),

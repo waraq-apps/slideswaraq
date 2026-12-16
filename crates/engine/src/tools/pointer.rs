@@ -112,6 +112,10 @@ impl Session {
         if !(p.x.is_finite() && p.y.is_finite()) {
             return Ok(Value::Null);
         }
+        // Nothing on the slide can be drawn, moved or typed into once the licence has ended.
+        if self.read_only && !matches!(ev.kind, PointerKind::Move | PointerKind::ContextClick) {
+            return Ok(Value::Null);
+        }
         // A press (not a hover) settles an input method's composition, as clicking does in PowerPoint.
         if !matches!(ev.kind, PointerKind::Move) {
             self.settle_composition();

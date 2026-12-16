@@ -28,6 +28,11 @@ log = { workspace = true }
 chrono = { workspace = true }
 thiserror = { workspace = true }
 
+[dev-dependencies]
+# Signs a test licence the way the site does, to check an ended licence without one.
+p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
+base64 = "0.22"
+
 [build-dependencies]
 # Icon + VERSIONINFO for slideswaraq.exe; build.rs only uses it when the target is Windows.
 winresource = "0.1"
