@@ -657,6 +657,12 @@ impl SlideApp {
         );
     }
 
+    /// Gives Help ▸ Check for Updates the Hub's check, which the desktop shell's update bar owns.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn set_update_check(&mut self, check: impl FnMut(&egui::Context) -> bool + 'static) {
+        self.updates_rt.hub_check = Some(Box::new(check));
+    }
+
     /// Puts the licence lock in place.
     pub fn set_licensing(&mut self, licence: Box<dyn crate::Licensing>) {
         self.session.read_only = licence.read_only();

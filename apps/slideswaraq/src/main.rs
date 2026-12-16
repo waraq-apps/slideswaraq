@@ -68,7 +68,7 @@ struct App {
     gate: Option<Rc<RefCell<waraq_licence::ui::Gate>>>,
     /// «يتوفر إصدار جديد»: a newer version on waraqapps.com, checked once a day in the background; the Hub
     /// installs it. Absent in tests.
-    update_bar: Option<waraq_update_notice::ui::UpdateBar>,
+    update_bar: Option<Rc<RefCell<waraq_update_notice::ui::UpdateBar>>>,
 }
 
 impl eframe::App for App {
@@ -109,11 +109,12 @@ impl eframe::App for App {
                 owner: status.owner,
             });
         }
-        if let Some(bar) = self.update_bar.as_mut() {
+        if let Some(bar) = self.update_bar.as_ref() {
             let lang = waraq_update_notice::ui::Lang::from_tag(slideswaraq_ui_egui::i18n::current().code());
             // With the Hub the bar offers a restart: settle the work, hand over, close.
-            if matches!(bar.show(ui, lang), waraq_update_notice::ui::BarAction::Restart) {
-                let cfg = bar.config().clone();
+            let action = bar.borrow_mut().show(ui, lang);
+            if matches!(action, waraq_update_notice::ui::BarAction::Restart) {
+                let cfg = bar.borrow().config().clone();
                 self.app.quit_then(move || waraq_update_notice::hand_to_hub(&cfg));
             }
         }
@@ -603,7 +604,9 @@ fn main() -> eframe::Result {
             gate.show_expired_card();
             let gate = Rc::new(RefCell::new(gate));
             app.set_licensing(Box::new(Lock(gate.clone())));
-            let update_bar = waraq_update_notice::ui::UpdateBar::for_program("slides", env!("CARGO_PKG_VERSION"), ctx);
+            let update_bar = Rc::new(RefCell::new(waraq_update_notice::ui::UpdateBar::for_program("slides", env!("CARGO_PKG_VERSION"), ctx)));
+            let asking = update_bar.clone();
+            app.set_update_check(move |ctx| asking.borrow_mut().check_now(ctx));
             Ok(Box::new(App { app, panels, _control: listening, gate: Some(gate), update_bar: Some(update_bar) }))
         }),
     );

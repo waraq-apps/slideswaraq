@@ -18,6 +18,8 @@ pub(crate) const NIGHTLY_UPDATES: &str = "SlidesWaraq Nightly is updated by Wara
 
 pub(crate) struct Runtime {
     updater: Updater,
+    /// Asks the Hub to check: true when it took the question, and the update bar answers it.
+    pub(crate) hub_check: Option<Box<dyn FnMut(&egui::Context) -> bool>>,
     /// The desktop host turns the check at start on; tests and the web build leave it off.
     enabled: bool,
     check_requested: bool,
@@ -31,6 +33,7 @@ impl Default for Runtime {
     fn default() -> Self {
         Self {
             updater: Updater::new(&crate::UPDATE_APP, VERSION).with_source(site_check()),
+            hub_check: None,
             enabled: false,
             check_requested: false,
             stable_services: crate::os_window::stable_services_allowed(),
@@ -88,7 +91,10 @@ pub(crate) fn tick(app: &mut SlideApp, ctx: &egui::Context) {
     // The check at start-up is the update bar's; the updater checks when Help asks (and only in the
     // desktop app, which turns `enabled` on).
     if std::mem::take(&mut rt.check_requested) && rt.enabled {
-        rt.updater.check_now();
+        // With the Hub the bar shows the check and its outcome, and no dialog opens.
+        if !rt.hub_check.as_mut().is_some_and(|check| check(ctx)) {
+            rt.updater.check_now();
+        }
     } else if rt.enabled {
         // What the last self-update came to (the result window shows it), once; no network.
         rt.updater.read_last_update();
