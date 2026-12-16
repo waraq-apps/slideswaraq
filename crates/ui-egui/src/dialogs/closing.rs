@@ -346,7 +346,7 @@ mod tests {
         h.state_mut().quit_then(counting(&calls));
         h.run_steps(4);
         assert_eq!(calls.get(), 1);
-        assert!(!h.state().quit_allowed(), "a hand-off that fails keeps the window open");
+        assert!(h.state().dialogs.closing.is_none(), "a hand-off that fails leaves no quit under way");
     }
 
     fn two_unsaved() -> (Session, Vec<u64>) {
