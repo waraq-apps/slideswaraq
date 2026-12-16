@@ -13,7 +13,8 @@ use waraq::ui::layout_components::{Grid, Row, Stack};
 use waraq::ui::runtime::commands::{ClipItem, ClipboardHandle};
 use waraq::ui::runtime::env::{Overrides, with_env};
 use waraq::ui::runtime::focus;
-use waraq::ui::style::TypeRole;
+use waraq::ui::pickers::Select;
+use waraq::ui::style::{TypeRole, Variant};
 use waraq::ui::text::TextField;
 
 /// Save As and Change File Type: (id for [`SlideApp::export_as`], label, detail).
