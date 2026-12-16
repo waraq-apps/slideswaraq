@@ -89,6 +89,9 @@ pub(crate) fn tick(app: &mut SlideApp, ctx: &egui::Context) {
     // desktop app, which turns `enabled` on).
     if std::mem::take(&mut rt.check_requested) && rt.enabled {
         rt.updater.check_now();
+    } else if rt.enabled {
+        // What the last self-update came to (the result window shows it), once; no network.
+        rt.updater.read_last_update();
     }
     rt.updater.tick(ctx);
 }
