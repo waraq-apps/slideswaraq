@@ -248,6 +248,8 @@ pub struct SlideApp {
     account: Option<AccountInfo>,
     /// The licence lock, when the shell has one.
     licence: Option<Box<dyn Licensing>>,
+    /// What a Quit runs once the work is settled, before the window closes; false keeps it open.
+    before_quit: Option<Box<dyn FnOnce() -> bool>>,
     #[cfg(not(target_arch = "wasm32"))]
     print_previews: waraq::platform::temp::TempFiles,
     #[cfg(not(target_arch = "wasm32"))]

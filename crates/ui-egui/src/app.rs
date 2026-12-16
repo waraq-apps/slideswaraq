@@ -222,6 +222,7 @@ impl SlideApp {
             recent_checked: HashMap::new(),
             account: None,
             licence: None,
+            before_quit: None,
             pending_files: Vec::new(),
             host_start: None,
             store,
@@ -253,6 +254,13 @@ impl SlideApp {
         } else {
             embed::CloseDecision::Close
         }
+    }
+
+    /// Quits as File > Exit does, asking about unsaved presentations; once they are settled
+    /// `hand_off` runs, and the window closes only if it returns true. A cancel drops it.
+    pub fn quit_then(&mut self, hand_off: impl FnOnce() -> bool + 'static) {
+        self.before_quit = Some(Box::new(hand_off));
+        self.open_dialog("quit", serde_json::json!({}));
     }
 
     /// Completes the platform exit record, settings, update and preview cleanup once.

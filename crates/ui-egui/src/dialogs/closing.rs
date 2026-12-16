@@ -98,7 +98,10 @@ pub(crate) fn pump(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost) {
                 closing.asked = true;
                 break;
             }
-            GuardStep::Cancelled => return,
+            GuardStep::Cancelled => {
+                app.before_quit = None;
+                return;
+            }
             GuardStep::Finished => {
                 if closing.scope != CloseScope::Quit {
                     return;
@@ -116,6 +119,9 @@ pub(crate) fn pump(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost) {
                     closing.guard = CloseGuard::new(CloseScope::Quit, unanswered);
                     step = closing.guard.current().copied().map_or(GuardStep::Finished, GuardStep::Ask);
                     continue;
+                }
+                if app.before_quit.take().is_some_and(|hand_off| !hand_off()) {
+                    return;
                 }
                 if app.session.recovery_dir.is_some() {
                     for uid in closing.answered.iter().filter(|a| a.discard).map(|a| a.uid) {
@@ -314,6 +320,33 @@ mod tests {
         assert!(h.state().quit_allowed());
         assert!(crate::dialogs::top_dialog(&h.ctx).is_none());
         assert_eq!(h.state_mut().close_decision(), CloseDecision::Close);
+    }
+
+    #[test]
+    fn a_restart_for_an_update_hands_off_only_once_the_work_is_settled() {
+        let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+        let counting = |calls: &std::rc::Rc<std::cell::Cell<u32>>| {
+            let calls = calls.clone();
+            move || {
+                calls.set(calls.get() + 1);
+                false
+            }
+        };
+        let (session, _) = two_unsaved();
+        let mut h = harness(session, Services::default());
+        h.run_steps(2);
+        h.state_mut().quit_then(counting(&calls));
+        h.run_steps(4);
+        answer(&h, None);
+        h.run_steps(4);
+        assert_eq!(calls.get(), 0, "a cancel keeps the program and drops the hand-off");
+
+        let mut h = harness(Session::with_new(), Services::default());
+        h.run_steps(2);
+        h.state_mut().quit_then(counting(&calls));
+        h.run_steps(4);
+        assert_eq!(calls.get(), 1);
+        assert!(!h.state().quit_allowed(), "a hand-off that fails keeps the window open");
     }
 
     fn two_unsaved() -> (Session, Vec<u64>) {

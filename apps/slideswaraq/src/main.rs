@@ -110,7 +110,12 @@ impl eframe::App for App {
             });
         }
         if let Some(bar) = self.update_bar.as_mut() {
-            let _ = bar.show(ui, waraq_update_notice::ui::Lang::from_tag(slideswaraq_ui_egui::i18n::current().code()));
+            let lang = waraq_update_notice::ui::Lang::from_tag(slideswaraq_ui_egui::i18n::current().code());
+            // With the Hub the bar offers a restart: settle the work, hand over, close.
+            if matches!(bar.show(ui, lang), waraq_update_notice::ui::BarAction::Restart) {
+                let cfg = bar.config().clone();
+                self.app.quit_then(move || waraq_update_notice::hand_to_hub(&cfg));
+            }
         }
         self.app.ui(ui);
         self.panels.pump(Some(frame));
