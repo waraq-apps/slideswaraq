@@ -69,7 +69,7 @@ fn modified(bs: &mut Backstage, path: &str) -> Option<u64> {
 
 /// The app's mark, uploaded once.
 fn mark(ui: &Ui) -> TextureHandle {
-    let id = egui::Id::new("slideswaraq-recent-mark");
+    let id = egui::Id::unique("slideswaraq-recent-mark");
     if let Some(texture) = ui.ctx().data(|data| data.get_temp::<TextureHandle>(id)) {
         return texture;
     }

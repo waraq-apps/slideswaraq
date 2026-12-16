@@ -8,7 +8,7 @@
 //! saved. Recent presentations are listed by path: nothing on disk is read until one is picked.
 
 use waraq::menu::ribbon::{BackLook, BackstageEntry, BackstageEvent, BackstageView};
-use waraq::ui::contract::{BodyCx, Gap, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::contract::{BodyCx, Gap, Show as _, ShowContainer as _};
 use waraq::ui::display::Text;
 use waraq::ui::layout_components::Stack;
 use waraq::ui::style::TypeRole;
@@ -386,7 +386,8 @@ pub(crate) fn page(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
             }))
         })
         .inner;
-    match shown.and_then(|shown| shown.event) {
+    // The stack and the view each may not run: two layers to see through.
+    match shown.flatten().and_then(|shown| shown.event) {
         Some(BackstageEvent::Show(Nav::Page(page))) => bs.go(page),
         Some(BackstageEvent::Act(nav)) => {
             commit_props(app, &bs);
