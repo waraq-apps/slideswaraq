@@ -71,6 +71,8 @@ pub struct UiState {
     pub zoom: Option<f32>,
     pub sorter_zoom: f32,
     pub recent: Vec<String>,
+    /// Files pinned on Home; they stay when they leave the recent list.
+    pub pinned: Vec<String>,
     pub presenter_view: bool,
     /// Set Up Slide Show ▸ Keep mouse cursor visible: full-screen shows never hide a still pointer,
     /// for decks with clickable choices (#1445).
@@ -113,6 +115,7 @@ impl Default for UiState {
             zoom: None,
             sorter_zoom: 1.0,
             recent: vec![],
+            pinned: vec![],
             presenter_view: true,
             show_keep_cursor: false,
             ui_scale: 1.0,
@@ -174,12 +177,18 @@ impl UiState {
         self.recent.retain(|p| !p.is_empty() && p.len() <= 4096 && !p.contains('\0'));
         self.recent.dedup();
         self.recent.truncate(RECENT_MAX);
+        self.pinned.retain(|p| !p.is_empty() && p.len() <= 4096 && !p.contains('\0'));
+        self.pinned.dedup();
+        self.pinned.truncate(PINNED_MAX);
         self
     }
 }
 
 /// How many recent files File › Open and Home list.
 pub const RECENT_MAX: usize = 12;
+
+/// How many files Home keeps pinned.
+pub const PINNED_MAX: usize = 24;
 
 /// The interface brightness saved in app settings.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

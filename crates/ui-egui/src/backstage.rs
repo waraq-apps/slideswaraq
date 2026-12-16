@@ -1,25 +1,32 @@
 //! The File tab replaces the editor until the user returns to the presentation.
 //! With no document it is the start screen, showing the same Home page.
 //!
-//! A side menu on the left picks a page (Home, New, Open, Info, Save As, Print, Export, About);
-//! Save, Close and Options act at once. Every action runs an existing command through
+//! A side menu in the app's colour, on the reading start, picks a page (Home, New, Open, Info, Save As,
+//! Print, Export, Account, About); Save, Close, Options and Waraq Programs act at once. Every action runs an existing command through
 //! [`SlideApp::run`] or one of the app's file helpers ([`SlideApp::export_as`],
 //! [`SlideApp::print_pdf`], [`SlideApp::save_as_dialog`]); the state here is UI-only and never
 //! saved. Recent presentations are listed by path: nothing on disk is read until one is picked.
 
 use waraq::menu::ribbon::{BackLook, BackstageEntry, BackstageEvent, BackstageView};
-use waraq::ui::contract::{BodyCx, Show as _};
+use waraq::ui::contract::{BodyCx, Gap, Props as _, Show as _, ShowContainer as _};
 use waraq::ui::display::Text;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::style::TypeRole;
 use egui::Ui;
 use serde_json::{Value, json};
 
 use crate::SlideApp;
 use crate::icons::Icon;
 
+mod account;
 mod files;
 mod info;
+mod recent;
+mod side;
 pub(crate) mod print;
 
+pub use account::AccountInfo;
+use account::account;
 pub use files::split_path;
 use files::{home, new_page, open_page};
 pub use info::SAVE_TYPES;
@@ -44,13 +51,16 @@ pub enum Page {
     Print,
     /// Copies in other formats.
     Export,
+    /// The signed-in account and its licence.
+    Account,
     /// Product information and appearance settings.
     About,
 }
 
 impl Page {
     /// Every File page accepted by the automation command.
-    pub const ALL: [Page; 8] = [Page::Home, Page::New, Page::Open, Page::Info, Page::SaveAs, Page::Print, Page::Export, Page::About];
+    pub const ALL: [Page; 9] =
+        [Page::Home, Page::New, Page::Open, Page::Info, Page::SaveAs, Page::Print, Page::Export, Page::Account, Page::About];
 
     /// The id `app.backstage {page}` takes.
     pub fn id(self) -> &'static str {
@@ -62,17 +72,14 @@ impl Page {
             Page::SaveAs => "saveAs",
             Page::Print => "print",
             Page::Export => "export",
+            Page::Account => "account",
             Page::About => "about",
         }
     }
 
-    /// Resolve a File page id, including its compatibility alias.
+    /// Resolve a File page id.
     pub fn parse(id: &str) -> Option<Page> {
         let id = id.trim();
-        // The compatibility alias keeps saved automation requests valid.
-        if id.eq_ignore_ascii_case("account") {
-            return Some(Page::About);
-        }
         Page::ALL.into_iter().find(|p| p.id().eq_ignore_ascii_case(id))
     }
 
@@ -86,6 +93,7 @@ impl Page {
             Page::SaveAs => "Save As",
             Page::Print => "Print",
             Page::Export => "Export",
+            Page::Account => "Account",
             Page::About => "About",
         }
     }
@@ -99,6 +107,7 @@ impl Page {
             Page::SaveAs => Icon::SaveAs,
             Page::Print => Icon::Print,
             Page::Export => Icon::Export,
+            Page::Account => Icon::Account,
             Page::About => Icon::Help,
         }
     }
@@ -120,6 +129,8 @@ pub enum Nav {
     Close,
     /// Opens preferences above the File view.
     Options,
+    /// Opens the Waraq programs' page in the browser.
+    Apps,
 }
 
 impl Nav {
@@ -129,6 +140,7 @@ impl Nav {
             Nav::Save => "Save",
             Nav::Close => "Close",
             Nav::Options => "Options",
+            Nav::Apps => "Waraq Programs",
         }
     }
 
@@ -138,6 +150,7 @@ impl Nav {
             Nav::Save => Icon::Save,
             Nav::Close => Icon::File,
             Nav::Options => Icon::Settings,
+            Nav::Apps => Icon::Grid,
         }
     }
 }
@@ -150,7 +163,7 @@ pub fn entries(has_doc: bool) -> (Vec<Nav>, Vec<Nav>, Vec<Nav>) {
     } else {
         Vec::new()
     };
-    (first, document, vec![Nav::Page(Page::About), Nav::Options])
+    (first, document, vec![Nav::Page(Page::Account), Nav::Options, Nav::Page(Page::About), Nav::Apps])
 }
 
 /// Print page: which slides.
@@ -188,6 +201,10 @@ pub struct Backstage {
     pub(crate) focus_shown: bool,
     /// Search text on Home, New and Open.
     pub query: String,
+    /// Home shows the pinned files rather than the recent ones.
+    pinned_tab: bool,
+    /// When each listed file was last changed, asked once per view.
+    modified: std::collections::HashMap<String, Option<u64>>,
     /// Info: property drafts while a field is being edited.
     props: Vec<String>,
     /// Which slides the print preview and output include.
@@ -228,6 +245,8 @@ impl Backstage {
             docs,
             focus_shown: false,
             query: String::new(),
+            pinned_tab: false,
+            modified: std::collections::HashMap::new(),
             props: vec![String::new(); PROPERTIES.len()],
             print_scope: PrintScope::All,
             print_range: String::new(),
@@ -287,6 +306,10 @@ fn act(app: &mut SlideApp, nav: Nav, current: Page) -> Option<Page> {
             let _ = app.run("app.preferences", json!({}));
             Some(current)
         }
+        Nav::Apps => {
+            app.open_url(crate::WARAQ_SITE);
+            Some(current)
+        }
     }
 }
 
@@ -323,16 +346,23 @@ pub(crate) fn page(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
         .group(&document)
         .bottom(&bottom)
         .focus_shown(focus_shown);
-    if bs.page != Page::Home {
-        view = view.heading(tl!(bs.page.label()));
-    }
     let mut out = Outcome::default();
-    let shown = view.show(ui, cx, |ui, cx| {
-        if let Some(message) = app.fresh_status() {
-            let _ = Text::new(message.to_owned()).tone(waraq::theme::variant::Tone::Accent).show(ui);
-            ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
-        }
-        match bs.page {
+    let dark = ui.visuals().dark_mode;
+    let mut view = Some(view);
+    let shown = Stack::new()
+        .theme(side::menu(dark))
+        .fill()
+        .show(ui, |ui, cx| {
+            let view = view.take()?;
+            Some(view.show(ui, cx, |ui, _| {
+                Stack::new().theme(side::page(dark)).fill_width().gap(Gap::PageSection).show(ui, |ui, cx| {
+                    // Drawn here, in the page's colours; the view's own heading would take the menu's.
+                    let _ = Text::new(tl!(bs.page.label())).role(TypeRole::Title).show(ui);
+                    if let Some(message) = app.fresh_status() {
+                        let _ = Text::new(message.to_owned()).tone(waraq::theme::variant::Tone::Accent).show(ui);
+                        ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
+                    }
+                    match bs.page {
             Page::Home => home(app, ui, cx, &mut bs, &mut out),
             Page::New => new_page(app, ui, cx, &mut bs),
             Page::Open => open_page(app, ui, cx, &mut bs),
@@ -346,9 +376,13 @@ pub(crate) fn page(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
             Page::Export => export(app, ui, cx, &mut bs),
             // PLAN: assumed about(app, ui, cx) (shell-w8)
             Page::About => about(app, ui, cx),
-        }
-    });
-    match shown.event {
+            Page::Account => account(app, ui),
+                    }
+                });
+            }))
+        })
+        .inner;
+    match shown.and_then(|shown| shown.event) {
         Some(BackstageEvent::Show(Nav::Page(page))) => bs.go(page),
         Some(BackstageEvent::Act(nav)) => {
             commit_props(app, &bs);

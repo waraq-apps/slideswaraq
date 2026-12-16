@@ -165,6 +165,47 @@ const STARTERS: &[Starter] = &[
             seed("title", "Walk home", &["Count the lamps you can see from your pillow"], ""),
         ],
     },
+    Starter {
+        name: "عرض تنفيذي",
+        summary: "ملخص للإدارة: الوضع الحالي، القرار المطلوب، والخطوة التالية",
+        theme: "Harbor",
+        slides: &[
+            seed("title", "العرض التنفيذي", &["الوضع الحالي والقرار المطلوب"], "ابدأ بالخلاصة قبل التفاصيل."),
+            seed(
+                "titleAndContent",
+                "الخلاصة",
+                &["ما أنجزناه\n\tالنتيجة الأهم\nما نحتاج إلى قرار فيه\n\tالخيارات المتاحة\nالخطوة التالية\n\tالمسؤول والموعد"],
+                "",
+            ),
+            seed("sectionHeader", "المؤشرات", &["الأرقام التي تغيّر القرار فقط"], ""),
+            seed("titleAndContent", "المخاطر", &["خطر أول وكيف نتعامل معه\nخطر ثانٍ ومن يتابعه"], ""),
+            seed("title", "القرار المطلوب", &["ما الذي نوافق عليه اليوم؟"], ""),
+        ],
+    },
+    Starter {
+        name: "عرض مشروع",
+        summary: "فكرة المشروع ونطاقه وجدوله وفريقه",
+        theme: "Ember",
+        slides: &[
+            seed("title", "اسم المشروع", &["تعريف قصير بالمشروع"], ""),
+            seed("titleAndContent", "الهدف", &["المشكلة التي نحلّها\nالنتيجة المتوقعة\nمعيار النجاح"], ""),
+            seed("titleAndContent", "نطاق العمل", &["داخل النطاق\n\tالأعمال الأساسية\nخارج النطاق\n\tما لن ننفّذه"], ""),
+            seed("sectionHeader", "الجدول الزمني", &["المراحل الرئيسية وتواريخها"], ""),
+            seed("titleAndContent", "الفريق والمسؤوليات", &["مدير المشروع\nالفريق الفني\nالمراجعة والاعتماد"], ""),
+        ],
+    },
+    Starter {
+        name: "درس",
+        summary: "درس قصير ينتهي بأن يشرح المتعلّم الفكرة بنفسه",
+        theme: "Meadow",
+        slides: &[
+            seed("title", "عنوان الدرس", &["درس قصير لمن يتعرّف على الفكرة لأول مرة"], ""),
+            seed("titleAndContent", "أهداف الدرس", &["تعرف ما المقصود بالفكرة\nتذكر مثالًا عليها\nتطبّقها في ثلاث خطوات"], ""),
+            seed("sectionHeader", "الفكرة", &["مثال قريب ثم الشرح"], ""),
+            seed("titleAndContent", "ثلاث خطوات", &["الخطوة الأولى\nالخطوة الثانية\nالخطوة الثالثة"], ""),
+            seed("title", "جرّب بنفسك", &["اشرح الفكرة لزميل لم يسمع بها من قبل"], ""),
+        ],
+    },
 ];
 
 /// The starter gallery, in the order File › New shows it.
@@ -232,12 +273,30 @@ pub fn build(name: &str, size: Size) -> Result<Presentation> {
         if bodies.next().is_some() {
             return Err(bad("file.new", format!("template `{}` has more text than the `{}` layout holds", starter.name, seed.layout)));
         }
+        // Arabic starters read from the right: their paragraphs hang on the right edge, except on the
+        // centred title layout.
+        if seed.layout != "title" {
+            for sh in &mut slide.shapes {
+                for para in sh.text.iter_mut().flat_map(|body| body.paragraphs.iter_mut()) {
+                    if para.props.rtl == Some(true) {
+                        para.props.align = Some(slideswaraq_model::text::Align::Right);
+                    }
+                }
+            }
+        }
         if !seed.notes.is_empty() {
             slide.notes = text_with_levels(seed.notes);
         }
         doc.slides.push(Arc::new(slide));
     }
     Ok(doc)
+}
+
+impl Starter {
+    /// Whether the starter's own words are Arabic (File › New lists the ones of the interface's language).
+    pub fn is_arabic(&self) -> bool {
+        self.name.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c))
+    }
 }
 
 #[cfg(test)]
@@ -301,6 +360,19 @@ mod tests {
         assert!(body(&doc, 3, 1).0.contains("buried"));
         assert_eq!(body(&doc, 3, 2).0, "After");
         assert!(body(&doc, 3, 3).0.contains("top"));
+    }
+
+    #[test]
+    fn arabic_starters_read_from_the_right() {
+        let arabic: Vec<_> = starters().iter().filter(|t| t.is_arabic()).map(|t| t.name).collect();
+        assert_eq!(arabic, ["عرض تنفيذي", "عرض مشروع", "درس"]);
+        for name in arabic {
+            let doc = build(name, defaults::WIDE).unwrap();
+            let agenda = &doc.slides[1];
+            let body = agenda.shapes.iter().find(|sh| sh.ph_type().is_some_and(|k| !k.is_title())).and_then(|sh| sh.text.as_ref()).unwrap();
+            assert!(body.paragraphs.iter().all(|p| p.props.rtl == Some(true)), "{name}");
+            assert!(body.paragraphs.iter().all(|p| p.props.align == Some(slideswaraq_model::text::Align::Right)), "{name}");
+        }
     }
 
     #[test]

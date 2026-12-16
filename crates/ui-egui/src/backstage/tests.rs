@@ -116,6 +116,7 @@ fn every_page_renders() {
         (Page::SaveAs, "Not saved yet"),
         (Page::Print, "Print Hidden Slides"),
         (Page::Export, "Create PDF Document"),
+        (Page::Account, "No account is signed in"),
         (Page::About, "Credits"),
     ];
     for (shown, marker) in checks {
@@ -143,21 +144,42 @@ fn the_new_pages_templates_have_no_fold() {
     page_choice(&h, "Briefing");
 }
 
-/// Home heads its new presentations and starter templates with plain page headings, as the New page does: neither
-/// folds away, and each keeps its link to the New page.
+/// Home heads its new presentations with a plain page heading, as the New page does: it does not fold away, and it
+/// keeps its link to the New page.
 #[test]
 fn the_home_pages_headings_have_no_fold() {
     let mut h = new_app();
     h.state_mut().run("app.backstage", json!({"page": Page::Home.id()})).unwrap();
     h.run_steps(3);
     let view = h.get_by_role_and_label(Role::Group, "File view");
-    for heading in ["New", "Templates"] {
+    for heading in ["New"] {
         let mut nodes = view.query_all_by_label(heading).filter(|node| !in_navigation(node)).peekable();
         assert!(nodes.peek().is_some(), "Home has its {heading} heading");
         assert!(nodes.all(|node| node.accesskit_node().data().is_expanded().is_none()), "the {heading} heading opens and closes nothing");
     }
-    page_choice(&h, "More themes");
     page_choice(&h, "More templates");
+}
+
+/// A pinned file stays on Home's Pinned tab after it leaves the recent list, and the account page shows what the
+/// shell told.
+#[test]
+fn a_file_pins_and_the_account_page_tells_the_licence() {
+    let mut h = new_app();
+    h.state_mut().ui.recent = vec!["/decks/kept.pptx".to_string()];
+    h.state_mut().run("app.backstage", json!({"page": "home"})).unwrap();
+    h.run_steps(3);
+    h.get_by_role_and_label(Role::Button, "Pin kept.pptx").click();
+    h.run_steps(3);
+    assert_eq!(h.state().ui.pinned, ["/decks/kept.pptx"]);
+    h.state_mut().ui.recent.clear();
+    page_button(&h, "Pinned").click();
+    h.run_steps(3);
+    assert!(h.query_all_by_label_contains("kept.pptx").next().is_some(), "the pinned file is listed");
+    h.state_mut().set_account(crate::AccountInfo { signed_in: true, email: "owner@example.com".into(), owner: true, ..Default::default() });
+    h.state_mut().run("app.backstage", json!({"page": "account"})).unwrap();
+    h.run_steps(3);
+    assert!(h.query_all_by_label_contains("owner@example.com").next().is_some());
+    assert!(h.query_all_by_label_contains("Unlimited").next().is_some());
 }
 
 #[test]

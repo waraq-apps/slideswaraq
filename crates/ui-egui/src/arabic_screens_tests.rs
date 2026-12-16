@@ -26,6 +26,16 @@ fn window(language: &str) -> Harness<'static, SlideApp> {
     });
     h.run_steps(3);
     h.state_mut().run("app.language", json!({"language": language})).unwrap();
+    // Home shows recent and pinned files and File › Account a signed-in account; none of the paths exists.
+    h.state_mut().ui.recent = vec!["C:/عروض/تقرير الربع.pptx".into(), "C:/عروض/خطة المشروع.pptx".into()];
+    h.state_mut().ui.pinned = vec!["C:/عروض/خطة المشروع.pptx".into()];
+    h.state_mut().set_account(crate::AccountInfo {
+        signed_in: true,
+        name: "مستخدم ورق".into(),
+        email: "user@example.com".into(),
+        days_left: Some(28),
+        owner: false,
+    });
     h.run_steps(4);
     h
 }
@@ -59,4 +69,6 @@ fn arabic_screens() {
     shot("11-new-page", Some(("app.backstage", json!({"page": "new"}))));
     shot("12-info-page", Some(("app.backstage", json!({"page": "info"}))));
     shot("13-about-page", Some(("app.backstage", json!({"page": "about"}))));
+    shot("14-account-page", Some(("app.backstage", json!({"page": "account"}))));
+    shot("15-backstage-en", Some(("app.backstage", json!({}))));
 }

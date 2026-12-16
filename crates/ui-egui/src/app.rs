@@ -220,6 +220,7 @@ impl SlideApp {
             doc_window: None,
             sorter: Default::default(),
             recent_checked: HashMap::new(),
+            account: None,
             pending_files: Vec::new(),
             host_start: None,
             store,
@@ -641,6 +642,11 @@ impl SlideApp {
                 }
             }),
         );
+    }
+
+    /// What File › Account tells; the desktop shell sets it from the licence.
+    pub fn set_account(&mut self, account: crate::AccountInfo) {
+        self.account = Some(account);
     }
 
     /// Opens a URL after the shell's controls have finished the pass.

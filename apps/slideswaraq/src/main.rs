@@ -93,6 +93,16 @@ impl eframe::App for App {
                 gate.open_account();
             }
         }
+        if let Some(gate) = self.gate.as_ref() {
+            let status = gate.status();
+            self.app.set_account(slideswaraq_ui_egui::AccountInfo {
+                signed_in: status.signed_in(),
+                name: status.name.clone(),
+                email: status.email.clone(),
+                days_left: status.days_left,
+                owner: status.owner,
+            });
+        }
         if let Some(bar) = self.update_bar.as_mut() {
             let _ = bar.show(ui, waraq_update_notice::ui::Lang::from_tag(slideswaraq_ui_egui::i18n::current().code()));
         }

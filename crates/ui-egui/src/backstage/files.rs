@@ -1,6 +1,13 @@
 use std::borrow::Cow;
 
+use std::borrow::Cow;
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
+
+use slideswaraq_model::text::TextBody;
+use slideswaraq_model::{Presentation, SlideId, defaults};
 use waraq::behavior::{Selection, keyed};
+use waraq::theme::variant::Variant;
 use waraq::ui::buttons::{Button, ControlPlace, Link};
 use waraq::ui::contract::{
     ActivateOn, Bind, BodyCx, CollectionEvent, LeastWidth, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing,
@@ -12,12 +19,13 @@ use waraq::ui::list::{List, ListRow, ThumbAspect, ThumbSize};
 use waraq::ui::runtime::env::with_env;
 
 use waraq::ui::sections::{HeaderStrength, Section};
-use waraq::ui::shell::{RecentFile, RecentList, RecentRemove, StartAction};
 use waraq::ui::style::TypeRole;
 use waraq::ui::text::TextField;
 use waraq::ui::tile_grid::{CaptionPlace, CaptionType, GridZoom, Tile, TileGrid};
 
+use super::recent;
 use super::{Backstage, Icon, Outcome, Page, SlideApp, Ui, Value, json};
+use crate::thumb_source::{self, DeckThumbs, ThumbKey};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 enum NewChoice {
@@ -31,49 +39,83 @@ struct NewTile {
     key: NewChoice,
     label: String,
     detail: String,
-    theme: Option<slideswaraq_model::Theme>,
+    /// A presentation whose first slide is the tile's picture; the blank one has a plain page.
+    deck: Option<Arc<Presentation>>,
 }
 
 impl NewTile {
     fn blank() -> Self {
-        Self { key: NewChoice::Blank, label: tl!("Blank Presentation").into(), detail: String::new(), theme: None }
+        Self { key: NewChoice::Blank, label: tl!("Blank Presentation").into(), detail: String::new(), deck: None }
     }
 }
 
-fn theme_tiles(query: &str, limit: usize, blank: bool) -> Vec<NewTile> {
+/// The presentations the tiles picture, built once each. Their first slide takes an id far above any
+/// open deck's, so the shared thumbnail cache never mixes one picture with another.
+fn picture_deck(key: String, build: impl FnOnce() -> Option<Presentation>) -> Option<Arc<Presentation>> {
+    static DECKS: LazyLock<Mutex<HashMap<String, Arc<Presentation>>>> = LazyLock::new(Mutex::default);
+    let mut decks = DECKS.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(deck) = decks.get(&key) {
+        return Some(deck.clone());
+    }
+    let mut deck = build()?;
+    let id = SlideId(0x7000_0000 + u32::try_from(decks.len()).unwrap_or(0));
+    if let Some(slide) = deck.slides.first_mut() {
+        Arc::make_mut(slide).id = id;
+    }
+    let deck = Arc::new(deck);
+    decks.insert(key, deck.clone());
+    Some(deck)
+}
+
+/// A title slide on `theme`, so a theme's picture shows its colours and fonts on a real page.
+fn theme_deck(theme: &slideswaraq_model::Theme) -> Option<Arc<Presentation>> {
+    let title = tl!("Presentation Title");
+    picture_deck(format!("theme:{}:{title}", theme.name), || {
+        let mut deck = defaults::blank_presentation(defaults::WIDE, theme.clone(), true);
+        let slide = Arc::make_mut(deck.slides.first_mut()?);
+        if let Some(shape) = slide.shapes.iter_mut().find(|shape| shape.ph_type().is_some_and(|kind| kind.is_title())) {
+            shape.text = Some(TextBody::from_text(title));
+        }
+        Some(deck)
+    })
+}
+
+fn theme_tiles(query: &str) -> Vec<NewTile> {
     let query = query.trim().to_lowercase();
     let mut tiles = Vec::new();
-    if blank {
-        tiles.push(NewTile::blank());
-    }
     let themes = slideswaraq_model::theme::builtin_themes();
-    tiles.extend(themes.iter().filter(|theme| query.is_empty() || theme.name.to_lowercase().contains(&query)).take(limit).map(|theme| NewTile {
+    let hit = |name: &str| query.is_empty() || name.to_lowercase().contains(&query) || crate::i18n::t(name).to_lowercase().contains(&query);
+    tiles.extend(themes.iter().filter(|theme| hit(&theme.name)).map(|theme| NewTile {
         key: NewChoice::Theme(theme.name.clone()),
         label: theme.name.clone(),
         detail: String::new(),
-        theme: Some(theme.clone()),
+        deck: theme_deck(theme),
     }));
-    if (query.is_empty() || "sample deck northern lights".contains(&query)) && tiles.len() - usize::from(blank) < limit {
+    if query.is_empty() || "sample deck northern lights".contains(&query) {
         tiles.push(NewTile {
             key: NewChoice::Sample,
             label: tl!("Sample deck: Northern Lights").into(),
             detail: String::new(),
-            theme: themes.into_iter().find(|theme| theme.name == "SlidesWaraq"),
+            deck: themes.iter().find(|theme| theme.name == "SlidesWaraq").and_then(theme_deck),
         });
     }
     tiles
 }
 
+/// The starters written in the interface's language: Arabic ones for Arabic, the others otherwise.
 fn template_tiles(query: &str, limit: usize) -> Vec<NewTile> {
-    let themes = slideswaraq_model::theme::builtin_themes();
+    let arabic = crate::i18n::current().rtl();
     slideswaraq_engine::templates::matching(query)
         .into_iter()
+        .filter(|starter| starter.is_arabic() == arabic)
         .take(limit)
         .map(|starter| NewTile {
             key: NewChoice::Template(starter.name.to_owned()),
             label: starter.name.to_owned(),
             detail: starter.summary.to_owned(),
-            theme: themes.iter().find(|theme| theme.name == starter.theme).cloned(),
+            deck: picture_deck(format!("template:{}", starter.name), || {
+                slideswaraq_engine::templates::build(starter.name, defaults::WIDE).ok()
+            }),
         })
         .collect()
 }
@@ -87,6 +129,8 @@ const BLANK_ZOOM: f64 = 1.5625;
 /// Shows `tiles` as pictures with their names under them in body text, on two lines before a long name is cut; `zoom`
 /// scales the card thumbnail.
 fn show_tiles(app: &mut SlideApp, ui: &mut Ui, label: &'static str, tiles: &[NewTile], zoom: f64) {
+    let thumbs = thumb_source::thumbnails(ui.ctx());
+    let pictures: Vec<Option<DeckThumbs>> = tiles.iter().map(|tile| tile.deck.clone().map(|deck| DeckThumbs::new(deck, false))).collect();
     let source = keyed(tiles, |tile: &NewTile| tile.key.clone()).with_text(|tile| Cow::Borrowed(tile.label.as_str()));
     let grid = TileGrid::<NewChoice>::new(tl!(label))
         .select(SelectMode::Single)
@@ -97,21 +141,23 @@ fn show_tiles(app: &mut SlideApp, ui: &mut Ui, label: &'static str, tiles: &[New
         .aspect(16.0 / 9.0)
         .sizing(Sizing::FillWidth)
         .natural_height(true);
-    let out = grid.show_items(ui, &source, &mut |key, _| {
-        let Some(tile) = tiles.iter().find(|tile| &tile.key == key) else {
+    let out = grid.show_items(ui, &source, &mut |_, item| {
+        let Some(tile) = tiles.get(item.at) else {
             return Tile::new("");
         };
-        let theme = tile.theme.as_ref();
-        let face = Tile::new(crate::i18n::t(&tile.label).to_string()).thumb(ThumbAspect::new(16, 9), move |cx, rect| match theme {
-            Some(theme) => crate::ribbon::paint_theme_tile(cx, rect, theme),
-            None => {
+        let name = crate::i18n::t(&tile.label).to_string();
+        let slide = tile.deck.as_ref().and_then(|deck| deck.slides.first()).map(|slide| slide.id);
+        let face = match (slide, pictures.get(item.at).and_then(Option::as_ref)) {
+            (Some(slide), Some(picture)) => Tile::new(name.clone())
+                .picture(ThumbAspect::new(96, 54), thumb_source::picture(name, ThumbKey::Slide(slide), &thumbs, picture)),
+            _ => Tile::new(name).thumb(ThumbAspect::new(16, 9), |cx, rect| {
                 // The thumbnail depicts document paper, independently of the interface theme.
                 cx.data_shapes([
                     egui::Shape::rect_filled(rect, 0.0, egui::Color32::WHITE),
                     egui::Shape::rect_stroke(rect, 0.0, egui::Stroke::new(1.0, egui::Color32::from_gray(200)), egui::StrokeKind::Inside),
                 ]);
-            }
-        });
+            }),
+        };
         if matches!(&tile.key, NewChoice::Template(_)) { face.tooltip(crate::i18n::t(&tile.detail).to_string()) } else { face }
     });
     for event in out.response.events {
@@ -144,43 +190,29 @@ pub fn split_path(path: &str) -> (String, String) {
     (name, folder)
 }
 
-fn recent_files(app: &mut SlideApp, query: &str) -> Vec<RecentFile> {
-    let query = query.trim().to_lowercase();
-    // Filtering precedes RecentList's limit: alpha, beta, alpha2 with query alpha and limit two keeps both matches.
-    let paths: Vec<String> =
-        app.ui.recent.iter().filter(|path| query.is_empty() || split_path(path).0.to_lowercase().contains(&query)).cloned().collect();
-    paths
-        .into_iter()
-        .map(|path| {
-            let file = RecentFile::new(&path, split_path(&path).0);
-            if app.recent_exists(&path) { file } else { file.note(tl!("(missing)")) }
-        })
-        .collect()
+fn search(ui: &mut Ui, bs: &mut Backstage) {
+    let _ = TextField::search(tl!("Search for a file"), Bind::bound(&mut bs.query)).placeholder(tl!("Search for a file")).show(ui);
 }
 
-fn recent_empty(query: &str) -> String {
-    if query.trim().is_empty() {
-        tl!("Presentations you open show up here. Use Open to browse for one.").into()
-    } else {
-        crate::i18n::fmt(tl!("No recent presentations match “{query}”."), &[("query", query.trim())])
-    }
-}
-
-fn recent_actions(app: &mut SlideApp, actions: Vec<StartAction>) {
-    for action in actions {
-        match action {
-            StartAction::OpenRecent(path) => app.open_path_in_background(&path.to_string_lossy()),
-            StartAction::RemoveRecent(path) => {
-                let _ = app.run("app.forgetRecent", json!({"path": path.to_string_lossy()}));
+/// The Recent and Pinned tabs, the search box and the rows of the chosen list.
+fn recent_section(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, out: &mut Outcome) {
+    Row::new().show(ui, |ui, _| {
+        for (pinned, label) in [(false, tl!("Recent")), (true, tl!("Pinned"))] {
+            let tab = Button::new(label).variant(Variant::GHOST).selected(bs.pinned_tab == pinned);
+            if clicked(&tab.show(ui).response) {
+                bs.pinned_tab = pinned;
             }
-            StartAction::ClearRecent => app.ui.recent.clear(),
-            #[cfg(not(target_arch = "wasm32"))]
-            StartAction::RevealRecent(path) if waraq::platform::open::CAN_REVEAL => {
-                // PLAN: assumed SlideApp::reveal_file(&mut self, path: std::path::PathBuf) (shell-w11)
-                app.reveal_file(path);
-            }
-            _ => {}
         }
+    });
+    search(ui, bs);
+    let (paths, empty) = if bs.pinned_tab {
+        (app.ui.pinned.clone(), tl!("Pin a presentation to keep it here."))
+    } else {
+        (app.ui.recent.clone(), tl!("Presentations you open show up here. Use Open to browse for one."))
+    };
+    recent::rows(app, ui, bs, paths, 8, empty);
+    if !bs.pinned_tab && app.ui.recent.len() > 8 && clicked(&Link::new(tl!("More presentations")).show(ui)) {
+        out.page = Some(Page::Open);
     }
 }
 
@@ -193,51 +225,36 @@ pub(super) fn home(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &m
             .show(ui);
         let _ = Text::new(crate::i18n::product_name()).role(TypeRole::Display).show(ui);
     });
-    // Plain page headings, as the New page's, with the link to the rest at their end.
-    let heading = |title: &'static str| Section::fixed(tl!(title)).strength(HeaderStrength::Heading).quiet_header();
-    heading("New")
-        .controls(|ui, _| {
-            if clicked(&Link::new(tl!("More themes")).show(ui)) {
-                out.page = Some(Page::New);
-            }
-        })
-        .show(ui, |ui, _| show_tiles(app, ui, "New presentations", &theme_tiles("", 5, true), THEME_ZOOM));
-    heading("Templates")
+    let mut tiles = vec![NewTile::blank()];
+    tiles.extend(template_tiles("", 3));
+    Section::fixed(tl!("New"))
+        .strength(HeaderStrength::Heading)
+        .quiet_header()
         .controls(|ui, _| {
             if clicked(&Link::new(tl!("More templates")).show(ui)) {
                 out.page = Some(Page::New);
             }
         })
-        .show(ui, |ui, _| show_tiles(app, ui, "Starter templates", &template_tiles("", 3), THEME_ZOOM));
-    let files = recent_files(app, &bs.query);
-    let empty = recent_empty(&bs.query);
-    let shown = RecentList::new(&files)
-        .remove(RecentRemove::Always)
-        .max_recent(8)
-        .empty(empty)
-        .controls(|ui, _| {
-            let _ = TextField::search(tl!("Search for a file"), Bind::bound(&mut bs.query)).placeholder(tl!("Search for a file")).show(ui);
-        })
-        .show(ui);
-    recent_actions(app, shown.actions);
-    if app.ui.recent.len() > 8 && clicked(&Link::new(tl!("More presentations")).show(ui)) {
-        out.page = Some(Page::Open);
-    }
+        .show(ui, |ui, _| show_tiles(app, ui, "New presentations", &tiles, THEME_ZOOM));
+    recent_section(app, ui, bs, out);
 }
 
-/// A blank presentation, every matching theme and the starter templates.
+/// A blank presentation, the starter templates and every matching theme.
 pub(super) fn new_page(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &mut Backstage) {
     show_tiles(app, ui, "Blank presentation", &[NewTile::blank()], BLANK_ZOOM);
     let _ = Divider::horizontal().show(ui);
     let _ = TextField::search(tl!("Search for themes and templates"), Bind::bound(&mut bs.query))
         .placeholder(tl!("Search for themes and templates"))
         .show(ui);
-    let themes = theme_tiles(&bs.query, usize::MAX, false);
     let templates = template_tiles(&bs.query, usize::MAX);
-    show_tiles(app, ui, "Themes", &themes, THEME_ZOOM);
+    let themes = theme_tiles(&bs.query);
     if bs.query.trim().is_empty() || !templates.is_empty() {
         let _ = Text::new(tl!("Templates")).role(TypeRole::Heading).show(ui);
         show_tiles(app, ui, "Starter templates", &templates, THEME_ZOOM);
+    }
+    if bs.query.trim().is_empty() || !themes.is_empty() {
+        let _ = Text::new(tl!("Themes")).role(TypeRole::Heading).show(ui);
+        show_tiles(app, ui, "Themes", &themes, THEME_ZOOM);
     }
     if themes.is_empty() && templates.is_empty() {
         let _ =
@@ -306,14 +323,9 @@ pub(super) fn open_page(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, b
                         .show(ui);
                 });
             });
-            let files = recent_files(app, &bs.query);
-            let shown = RecentList::new(&files)
-                .remove(RecentRemove::Always)
-                .heading(tl!("Presentations"))
-                .heading_sections()
-                .empty(recent_empty(&bs.query))
-                .show(ui);
-            recent_actions(app, shown.actions);
+            let _ = Text::new(tl!("Presentations")).role(TypeRole::Heading).show(ui);
+            let paths = app.ui.recent.clone();
+            recent::rows(app, ui, bs, paths, usize::MAX, tl!("Presentations you open show up here. Use Open to browse for one."));
         });
     });
 }

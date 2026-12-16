@@ -243,6 +243,8 @@ pub struct SlideApp {
     /// File view, or the start page when no presentation is open.
     pub backstage: Option<backstage::Backstage>,
     pending_urls: Vec<String>,
+    /// The signed-in account, as the desktop shell reads it from the licence; File › Account shows it.
+    account: Option<AccountInfo>,
     #[cfg(not(target_arch = "wasm32"))]
     print_previews: waraq::platform::temp::TempFiles,
     #[cfg(not(target_arch = "wasm32"))]
@@ -326,6 +328,11 @@ static LICENCE_REQUEST: std::sync::atomic::AtomicBool = std::sync::atomic::Atomi
 pub fn take_licence_request() -> bool {
     LICENCE_REQUEST.swap(false, std::sync::atomic::Ordering::Relaxed)
 }
+
+pub use backstage::AccountInfo;
+
+/// Waraq's own site: File › Waraq Programs.
+pub const WARAQ_SITE: &str = "https://waraqapps.com";
 
 /// The Waraq Slides logo as a raster for pictures (the shared SVG renderer does not draw the logo's embedded image):
 /// 128 x 128 straight-alpha RGBA, exported from the official master.
