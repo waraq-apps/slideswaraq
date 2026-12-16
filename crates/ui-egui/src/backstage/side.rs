@@ -27,6 +27,8 @@ fn suite() -> Option<&'static ThemeDef> {
 /// The suite theme with the menu's colours pinned over its dark mode, for a window in `page`'s colour.
 fn painted(page: Rgba) -> Option<Arc<ThemeDef>> {
     let mut def = suite()?.clone();
+    // The app's own pins apply over the theme's, and would take the menu back to grey.
+    def.apps.clear();
     for (token, color) in [
         (ColorToken::SurfaceChrome, RAIL),
         (ColorToken::SurfacePanel, page),
@@ -40,6 +42,8 @@ fn painted(page: Rgba) -> Option<Arc<ThemeDef>> {
         (ColorToken::StateSelected, CHOSEN),
         (ColorToken::StateSelectedHover, CHOSEN),
     ] {
+        // A reference wins over a colour in the same layer.
+        def.pins.dark.refs.remove(&token);
         def.pins.dark.colors.insert(token, color);
     }
     Some(Arc::new(def))

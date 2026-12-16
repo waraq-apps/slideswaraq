@@ -340,7 +340,8 @@ pub(crate) fn page(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
     // Measuring does not consume the request: the real pass takes it once.
     let focus_shown = !waraq::ui::runtime::measure::active(ui.ctx()) && std::mem::take(&mut bs.focus_shown);
     let mut out = Outcome::default();
-    let dark = ui.visuals().dark_mode;
+    // The window's mode as the framework resolved it; egui's own visuals don't follow it.
+    let dark = waraq::ui::runtime::env::Env::of(ui).view().mode() == waraq::theme::Mode::Dark;
     app.licence_notice(ui);
     let shown = Stack::new()
         .theme(side::menu(dark))

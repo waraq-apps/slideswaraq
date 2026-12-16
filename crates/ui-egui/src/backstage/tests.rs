@@ -22,7 +22,7 @@ fn harness(session: Session, files: Arc<ScriptedFiles>) -> Harness<'static, Slid
         Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_step_dt(1.0 / 60.0),
         |platform| platform.host = platform.host.with_files(files),
     );
-    h.run_steps(3);
+    h.run_steps(8);
     h
 }
 
@@ -102,7 +102,7 @@ fn wait_for_open(h: &mut Harness<'_, SlideApp>) {
         }
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
-    h.run_steps(3);
+    h.run_steps(8);
 }
 
 #[test]
@@ -121,7 +121,7 @@ fn every_page_renders() {
     ];
     for (shown, marker) in checks {
         h.state_mut().run("app.backstage", json!({"page": shown.id()})).unwrap();
-        h.run_steps(3);
+        h.run_steps(8);
         assert_eq!(page(&h), Some(shown));
         let view = h.get_by_role_and_label(Role::Group, "File view");
         assert!(view.query_all_by_label_contains(marker).any(|node| !in_navigation(&node)), "{} has its own content", shown.label());
@@ -134,7 +134,7 @@ fn every_page_renders() {
 fn the_new_pages_templates_have_no_fold() {
     let mut h = new_app();
     h.state_mut().run("app.backstage", json!({"page": Page::New.id()})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     let view = h.get_by_role_and_label(Role::Group, "File view");
     assert!(view.query_all_by_label("Templates").next().is_some(), "the templates have their heading");
     assert!(
@@ -150,7 +150,7 @@ fn the_new_pages_templates_have_no_fold() {
 fn the_home_pages_headings_have_no_fold() {
     let mut h = new_app();
     h.state_mut().run("app.backstage", json!({"page": Page::Home.id()})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     let view = h.get_by_role_and_label(Role::Group, "File view");
     for heading in ["New"] {
         let mut nodes = view.query_all_by_label(heading).filter(|node| !in_navigation(node)).peekable();
@@ -167,17 +167,17 @@ fn a_file_pins_and_the_account_page_tells_the_licence() {
     let mut h = new_app();
     h.state_mut().ui.recent = vec!["/decks/kept.pptx".to_string()];
     h.state_mut().run("app.backstage", json!({"page": "home"})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     h.get_by_role_and_label(Role::Button, "Pin kept.pptx").click();
-    h.run_steps(3);
+    h.run_steps(8);
     assert_eq!(h.state().ui.pinned, ["/decks/kept.pptx"]);
     h.state_mut().ui.recent.clear();
     page_button(&h, "Pinned").click();
-    h.run_steps(3);
+    h.run_steps(8);
     assert!(h.query_all_by_label_contains("kept.pptx").next().is_some(), "the pinned file is listed");
     h.state_mut().set_account(crate::AccountInfo { signed_in: true, email: "owner@example.com".into(), owner: true, ..Default::default() });
     h.state_mut().run("app.backstage", json!({"page": "account"})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     assert!(h.query_all_by_label_contains("owner@example.com").next().is_some());
     assert!(h.query_all_by_label_contains("Unlimited").next().is_some());
 }
@@ -192,7 +192,7 @@ fn open_lists_recent_files_and_opens_one() {
     let mut h = harness(Session::with_new(), files);
     h.state_mut().ui.recent = vec![path.clone(), dir.join("Other.pptx").to_string_lossy().to_string()];
     h.state_mut().run("app.backstage", json!({"page": "open"})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     // The row and its remove button both name the file.
     assert!(h.query_all_by_label_contains("Other.pptx").next().is_some());
     h.get_by_role_and_label(Role::TextInput, "Search for a file").click();
@@ -217,9 +217,9 @@ fn a_recent_row_removes_its_file_through_the_command() {
     let (kept, removed) = ("/decks/kept.pptx".to_string(), "/decks/removed.pptx".to_string());
     h.state_mut().ui.recent = vec![kept.clone(), removed.clone()];
     h.state_mut().run("app.backstage", json!({"page": "open"})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     h.get_by_role_and_label(Role::Button, "Remove removed.pptx from Recent").click();
-    h.run_steps(3);
+    h.run_steps(8);
     assert_eq!(h.state().ui.recent, vec![kept.clone()], "the clicked row's file left the list");
     assert!(h.query_all_by_label_contains("removed.pptx").next().is_none(), "its row is gone");
     assert!(h.state_mut().run("app.forgetRecent", json!({"path": removed})).is_err(), "a path not in the list is an error");
@@ -232,40 +232,40 @@ fn save_as_and_export_run_the_file_commands() {
     let files = Arc::new(ScriptedFiles::new().saving_suggested());
     let mut h = harness(Session::with_new(), files.clone());
     h.state_mut().run("app.backstage", json!({})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     navigation(&h).get_by_role_and_label(Role::Button, "Save").click();
-    h.run_steps(3);
+    h.run_steps(8);
     assert_eq!(page(&h), Some(Page::SaveAs));
     page_button(&h, "Save").click();
-    h.run_steps(3);
+    h.run_steps(8);
     let pptx = saved_path(&files, "pptx");
     assert!(files.file(&pptx).is_some());
     assert_eq!(h.state().session.active().unwrap().path.as_deref(), pptx.to_str());
     assert!(h.state().backstage.is_none());
 
     h.state_mut().run("app.backstage", json!({"page": "export"})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     page_button(&h, "Create PDF").click();
-    h.run_steps(3);
+    h.run_steps(8);
     assert!(files.file(&saved_path(&files, "pdf")).unwrap().starts_with(b"%PDF"));
 
     h.state_mut().run("app.backstage", json!({"page": "export"})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     page_choice(&h, "Change File Type").click();
-    h.run_steps(3);
+    h.run_steps(8);
     page_choice(&h, "Outline (*.txt)").click();
     h.run_steps(2);
     page_button(&h, "Save As").click();
-    h.run_steps(3);
+    h.run_steps(8);
     assert!(files.file(&saved_path(&files, "txt")).is_some());
     assert_eq!(h.state().session.active().unwrap().path.as_deref(), pptx.to_str(), "exports leave the document's file alone");
 
     let picks = files.requests().len();
     h.state_mut().run("slide.new", json!({})).unwrap();
     h.state_mut().run("app.backstage", json!({})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     navigation(&h).get_by_role_and_label(Role::Button, "Save").click();
-    h.run_steps(3);
+    h.run_steps(8);
     assert!(!h.state().session.active().unwrap().is_dirty());
     assert!(h.state().backstage.is_none());
     assert_eq!(files.requests().len(), picks, "saving in place asks for no path");
@@ -329,9 +329,9 @@ fn change_file_type_exports_all_slides_as_pictures() {
     h.state_mut().run("slide.new", json!({})).unwrap();
     let count = h.state().session.active().unwrap().doc.slides.len();
     h.state_mut().run("app.backstage", json!({"page": "export"})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     page_choice(&h, "Change File Type").click();
-    h.run_steps(3);
+    h.run_steps(8);
     for (format, label, _) in SAVE_TYPES.into_iter().filter(|entry| entry.0 != "pdf") {
         page_choice(&h, label).click();
         h.run_steps(2);
@@ -340,9 +340,9 @@ fn change_file_type_exports_all_slides_as_pictures() {
     let mut jpeg_corner_alpha = None;
     for (label, extension, transparent) in [("JPEG Pictures, all slides (*.jpg)", "jpg", false), ("PNG Pictures, all slides (*.png)", "png", true)] {
         h.state_mut().run("app.backstage", json!({"page": "export"})).unwrap();
-        h.run_steps(3);
+        h.run_steps(8);
         page_choice(&h, "Change File Type").click();
-        h.run_steps(3);
+        h.run_steps(8);
         page_choice(&h, label).click();
         h.run_steps(2);
         assert_eq!(h.query_by_label("Transparent background").is_some(), transparent);
@@ -351,7 +351,7 @@ fn change_file_type_exports_all_slides_as_pictures() {
             h.run_steps(2);
         }
         page_button(&h, "Save As").click();
-        h.run_steps(3);
+        h.run_steps(8);
         let suggested = saved_path(&files, extension);
         let stem = suggested.file_stem().unwrap().to_str().unwrap();
         // A requested Talk.png expands to Talk1.png, Talk2.png, ... in slide order.
@@ -375,27 +375,27 @@ fn change_file_type_exports_all_slides_as_pictures() {
 fn close_closes_and_asks_about_unsaved_changes() {
     let mut h = new_app();
     h.state_mut().run("app.backstage", json!({})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     navigation(&h).get_by_role_and_label(Role::Button, "Close").click();
-    h.run_steps(3);
+    h.run_steps(8);
     assert!(h.state().session.documents().is_empty());
     assert_eq!(page(&h), Some(Page::Home));
     page_choice(&h, "Blank Presentation").click();
-    h.run_steps(3);
+    h.run_steps(8);
     h.state_mut().run("slide.new", json!({})).unwrap();
     h.state_mut().run("app.backstage", json!({})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     navigation(&h).get_by_role_and_label(Role::Button, "Close").click();
-    h.run_steps(3);
+    h.run_steps(8);
     assert!(close_prompt_open(&h));
     h.get_by_role_and_label(Role::Button, "Cancel").click();
-    h.run_steps(3);
+    h.run_steps(8);
     assert_eq!(h.state().session.documents().len(), 1);
     assert!(h.state().backstage_open());
     navigation(&h).get_by_role_and_label(Role::Button, "Close").click();
-    h.run_steps(3);
+    h.run_steps(8);
     h.get_by_role_and_label(Role::Button, "Don't Save").click();
-    h.run_steps(3);
+    h.run_steps(8);
     assert!(h.state().session.documents().is_empty());
 }
 
@@ -409,7 +409,7 @@ fn host_close_prompt_keeps_the_presentation_when_the_save_fails() {
         h.state_mut().run("slide.new", json!({})).unwrap();
         h.run_steps(2);
         h.key_press_modifiers(Modifiers::COMMAND, Key::W);
-        h.run_steps(3);
+        h.run_steps(8);
         assert!(close_prompt_open(&h));
         // The window's own Save stays in the tree behind the prompt, hidden and disabled.
         h.get_by_role(Role::AlertDialog).get_by_role_and_label(Role::Button, "Save").click();
@@ -439,10 +439,10 @@ fn host_save_as_under_the_same_name_returns_to_the_slide() {
         // The page's file arrives between frames: the start screen gives way before File opens again.
         h.run_steps(1);
         h.state_mut().run("app.backstage", json!({"page": "saveAs"})).unwrap();
-        h.run_steps(3);
+        h.run_steps(8);
         let original = h.state().backstage.as_ref().unwrap().instance.clone();
         page_button(&h, "Save").click();
-        h.run_steps(3);
+        h.run_steps(8);
         assert!(h.state().backstage.as_ref().is_some_and(|view| Arc::ptr_eq(&view.instance, &original)), "a held save keeps its page");
         assert_eq!(files.requests().len(), 1, "later passes do not resubmit the save");
         assert!(files.answer(answer).is_some());
@@ -456,14 +456,14 @@ fn host_save_as_under_the_same_name_returns_to_the_slide() {
     let files = Arc::new(ScriptedFiles::held().in_browser().hosted());
     let mut h = harness(Session::with_new(), files.clone());
     h.state_mut().run("app.backstage", json!({"page": "saveAs"})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     let original = h.state().backstage.as_ref().unwrap().instance.clone();
     page_button(&h, "Save").click();
-    h.run_steps(3);
+    h.run_steps(8);
     navigation(&h).get_by_role_and_label(Role::Button, "Back").click();
-    h.run_steps(3);
+    h.run_steps(8);
     h.state_mut().run("app.backstage", json!({"page": "saveAs"})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     let replacement = h.state().backstage.as_ref().unwrap().instance.clone();
     assert!(!Arc::ptr_eq(&original, &replacement));
     assert!(files.answer(success()).is_some());
@@ -482,7 +482,7 @@ fn info_shows_and_edits_the_properties() {
     h.state_mut().run("slide.new", json!({})).unwrap();
     h.state_mut().run("slide.hide", json!({})).unwrap();
     h.state_mut().run("app.backstage", json!({"page": "info"})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     assert_eq!(h.get_by_role_and_label(Role::TextInput, "Title").value().as_deref(), Some("Quarterly"));
     assert_eq!(h.get_by_role_and_label(Role::TextInput, "Tags").value().as_deref(), Some("sales"));
     assert!(h.query_all_by_label("Not saved yet").next().is_some());
@@ -491,7 +491,7 @@ fn info_shows_and_edits_the_properties() {
     h.get_by_role_and_label(Role::TextInput, "Author").type_text("Ada");
     h.run_steps(2);
     h.key_press(Key::Enter);
-    h.run_steps(3);
+    h.run_steps(8);
     assert_eq!(h.state().session.active().unwrap().doc.props.author, "Ada");
     assert!(h.state().backstage_open());
 }
@@ -500,7 +500,7 @@ fn info_shows_and_edits_the_properties() {
 fn info_keeps_a_property_draft_when_another_field_is_clicked() {
     let mut h = new_app();
     h.state_mut().run("app.backstage", json!({"page": "info"})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     h.get_by_role_and_label(Role::TextInput, "Author").click();
     h.run_steps(2);
     h.get_by_role_and_label(Role::TextInput, "Author").type_text("Ada");
@@ -519,13 +519,13 @@ fn info_saves_a_property_draft_when_save_is_clicked() {
     let files = Arc::new(ScriptedFiles::new().with_file(&path, std::fs::read(&path).unwrap()));
     let mut h = harness(session, files.clone());
     h.state_mut().run("app.backstage", json!({"page": "info"})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     h.get_by_role_and_label(Role::TextInput, "Author").click();
     h.run_steps(2);
     h.get_by_role_and_label(Role::TextInput, "Author").type_text("Ada");
     h.run_steps(2);
     navigation(&h).get_by_role_and_label(Role::Button, "Save").click();
-    h.run_steps(3);
+    h.run_steps(8);
     let doc = h.state().session.active().unwrap();
     assert_eq!(doc.doc.props.author, "Ada");
     assert!(!doc.is_dirty());
@@ -545,10 +545,10 @@ fn the_start_screen_is_file_home() {
     assert_eq!(page(&h), Some(Page::Home));
     assert!(h.state_mut().run("app.backstage", json!({"page": "print"})).is_err());
     h.state_mut().run("app.backstage", json!({"keyboard": true})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     assert!(navigation(&h).get_by_role_and_label(Role::Button, Page::Home.label()).is_focused());
     page_choice(&h, "Blank Presentation").click();
-    h.run_steps(3);
+    h.run_steps(8);
     assert_eq!(h.state().session.documents().len(), 1);
     assert!(h.state().backstage.is_none());
 }
@@ -557,7 +557,7 @@ fn the_start_screen_is_file_home() {
 fn start_screen_ignores_text_paste_and_ime_while_file_keys_navigate() {
     let mut h = harness(Session::new(), Arc::new(ScriptedFiles::new()));
     h.state_mut().run("app.backstage", json!({"keyboard": true})).unwrap();
-    h.run_steps(3);
+    h.run_steps(8);
     h.input_mut().events.extend([
         egui::Event::Text("x".into()),
         egui::Event::Paste("pasted".into()),
@@ -585,7 +585,7 @@ fn start_screen_ignores_document_shortcuts() {
         let files = Arc::new(ScriptedFiles::new());
         let mut h = harness(Session::new(), files.clone());
         h.key_press_modifiers(modifiers, key);
-        h.run_steps(3);
+        h.run_steps(8);
         match command {
             "app.openDialog" => assert!(files.requests().iter().any(|request| request.kind == PickKind::Open)),
             "app.palette" => assert!(h.state().palette_open),
@@ -605,7 +605,7 @@ fn start_screen_ignores_document_shortcuts() {
     h.state_mut().run("slide.new", json!({})).unwrap();
     h.run_steps(2);
     h.key_press_modifiers(Modifiers::COMMAND, Key::W);
-    h.run_steps(3);
+    h.run_steps(8);
     assert!(close_prompt_open(&h));
 }
 
@@ -633,7 +633,7 @@ fn print_previews_pages_and_prints_a_pdf() {
     }
     h.state_mut().run("slide.hide", json!({"index": 1})).unwrap();
     h.key_press_modifiers(Modifiers::COMMAND, Key::P);
-    h.run_steps(3);
+    h.run_steps(8);
     assert_eq!(page(&h), Some(Page::Print));
     let caption = |h: &Harness<'_, SlideApp>| {
         h.get_by_role_and_label(Role::Group, "File view")

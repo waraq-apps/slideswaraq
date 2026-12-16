@@ -110,6 +110,7 @@ jobs:
           export WARAQ_FONTS_DIR="$GITHUB_WORKSPACE/waraq-fonts"
           cargo test -p slideswaraq-ui-egui backstage -- --test-threads=1
       - name: Licence lock tests
+        if: always()
         run: |
           export WARAQ_I18N_DIR="$GITHUB_WORKSPACE/waraq-i18n"
           export WARAQ_FONTS_DIR="$GITHUB_WORKSPACE/waraq-fonts"
