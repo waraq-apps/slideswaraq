@@ -31,11 +31,15 @@ pub fn title_bar(app: &mut SlideApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
         |ui, _| super::qat::bar(app, ui),
         |ui, _| {
             // The icon names the appearance, so the button rests flat in both, as the old title bar's did: no on plate.
-            switch_appearance =
-                IconButton::new(if dark { Icon::Sparkle } else { Icon::Palette }.id()).label(tl!("Light/Dark appearance")).show(ui).clicked();
-            // The shared sun/moon and update icons come with the WaraqLibs tag; until then the earlier icon stays and
-            // the update control is not drawn (the bar below the ribbon still offers the restart).
-            let _ = update;
+            // The shared sun/moon and update controls, painted by waraq-save-prompt.
+            let lang = if crate::i18n::current().rtl() { waraq_save_prompt::Lang::Ar } else { waraq_save_prompt::Lang::En };
+            switch_appearance = waraq_save_prompt::controls::theme_toggle(ui, lang, dark).is_some();
+            let shown = match update {
+                crate::UpdateState::Available => waraq_save_prompt::controls::UpdateState::Available(1),
+                crate::UpdateState::Checking => waraq_save_prompt::controls::UpdateState::Checking,
+                crate::UpdateState::Idle => waraq_save_prompt::controls::UpdateState::None,
+            };
+            update_clicked = waraq_save_prompt::controls::update_icon(ui, lang, shown).clicked();
             ToggleButton::command(CommandRef::with_params("view.pane", json!({"pane": "comments", "toggle": true})))
                 .label(tl!("Comments"))
                 .icon(Icon::CommentsBubble.id())
