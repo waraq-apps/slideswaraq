@@ -32,13 +32,10 @@ pub fn title_bar(app: &mut SlideApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
         |ui, _| {
             // The icon names the appearance, so the button rests flat in both, as the old title bar's did: no on plate.
             switch_appearance =
-                IconButton::new(if dark { Icon::Moon } else { Icon::Sun }.id()).label(tl!("Light/Dark appearance")).show(ui).clicked();
-            let (icon, tip) = match update {
-                crate::UpdateState::Available => (Icon::UpdateAvailable, tl!("An update is ready: restart to install it")),
-                crate::UpdateState::Checking => (Icon::UpdateIdle, tl!("Checking for an update…")),
-                crate::UpdateState::Idle => (Icon::UpdateIdle, tl!("Check for Updates")),
-            };
-            update_clicked = IconButton::new(icon.id()).label(tip).show(ui).clicked();
+                IconButton::new(if dark { Icon::Sparkle } else { Icon::Palette }.id()).label(tl!("Light/Dark appearance")).show(ui).clicked();
+            // The shared sun/moon and update icons come with the WaraqLibs tag; until then the earlier icon stays and
+            // the update control is not drawn (the bar below the ribbon still offers the restart).
+            let _ = update;
             ToggleButton::command(CommandRef::with_params("view.pane", json!({"pane": "comments", "toggle": true})))
                 .label(tl!("Comments"))
                 .icon(Icon::CommentsBubble.id())
