@@ -28,7 +28,7 @@ pub(crate) fn design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         .iter()
         .zip(&paints)
         .enumerate()
-        .map(|(i, (name, paint))| GalleryItem { key: i, label: crate::i18n::tc("Theme", name).into(), face: GalleryFace::Paint(&**paint) })
+        .map(|(i, (name, paint))| GalleryItem { key: i, label: crate::i18n::tc("Theme", name).to_string().into(), face: GalleryFace::Paint(&**paint) })
         .collect();
     let selected = names.iter().position(|n| *n == current);
     row.group(RibbonGroup::new("themes", tl!("Themes"), Icon::Themes.id().into()), |ui| {
