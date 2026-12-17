@@ -56,7 +56,7 @@ pub(crate) fn focus_comment(app: &mut SlideApp, slide: usize, index: usize) {
 
 fn message(comment: &Comment, deletable: bool) -> CommentMessage {
     CommentMessage {
-        author: comment.author.clone(),
+        author: crate::i18n::person(&comment.author),
         created: DateTime::parse_from_rfc3339(&comment.date).map(|date| date.timestamp()).unwrap_or(0),
         modified: None,
         text: comment.text.clone(),

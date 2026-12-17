@@ -42,3 +42,204 @@
 	Sign in	تسجيل الدخول
 	(Unlicensed)	(غير مرخّص)
 	The licence has ended: this presentation was already saved one last time.	انتهى الترخيص: سبق حفظ هذا العرض مرة أخيرة.
+	Check for Issues	فحص المشكلات
+	Inspect Presentation	فحص العرض التقديمي
+	Before you share it, check the presentation for things people with disabilities might find hard to read.	قبل مشاركة العرض، افحصه بحثًا عمّا قد يصعب على ذوي الإعاقة قراءته.
+	Revert	استرجاع
+	Manage Presentation	إدارة العرض التقديمي
+	Slides	الشرائح
+	Hidden slides	الشرائح المخفية
+	Size	الحجم
+	Location	الموقع
+	Title	العنوان
+	Subject	الموضوع
+	Tags	الوسوم
+	Categories	التصنيفات
+	Company	الشركة
+	Comments	التعليقات
+	Author	المؤلف
+	Add a title	أضف عنوانًا
+	Specify the subject	حدّد الموضوع
+	Add a tag	أضف وسمًا
+	Add a category	أضف تصنيفًا
+	Specify the company	حدّد الشركة
+	Add comments	أضف تعليقات
+	Add an author	أضف مؤلفًا
+	Presenter	المقدّم
+	s	ث
+	Subtle	خفيفة
+	Exciting	مثيرة
+	Dynamic Content	محتوى ديناميكي
+	Entrance	دخول
+	Emphasis	تمييز
+	Exit	خروج
+	Motion Paths	مسارات الحركة
+	[No Sound]	[بلا صوت]
+	[Stop Previous Sound]	[إيقاف الصوت السابق]
+	Chime	رنين
+	Click	نقرة
+	Camera	كاميرا
+	Whoosh	صفير
+	Drum Roll	قرع الطبول
+	Laser	ليزر
+	1 Slide	شريحة واحدة
+	{n} Slides	{n} شرائح
+	Edit Master	تحرير النمط الرئيسي
+	Master Layout	تخطيط النمط الرئيسي
+	Placeholders	العناصر النائبة
+	Page Layout	تخطيط الصفحة
+	Slides Per Page	شرائح في الصفحة
+	Slide Image	صورة الشريحة
+	Footers	التذييلات
+	Preserve	إبقاء
+Transition	None	بلا
+Transition	Morph	تحوّل
+Transition	Fade	تلاشٍ
+Transition	Push	دفع
+Transition	Wipe	مسح
+Transition	Split	تقسيم
+Transition	Reveal	كشف
+Transition	Cut	قطع
+Transition	Random Bars	أشرطة عشوائية
+Transition	Shape	شكل
+Transition	Uncover	إزالة الغطاء
+Transition	Cover	تغطية
+Transition	Flash	وميض
+Transition	Fall Over	سقوط
+Transition	Drape	ستارة
+Transition	Curtains	ستائر
+Transition	Wind	ريح
+Transition	Prestige	فخامة
+Transition	Fracture	تصدّع
+Transition	Crush	سحق
+Transition	Peel Off	تقشير
+Transition	Page Curl	ثني الصفحة
+Transition	Airplane	طائرة ورقية
+Transition	Origami	أوريغامي
+Transition	Dissolve	ذوبان
+Transition	Checkerboard	رقعة شطرنج
+Transition	Blinds	مصاريع
+Transition	Clock	ساعة
+Transition	Ripple	تموّج
+Transition	Honeycomb	خلية نحل
+Transition	Glitter	بريق
+Transition	Vortex	دوّامة
+Transition	Shred	تمزيق
+Transition	Switch	تبديل
+Transition	Flip	قلب
+Transition	Gallery	معرض
+Transition	Cube	مكعب
+Transition	Doors	أبواب
+Transition	Box	صندوق
+Transition	Comb	مشط
+Transition	Zoom	تكبير
+Transition	Random	عشوائي
+Transition	Pan	تحريك
+Transition	Ferris Wheel	دولاب دوّار
+Transition	Conveyor	سير ناقل
+Transition	Rotate	تدوير
+Transition	Window	نافذة
+Transition	Orbit	مدار
+Transition	Fly Through	عبور
+Animation	Appear	ظهور
+Animation	Fade	تلاشٍ
+Animation	Fly In	طيران للداخل
+Animation	Float In	طفو للداخل
+Animation	Split	تقسيم
+Animation	Wipe	مسح
+Animation	Shape	شكل
+Animation	Wheel	عجلة
+Animation	Random Bars	أشرطة عشوائية
+Animation	Grow & Turn	تكبير ودوران
+Animation	Zoom	تكبير
+Animation	Swivel	دوران محوري
+Animation	Bounce	ارتداد
+Animation	Blinds	مصاريع
+Animation	Box	صندوق
+Animation	Checkerboard	رقعة شطرنج
+Animation	Circle	دائرة
+Animation	Diamond	معيّن
+Animation	Dissolve In	ذوبان للداخل
+Animation	Peek In	إطلالة للداخل
+Animation	Plus	علامة زائد
+Animation	Arcs	أقواس
+Animation	Bean	حبّة فول
+Animation	Bold Flash	وميض قوي
+Animation	Bounce Left	ارتداد لليسار
+Animation	Bounce Right	ارتداد لليمين
+Animation	Clock	ساعة
+Animation	Color Pulse	نبض لوني
+Animation	Comb	مشط
+Animation	Complementary Color	لون مكمّل
+Animation	Contract	انكماش
+Animation	Crescent Moon	هلال
+Animation	Curved Square	مربع منحنٍ
+Animation	Custom Path	مسار مخصّص
+Animation	Darken	تغميق
+Animation	Decaying Wave	موجة متلاشية
+Animation	Desaturate	تقليل التشبّع
+Animation	Diagonal Down Right	قطري لأسفل اليمين
+Animation	Diagonal Up Right	قطري لأعلى اليمين
+Animation	Disappear	اختفاء
+Animation	Dissolve Out	ذوبان للخارج
+Animation	Expand	توسيع
+Animation	Fill Color	لون التعبئة
+Animation	Float Out	طفو للخارج
+Animation	Fly Out	طيران للخارج
+Animation	Font Color	لون الخط
+Animation	Football	كرة قدم
+Animation	Funnel	قمع
+Animation	Grow/Shrink	تكبير/تصغير
+Animation	Heart	قلب
+Animation	Heartbeat	نبض القلب
+Animation	Horizontal Figure 8	ثمانية أفقية
+Animation	Lighten	تفتيح
+Animation	Line Color	لون الخط الخارجي
+Animation	Lines	خطوط
+Animation	Loop de Loop	حلقة داخل حلقة
+Animation	Loops	حلقات
+Animation	Neutron	نيوترون
+Animation	Object Color	لون الكائن
+Animation	Peanut	فول سوداني
+Animation	Pause	إيقاف مؤقت
+Animation	Play	تشغيل
+Animation	Peek Out	إطلالة للخارج
+Animation	Pulse	نبض
+Animation	Right Triangle	مثلث قائم
+Animation	Rise Up	ارتفاع
+Animation	S Curve 1	منحنى S ١
+Animation	S Curve 2	منحنى S ٢
+Animation	Shrink & Turn	تصغير ودوران
+Animation	Sine Wave	موجة جيبية
+Animation	Sink Down	هبوط
+Animation	Spin	دوران
+Animation	Spinner	دوّار
+Animation	Spiral Left	لولب لليسار
+Animation	Spiral Right	لولب لليمين
+Animation	Stairs Down	درج هابط
+Animation	Stop	إيقاف
+Animation	Strips	شرائح رفيعة
+Animation	Swoosh	اندفاع
+Animation	Teardrop	قطرة
+Animation	Teeter	ترنّح
+Animation	Transparency	شفافية
+Animation	Turns	منعطفات
+Animation	Underline	تسطير
+Animation	Vertical Figure 8	ثمانية رأسية
+Animation	Wave	موجة
+Animation	Zigzag	متعرّج
+Animation	4 Point Star	نجمة رباعية
+Animation	5 Point Star	نجمة خماسية
+Animation	6 Point Star	نجمة سداسية
+Animation	8 Point Star	نجمة ثمانية
+Theme	SlidesWaraq	عروض ورق
+Theme	Harbor	ميناء
+Theme	Ember	جمر
+Theme	Meadow	مرج
+Theme	Nocturne	ليلي
+Theme	Paper	ورقة
+Theme	CoralReef	شعاب مرجانية
+Theme	Slate	أردوازي
+	An update is ready: restart to install it	التحديث جاهز: أعد التشغيل لتثبيته
+	Checking for an update…	جارٍ البحث عن تحديث…
+	Check for Updates	التحقق من وجود تحديثات

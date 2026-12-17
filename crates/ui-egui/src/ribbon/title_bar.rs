@@ -16,7 +16,11 @@ pub fn title_bar(app: &mut SlideApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
     let text = if app.session.read_only { format!("{text} {}", tl!("(Unlicensed)")) } else { text.to_string() };
     let dirty = app.session.active().is_some_and(|doc| doc.is_dirty());
     let title = if dirty { Title::unsaved(text).mark(UnsavedMark::Edited) } else { Title::new(text) };
-    let dark = app.ui.brightness == crate::state::Brightness::Dark;
+    // The mode the window is drawn in (Auto follows the system); the About dialog reads it too.
+    let dark = waraq::ui::runtime::env::Env::of(ui).view().mode() == waraq::theme::Mode::Dark;
+    ui.ctx().data_mut(|data| data.insert_temp(crate::dialogs::mode_flag(), dark));
+    let update = app.update_control.state;
+    let mut update_clicked = false;
     let mut switch_appearance = false;
     let mut switch_language: Option<&str> = None;
     let app_language = app.ui.language.clone();
@@ -28,7 +32,13 @@ pub fn title_bar(app: &mut SlideApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
         |ui, _| {
             // The icon names the appearance, so the button rests flat in both, as the old title bar's did: no on plate.
             switch_appearance =
-                IconButton::new(if dark { Icon::Sparkle } else { Icon::Palette }.id()).label(tl!("Light/Dark appearance")).show(ui).clicked();
+                IconButton::new(if dark { Icon::Moon } else { Icon::Sun }.id()).label(tl!("Light/Dark appearance")).show(ui).clicked();
+            let (icon, tip) = match update {
+                crate::UpdateState::Available => (Icon::UpdateAvailable, tl!("An update is ready: restart to install it")),
+                crate::UpdateState::Checking => (Icon::UpdateIdle, tl!("Checking for an update…")),
+                crate::UpdateState::Idle => (Icon::UpdateIdle, tl!("Check for Updates")),
+            };
+            update_clicked = IconButton::new(icon.id()).label(tip).show(ui).clicked();
             ToggleButton::command(CommandRef::with_params("view.pane", json!({"pane": "comments", "toggle": true})))
                 .label(tl!("Comments"))
                 .icon(Icon::CommentsBubble.id())
@@ -45,6 +55,9 @@ pub fn title_bar(app: &mut SlideApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
     );
     if let Some(to) = switch_language {
         let _ = app.run("app.language", json!({"language": to}));
+    }
+    if update_clicked {
+        app.update_control.clicked = true;
     }
     if switch_appearance {
         let _ = app.run("view.dark", json!({}));

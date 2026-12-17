@@ -58,6 +58,11 @@ pub mod credits;
 fn about_flag() -> egui::Id {
     egui::Id::unique("slideswaraq-about-open")
 }
+/// Whether the window is drawn dark, recorded each frame by the title bar for the shared dialogs that read the
+/// context's own visuals.
+pub(crate) fn mode_flag() -> egui::Id {
+    egui::Id::unique("slideswaraq-mode-dark")
+}
 pub mod shortcuts;
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) mod updates_ui;

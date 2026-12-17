@@ -86,6 +86,17 @@ pub fn doc_title(title: &str) -> String {
     }
 }
 
+/// A file name or path as a left-to-right bidi isolate when the interface is right-to-left, so its Latin
+/// parts, digits and punctuation keep their order beside Arabic words («تقرير.pptx», «C:/عروض»).
+pub fn isolate_ltr(text: &str) -> String {
+    if current().rtl() { format!("\u{2066}{text}\u{2069}") } else { text.to_string() }
+}
+
+/// A person's name as the interface shows it: the default comment name «Presenter» follows the language.
+pub fn person(name: &str) -> String {
+    if name == "Presenter" { t("Presenter").to_string() } else { name.to_string() }
+}
+
 /// The app's own name in the interface language: «عروض ورق» in Arabic, the English name otherwise.
 pub fn product_name() -> &'static str {
     if current().code() == "ar" { "عروض ورق" } else { crate::flavor::app_name() }

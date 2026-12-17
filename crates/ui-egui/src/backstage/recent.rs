@@ -108,6 +108,8 @@ pub(super) fn rows(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, paths: V
     let texture = mark(ui);
     for path in paths {
         let (name, folder) = split_path(&path);
+        // A file name and its folder read left to right as one unit, also inside an Arabic row.
+        let (shown_name, shown_folder) = (crate::i18n::isolate_ltr(&name), crate::i18n::isolate_ltr(&folder));
         let exists = app.recent_exists(&path);
         let changed = if exists { modified(bs, &path) } else { None };
         let pinned = app.ui.pinned.contains(&path);
@@ -131,8 +133,8 @@ pub(super) fn rows(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, paths: V
         let words = span(46.0, (width - 46.0 - buttons - column - 8.0).max(40.0));
         let ink = if exists { tokens.text } else { tokens.text_faint };
         let text = ui.painter().with_clip_rect(words.intersect(ui.clip_rect()));
-        text.text(pos2(x(46.0), rect.center().y - 8.0), align, &name, font(14.0), ink);
-        text.text(pos2(x(46.0), rect.center().y + 10.0), align, &folder, font(11.5), tokens.text_faint);
+        text.text(pos2(x(46.0), rect.center().y - 8.0), align, &shown_name, font(14.0), ink);
+        text.text(pos2(x(46.0), rect.center().y + 10.0), align, &shown_folder, font(11.5), tokens.text_faint);
         let when = if !exists { tl!("Not found").to_string() } else { changed.map_or_else(String::new, |then| age(then, now)) };
         if column > 0.0 {
             ui.painter().text(pos2(x(width - buttons - column), rect.center().y), align, &when, font(12.0), tokens.text_dim);

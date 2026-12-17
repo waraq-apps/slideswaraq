@@ -110,10 +110,28 @@ impl eframe::App for App {
             });
         }
         if let Some(bar) = self.update_bar.as_ref() {
+            let state = {
+                let bar = bar.borrow();
+                if bar.notice().is_some() {
+                    slideswaraq_ui_egui::UpdateState::Available
+                } else if bar.status() == waraq_update_notice::ui::CheckStatus::Checking {
+                    slideswaraq_ui_egui::UpdateState::Checking
+                } else {
+                    slideswaraq_ui_egui::UpdateState::Idle
+                }
+            };
+            self.app.set_update_state(state);
             let lang = waraq_update_notice::ui::Lang::from_tag(slideswaraq_ui_egui::i18n::current().code());
             // With the Hub the bar offers a restart: settle the work, hand over, close.
             let action = bar.borrow_mut().show(ui, lang);
-            if matches!(action, waraq_update_notice::ui::BarAction::Restart) {
+            // The title bar's update control: restart into a ready update, else ask for a check.
+            let pressed = self.app.take_update_click();
+            let restart = matches!(action, waraq_update_notice::ui::BarAction::Restart) || (pressed && bar.borrow().notice().is_some() && bar.borrow().hub());
+            if pressed && !restart {
+                // The same check as Help: through the Hub when there is one, else the updater's dialog.
+                let _ = self.app.run("app.checkUpdates", serde_json::json!({}));
+            }
+            if restart {
                 let cfg = bar.borrow().config().clone();
                 self.app.quit_then(move || waraq_update_notice::hand_to_hub(&cfg));
             }

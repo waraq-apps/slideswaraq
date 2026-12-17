@@ -103,7 +103,21 @@ jobs:
           export WARAQ_I18N_DIR="$GITHUB_WORKSPACE/waraq-i18n"
           export WARAQ_FONTS_DIR="$GITHUB_WORKSPACE/waraq-fonts"
           export SLIDESWARAQ_ARABIC_SCREENS="$GITHUB_WORKSPACE/arabic-screens"
+          export SLIDESWARAQ_GATE_SCREENS="$GITHUB_WORKSPACE/gate-screens"
           cargo test -p slideswaraq-ui-egui arabic_screens -- --nocapture
+      # The update notice as the shared crate draws it (its own pictures test), for the design gate.
+      - uses: actions/checkout@v4
+        with:
+          repository: waraq-apps/waraq-libs
+          ref: v1.0.7-update-notice
+          path: .update-notice-libs
+          persist-credentials: false
+      - name: Draw the update notice
+        continue-on-error: true
+        working-directory: .update-notice-libs
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/update-notice-screens"
+          WARAQ_SNAPSHOT_DIR="$GITHUB_WORKSPACE/update-notice-screens" cargo test -p waraq-update-notice --test pictures -- --ignored
       - name: File view tests
         run: |
           export WARAQ_I18N_DIR="$GITHUB_WORKSPACE/waraq-i18n"
@@ -122,6 +136,20 @@ jobs:
           name: arabic-screens
           path: arabic-screens
           if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-screens
+          path: gate-screens
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: update-notice-screens
+          path: update-notice-screens
+          if-no-files-found: warn
           retention-days: 7
 
   build:

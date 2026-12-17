@@ -88,7 +88,7 @@ pub(crate) fn of(app: &SlideApp) -> PrefDraft {
         snap_to_grid: prefs.snap_to_grid,
         smart_quotes: prefs.smart_quotes,
         autocorrect: prefs.autocorrect,
-        author: prefs.author.clone(),
+        author: crate::i18n::person(&prefs.author),
         ac_two_initials: prefs.ac_two_initials,
         ac_sentence_caps: prefs.ac_sentence_caps,
         ac_days: prefs.ac_days,

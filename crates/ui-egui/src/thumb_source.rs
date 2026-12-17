@@ -29,6 +29,8 @@ pub enum ThumbKey {
 pub struct DeckThumbs {
     doc: Arc<Presentation>,
     grayscale: bool,
+    /// A one-pixel grey edge, for pictures standing on a page of the same white.
+    framed: bool,
 }
 
 struct Inputs<'a> {
@@ -39,7 +41,13 @@ struct Inputs<'a> {
 impl DeckThumbs {
     /// Creates a presentation thumbnail source.
     pub(crate) fn new(doc: Arc<Presentation>, grayscale: bool) -> Self {
-        Self { doc, grayscale }
+        Self { doc, grayscale, framed: false }
+    }
+
+    /// The same thumbnails with a thin edge, so a white slide shows on a white page.
+    pub(crate) fn framed(mut self) -> Self {
+        self.framed = true;
+        self
     }
 
     fn inputs(&self, key: &ThumbKey) -> Option<Inputs<'_>> {
@@ -72,7 +80,7 @@ impl ThumbSource<ThumbKey> for DeckThumbs {
 
     fn revision(&self, key: &ThumbKey, _request: &ThumbRequest) -> Revision {
         let Some(Inputs { slide, master }) = self.inputs(key) else { return Revision::new(0) };
-        Revision::of(&(key, slide.map(|slide| Arc::as_ptr(slide) as usize), master.map(|master| Arc::as_ptr(master) as usize), self.grayscale))
+        Revision::of(&(key, slide.map(|slide| Arc::as_ptr(slide) as usize), master.map(|master| Arc::as_ptr(master) as usize), self.grayscale, self.framed))
     }
 
     fn render(&self, key: &ThumbKey, request: &ThumbRequest) -> ThumbRender {
@@ -82,7 +90,7 @@ impl ThumbSource<ThumbKey> for DeckThumbs {
         let doc = Arc::clone(&self.doc);
         let key = *key;
         let request = *request;
-        let grayscale = self.grayscale;
+        let (grayscale, framed) = (self.grayscale, self.framed);
         ThumbRender::Later(Box::new(move |cancel| {
             if cancel.is_cancelled() {
                 return Ok(LoadedPicture::Blank);
@@ -111,7 +119,17 @@ impl ThumbSource<ThumbKey> for DeckThumbs {
                 }
                 ThumbKey::Layout { master, layout } => slideswaraq_render::render_layout(&doc, master, layout, &opts),
             };
-            Ok(LoadedPicture::Image(crate::textures::to_color_image(&image, grayscale)))
+            let mut picture = crate::textures::to_color_image(&image, grayscale);
+            if framed {
+                let [w, h] = picture.size;
+                let edge = egui::Color32::from_gray(205);
+                for (x, y) in (0..w).flat_map(|x| [(x, 0), (x, h.saturating_sub(1))]).chain((0..h).flat_map(|y| [(0, y), (w.saturating_sub(1), y)])) {
+                    if let Some(pixel) = picture.pixels.get_mut(y * w + x) {
+                        *pixel = edge;
+                    }
+                }
+            }
+            Ok(LoadedPicture::Image(picture))
         }))
     }
 }

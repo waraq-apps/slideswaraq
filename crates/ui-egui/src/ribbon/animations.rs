@@ -70,7 +70,7 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 .iter()
                 .zip(&paints)
                 .enumerate()
-                .map(|(i, (a, paint))| GalleryItem { key: i, label: a.1.into(), face: GalleryFace::Paint(&**paint) })
+                .map(|(i, (a, paint))| GalleryItem { key: i, label: crate::i18n::tc("Animation", a.1).into(), face: GalleryFace::Paint(&**paint) })
                 .collect();
             let mut more_pick = None;
             let mut more = |ui: &mut Ui, cx: &mut BodyCx<'_>| {
@@ -85,7 +85,7 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                     more_selected,
                     |i| {
                         let a = all[i];
-                        Tile::new(a.1).thumb(ThumbAspect::new(1, 1), move |cx, r| paint_anim_tile(cx, r, a.2))
+                        Tile::new(crate::i18n::tc("Animation", a.1)).thumb(ThumbAspect::new(1, 1), move |cx, r| paint_anim_tile(cx, r, a.2))
                     },
                 ) {
                     more_pick = Some(index);
@@ -145,7 +145,7 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                     MenuItem::heading(tl!(label)).show(ui);
                     for a in slideswaraq_model::anim::ANIMATIONS.iter().filter(|a| a.2 == class) {
                         // An effect's name shows as written: `&&` keeps its ampersand from marking a mnemonic.
-                        if MenuItem::new(a.1.replace('&', "&&")).show(ui).ran {
+                        if MenuItem::new(crate::i18n::tc("Animation", a.1).replace('&', "&&")).show(ui).ran {
                             let _ = app.run("animation.add", json!({"effect": a.0, "class": a.2.xml()}));
                         }
                     }
@@ -225,7 +225,7 @@ fn timing(app: &mut SlideApp, ui: &mut Ui, cur: Option<&slideswaraq_model::Anima
             NumberField::new(label, Bind::given(Some(seconds)))
                 .range(0.0..=f64::MAX)
                 .step(0.25)
-                .unit("s")
+                .unit(tl!("s"))
                 .step_arrows(StepArrows::Trailing)
                 .enabled(cur.is_some())
                 .show(ui)

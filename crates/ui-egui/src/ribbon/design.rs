@@ -28,7 +28,7 @@ pub(crate) fn design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         .iter()
         .zip(&paints)
         .enumerate()
-        .map(|(i, (name, paint))| GalleryItem { key: i, label: name.clone().into(), face: GalleryFace::Paint(&**paint) })
+        .map(|(i, (name, paint))| GalleryItem { key: i, label: crate::i18n::tc("Theme", name).into(), face: GalleryFace::Paint(&**paint) })
         .collect();
     let selected = names.iter().position(|n| *n == current);
     row.group(RibbonGroup::new("themes", tl!("Themes"), Icon::Themes.id().into()), |ui| {
@@ -36,7 +36,7 @@ pub(crate) fn design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         let mut more = |ui: &mut Ui, cx: &mut BodyCx<'_>| {
             if let Some(i) = grid_pick(ui, TileGrid::new(tl!("Themes")).card_columns(4), themes.len(), selected, |i| {
                 let th = &themes[i];
-                Tile::new(names[i].clone()).thumb(ThumbAspect::new(3, 2), move |cx, r| paint_theme_tile(cx, r, th))
+                Tile::new(crate::i18n::tc("Theme", &names[i]).to_string()).thumb(ThumbAspect::new(3, 2), move |cx, r| paint_theme_tile(cx, r, th))
             }) {
                 more_pick = Some(names[i].clone());
                 cx.request_close();

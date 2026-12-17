@@ -144,7 +144,7 @@ pub(crate) fn handout_master(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         Menu::new("Slides Per Page").opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
             for n in [1u8, 2, 3, 4, 6, 9] {
                 if MenuItem::command(CommandRef::with_params("view.handoutPerPage", json!({"n": n})))
-                    .label(format!("{n} Slide{}", if n == 1 { "" } else { "s" }))
+                    .label(if n == 1 { tl!("1 Slide").to_string() } else { crate::i18n::fmt(tl!("{n} Slides"), &[("n", &n.to_string())]) })
                     .show(ui)
                     .ran
                 {

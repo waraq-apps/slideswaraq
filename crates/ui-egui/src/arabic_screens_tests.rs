@@ -12,12 +12,17 @@ use crate::test_harness::harness_with;
 use crate::{Services, SlideApp};
 
 fn window(language: &str) -> Harness<'static, SlideApp> {
+    window_in(language, None, 1.0)
+}
+
+/// The window in `language`, drawn light or dark (`None` leaves the default) at `scale` times the display's points.
+fn window_in(language: &str, dark: Option<bool>, scale: f32) -> Harness<'static, SlideApp> {
     let mut session = Session::with_new();
     session.execute("slide.layout", &json!({"layout": "blank"})).unwrap();
     session
         .execute("shape.insert", &json!({"preset": "rect", "rect": [80, 120, 800, 220], "text": "عروض ورق: مرحباً بالعالم ١٢٣ 2026\nSlidesWaraq (PPTX)"}))
         .unwrap();
-    let mut h = harness_with(session, Services::default(), Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0), |platform| {
+    let mut h = harness_with(session, Services::default(), Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_pixels_per_point(scale).with_step_dt(1.0 / 60.0), |platform| {
         platform.host = waraq::host::Host::builder(waraq::host::AppInfo { id: "slideswaraq", name: "SlidesWaraq", version: env!("CARGO_PKG_VERSION") })
             .files(Arc::new(waraq::host::ScriptedFiles::new()))
             .i18n(crate::i18n::host_i18n())
@@ -26,6 +31,9 @@ fn window(language: &str) -> Harness<'static, SlideApp> {
     });
     h.run_steps(3);
     h.state_mut().run("app.language", json!({"language": language})).unwrap();
+    if let Some(dark) = dark {
+        h.state_mut().run("view.dark", json!({"on": dark})).unwrap();
+    }
     // Home shows recent and pinned files and File › Account a signed-in account; none of the paths exists.
     h.state_mut().ui.recent = vec!["C:/عروض/تقرير الربع.pptx".into(), "C:/عروض/خطة المشروع.pptx".into()];
     h.state_mut().ui.pinned = vec!["C:/عروض/خطة المشروع.pptx".into()];
@@ -71,4 +79,51 @@ fn arabic_screens() {
     shot("12-info-page", Some(("app.backstage", json!({"page": "info"}))));
     shot("14-account-page", Some(("app.backstage", json!({"page": "account"}))));
     shot("15-backstage-en", Some(("app.backstage", json!({}))));
+}
+
+/// Every language, light and dark, at 100% and 150%: the pictures the design gate checks.
+#[test]
+fn gate_screens() {
+    let Some(dir) = std::env::var_os("SLIDESWARAQ_GATE_SCREENS").map(std::path::PathBuf::from) else { return };
+    let _gpu = crate::gpu_lock::gpu_lock();
+    std::fs::create_dir_all(&dir).unwrap();
+    let screens: [(&str, Option<(&str, serde_json::Value)>); 7] = [
+        ("home", None),
+        ("settings", Some(("app.preferences", json!({})))),
+        ("account", Some(("app.backstage", json!({"page": "account"})))),
+        ("about", Some(("app.about", json!({})))),
+        ("save-prompt", Some(("app.dialog", json!({"id": "close"})))),
+        ("info", Some(("app.backstage", json!({"page": "info"})))),
+        ("new", Some(("app.backstage", json!({"page": "new"})))),
+    ];
+    for (language, dark, scale) in [
+        ("ar", false, 1.0),
+        ("ar", true, 1.0),
+        ("en", false, 1.0),
+        ("en", true, 1.0),
+        ("ar", false, 1.5),
+        ("ar", true, 1.5),
+        ("en", false, 1.5),
+        ("en", true, 1.5),
+    ] {
+        let combo = format!("{language}-{}-{}", if dark { "dark" } else { "light" }, (scale * 100.0) as u32);
+        for (name, command) in &screens {
+            let mut h = window_in(language, Some(dark), scale);
+            if let Some((id, params)) = command {
+                if let Err(e) = h.state_mut().run(id, params.clone()) {
+                    println!("{combo}/{name}: {e}");
+                    continue;
+                }
+                h.run_steps(5);
+            }
+            h.render().unwrap().save(dir.join(format!("{combo}-{name}.png"))).unwrap();
+        }
+        // The ribbon's main tools and the transitions gallery, where the effect names stand in tiles.
+        for (name, tab) in [("tools", "Home"), ("transitions", "Transitions")] {
+            let mut h = window_in(language, Some(dark), scale);
+            h.state_mut().run("view.tab", json!({"tab": tab})).unwrap();
+            h.run_steps(5);
+            h.render().unwrap().save(dir.join(format!("{combo}-{name}.png"))).unwrap();
+        }
+    }
 }

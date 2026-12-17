@@ -250,6 +250,8 @@ pub struct SlideApp {
     licence: Option<Box<dyn Licensing>>,
     /// What a Quit runs once the work is settled, before the window closes; false keeps it open.
     before_quit: Option<Box<dyn FnOnce() -> bool>>,
+    /// The title bar's update control: what it shows, and whether it was pressed.
+    update_control: UpdateControl,
     #[cfg(not(target_arch = "wasm32"))]
     print_previews: waraq::platform::temp::TempFiles,
     #[cfg(not(target_arch = "wasm32"))]
@@ -335,6 +337,24 @@ pub fn take_licence_request() -> bool {
 }
 
 pub use backstage::AccountInfo;
+
+/// What the title bar's update control shows.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum UpdateState {
+    /// Nothing is waiting: a press asks for a check.
+    #[default]
+    Idle,
+    /// A check is running.
+    Checking,
+    /// An update is ready: a press restarts into it.
+    Available,
+}
+
+#[derive(Default)]
+struct UpdateControl {
+    state: UpdateState,
+    clicked: bool,
+}
 pub use licensing::Licensing;
 
 /// Waraq's own site: File › Waraq Programs.

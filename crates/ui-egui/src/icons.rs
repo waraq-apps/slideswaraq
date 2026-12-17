@@ -320,6 +320,12 @@ icons! {
     Image => "image",
     Sparkle => "sparkle",
     Palette => "palette",
+    /// The light/dark control in light mode (the sun) and in dark mode (the moon).
+    Sun => "sun",
+    Moon => "moon",
+    /// The title bar's update control: an update is ready (blue) or nothing is waiting (grey).
+    UpdateAvailable => "update-available",
+    UpdateIdle => "update-idle",
     Grid => "grid",
     List => "list",
     Collapse => "collapse",

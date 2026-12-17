@@ -41,7 +41,14 @@ impl About {
             licences: self.licences.get_or_insert_with(licence_texts),
         };
         let lang = if crate::i18n::current().rtl() { Lang::Ar } else { Lang::En };
+        // The shared dialog follows the context's visuals, which are not the window's mode: set it for the call.
+        let dark = ctx.data(|data| data.get_temp::<bool>(super::mode_flag()));
+        let held = ctx.global_style().visuals.dark_mode;
+        if let Some(dark) = dark {
+            ctx.global_style_mut(|style| style.visuals.dark_mode = dark);
+        }
         self.dialog.show(ctx, &info, lang);
+        ctx.global_style_mut(|style| style.visuals.dark_mode = held);
     }
 }
 

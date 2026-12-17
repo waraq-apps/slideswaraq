@@ -223,6 +223,7 @@ impl SlideApp {
             account: None,
             licence: None,
             before_quit: None,
+            update_control: Default::default(),
             pending_files: Vec::new(),
             host_start: None,
             store,
@@ -704,6 +705,16 @@ impl SlideApp {
         if let Some(licence) = self.licence.as_mut() {
             licence.footer(ui);
         }
+    }
+
+    /// What the title bar's update control shows; the desktop shell sets it each frame from the update bar.
+    pub fn set_update_state(&mut self, state: crate::UpdateState) {
+        self.update_control.state = state;
+    }
+
+    /// Whether the update control was pressed since the last call.
+    pub fn take_update_click(&mut self) -> bool {
+        std::mem::take(&mut self.update_control.clicked)
     }
 
     /// What File › Account tells; the desktop shell sets it from the licence.

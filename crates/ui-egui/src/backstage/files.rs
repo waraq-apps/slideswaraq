@@ -119,16 +119,16 @@ fn template_tiles(query: &str, limit: usize) -> Vec<NewTile> {
 }
 
 /// Production's New and Home pages show a theme's picture 160 wide, against the card thumbnail's 128.
-const THEME_ZOOM: f64 = 1.25;
+const THEME_ZOOM: f64 = 1.0;
 
 /// The blank presentation's picture against the card thumbnail: production's New page shows it 200 wide.
-const BLANK_ZOOM: f64 = 1.5625;
+const BLANK_ZOOM: f64 = 1.25;
 
 /// Shows `tiles` as pictures with their names under them in body text, on two lines before a long name is cut; `zoom`
 /// scales the card thumbnail.
 fn show_tiles(app: &mut SlideApp, ui: &mut Ui, label: &'static str, tiles: &[NewTile], zoom: f64) {
     let thumbs = thumb_source::thumbnails(ui.ctx());
-    let pictures: Vec<Option<DeckThumbs>> = tiles.iter().map(|tile| tile.deck.clone().map(|deck| DeckThumbs::new(deck, false))).collect();
+    let pictures: Vec<Option<DeckThumbs>> = tiles.iter().map(|tile| tile.deck.clone().map(|deck| DeckThumbs::new(deck, false).framed())).collect();
     let source = keyed(tiles, |tile: &NewTile| tile.key.clone()).with_text(|tile| Cow::Borrowed(tile.label.as_str()));
     let grid = TileGrid::<NewChoice>::new(tl!(label))
         .select(SelectMode::Single)
@@ -219,7 +219,7 @@ pub(super) fn home(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &m
     Row::new().show(ui, |ui, _| {
         // PLAN: assumed assets/app-icon/slideswaraq-mark.svg (dialogs-w18)
         let _ = Picture::new(crate::i18n::product_name(), 0x5157_4152_4151, &crate::brand_mark)
-            .extent(PictureSize::Thumb(ThumbSize::Medium))
+            .extent(PictureSize::Thumb(ThumbSize::Large))
             .show(ui);
         let _ = Text::new(crate::i18n::product_name()).role(TypeRole::Display).show(ui);
     });

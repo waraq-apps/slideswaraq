@@ -56,7 +56,7 @@ pub(crate) fn transitions(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             let all: Vec<_> = cats.iter().flat_map(|cat| list.iter().filter(move |x| x.2 == *cat)).collect();
             let selected = shown.iter().position(|x| x.0 == kind);
             let more_selected = all.iter().position(|x| x.0 == kind);
-            let sections: Vec<_> = cats.iter().map(|cat| (*cat, all.iter().filter(|x| x.2 == *cat).count())).collect();
+            let sections: Vec<_> = cats.iter().map(|cat| (tl!(*cat), all.iter().filter(|x| x.2 == *cat).count())).collect();
             let groups = tile_groups(&sections);
             let paints: Vec<Box<dyn Fn(&ContentPainterCx, Rect) + '_>> = shown
                 .iter()
@@ -66,7 +66,7 @@ pub(crate) fn transitions(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 .iter()
                 .zip(&paints)
                 .enumerate()
-                .map(|(i, (x, paint))| GalleryItem { key: i, label: x.1.into(), face: GalleryFace::Paint(&**paint) })
+                .map(|(i, (x, paint))| GalleryItem { key: i, label: crate::i18n::tc("Transition", x.1).into(), face: GalleryFace::Paint(&**paint) })
                 .collect();
             let mut more_pick = None;
             let mut more = |ui: &mut Ui, cx: &mut BodyCx<'_>| {
@@ -77,7 +77,7 @@ pub(crate) fn transitions(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                     more_selected,
                     |i| {
                         let x = all[i];
-                        Tile::new(x.1).thumb(ThumbAspect::new(1, 1), move |cx, r| paint_transition_tile(cx, r, x.0))
+                        Tile::new(crate::i18n::tc("Transition", x.1)).thumb(ThumbAspect::new(1, 1), move |cx, r| paint_transition_tile(cx, r, x.0))
                     },
                 ) {
                     more_pick = Some(all[i].0.to_string());
@@ -86,6 +86,8 @@ pub(crate) fn transitions(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             };
             let output = Gallery::new("Transitions", &items, selected.as_ref())
                 .tiles(8, 4)
+                // Wide tiles, so the effect names under them read whole.
+                .aspect(ThumbAspect::new(7, 5))
                 .caption(CaptionPlace::Below)
                 .more(GalleryMore::Body(&mut more))
                 .show(ui);
@@ -115,7 +117,7 @@ pub(crate) fn transitions(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .as_ref()
             .and_then(|t| t.sound)
             .and_then(|m| app.session.active().and_then(|d| d.doc.media(m).map(|item| item.name.trim_end_matches(".wav").to_string())))
-            .unwrap_or_else(|| if stop { "[Stop Previous Sound]".into() } else { "[No Sound]".into() });
+            .unwrap_or_else(|| if stop { tl!("[Stop Previous Sound]").into() } else { tl!("[No Sound]").into() });
         let value = if has_sound {
             SoundChoice::Stored
         } else if stop {
@@ -124,8 +126,8 @@ pub(crate) fn transitions(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             SoundChoice::None
         };
         let mut entries =
-            vec![Entry::new(SoundChoice::None, "[No Sound]"), Entry::new(SoundChoice::Stop, "[Stop Previous Sound]"), Entry::separator()];
-        entries.extend(slideswaraq_engine::sounds::BUILTIN.into_iter().map(|(id, label)| Entry::new(SoundChoice::Builtin(id), label)));
+            vec![Entry::new(SoundChoice::None, tl!("[No Sound]")), Entry::new(SoundChoice::Stop, tl!("[Stop Previous Sound]")), Entry::separator()];
+        entries.extend(slideswaraq_engine::sounds::BUILTIN.into_iter().map(|(id, label)| Entry::new(SoundChoice::Builtin(id), tl!(label))));
         entries.push(Entry::separator());
         let other = Entry::new(SoundChoice::Other, tl!("Other Sound…")).stepped(false);
         entries.push(if app.host.files().can_pick() { other } else { other.disabled_reason(tl!("Choosing a sound file needs the desktop app")) });
@@ -166,7 +168,7 @@ fn timing(app: &mut SlideApp, ui: &mut Ui, cur: Option<&slideswaraq_model::Trans
         NumberField::new(tl!("Duration"), Bind::given(Some(duration)))
             .range(0.0..=f64::MAX)
             .step(0.25)
-            .unit("s")
+            .unit(tl!("s"))
             .step_arrows(StepArrows::Trailing)
             .show(ui)
             .events
@@ -191,7 +193,7 @@ fn timing(app: &mut SlideApp, ui: &mut Ui, cur: Option<&slideswaraq_model::Trans
         let output = NumberField::new(tl!("After"), Bind::given(Some(after.unwrap_or(0) as f64 / 1000.0)))
             .range(0.0..=f64::MAX)
             .step(1.0)
-            .unit("s")
+            .unit(tl!("s"))
             .step_arrows(StepArrows::Trailing)
             .show(ui);
         if let Some(seconds) = output.events.committed().and_then(|value| *value) {
