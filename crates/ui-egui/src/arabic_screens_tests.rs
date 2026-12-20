@@ -140,8 +140,8 @@ fn gate_screens() {
             h.step();
         }
         h.run_steps(4);
-        menu_contrast(&mut h, dark, language == "ar", &combo);
         h.render().unwrap().save(dir.join(format!("{combo}-context-menu.png"))).unwrap();
+        menu_contrast(&mut h, dark, language == "ar", &combo);
     }
 }
 

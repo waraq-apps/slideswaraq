@@ -130,9 +130,10 @@ struct Look {
 
 impl Look {
     fn of(ui: &Ui) -> Look {
-        // The window's own theme, as the framework sets it on this Ui (`root.mode`); the context's global style is
-        // not it, and a light window read through it drew pale labels and a black search box.
-        let dark = ui.visuals().dark_mode;
+        // The window's own theme as the framework resolves it for this scope (`root.mode`), as the backstage reads it;
+        // neither the context's global style nor a popup Ui's visuals carry it, and a light window read through them
+        // drew pale labels and a black search box.
+        let dark = waraq::ui::runtime::env::Env::of(ui).view().mode() == waraq::theme::Mode::Dark;
         let pick = |light: [u8; 3], dark_rgb: [u8; 3]| {
             let [r, g, b] = if dark { dark_rgb } else { light };
             Color32::from_rgb(r, g, b)
