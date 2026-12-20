@@ -52,8 +52,8 @@ fn main() {
     res.set_icon(build_channel::windows_icon_path(nightly))
         .set("ProductName", if nightly { "SlidesWaraq Nightly" } else { "SlidesWaraq" })
         .set("FileDescription", if nightly { "SlidesWaraq Nightly presentations" } else { "SlidesWaraq presentations" })
-        .set("CompanyName", "Waraq")
-        .set("LegalCopyright", "Copyright (c) 2026 عارف أبورويس — ورق. MIT OR Apache-2.0. Original authors: see the licenses folder.")
+        .set("CompanyName", "Waraq Software")
+        .set("LegalCopyright", "Copyright (c) 2026 Waraq Software — ورق للبرمجيات. MIT OR Apache-2.0. Original authors: see the licenses folder.")
         .set("OriginalFilename", "SlidesWaraq.exe")
         .set("InternalName", "slideswaraq");
     if nightly {

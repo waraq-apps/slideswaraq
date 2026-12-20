@@ -109,7 +109,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: waraq-apps/waraq-libs
-          ref: v1.0.7-update-notice
+          ref: v1.0.11-update-notice
           path: .update-notice-libs
           persist-credentials: false
       - name: Draw the update notice
@@ -210,6 +210,10 @@ jobs:
           $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src"
           cargo build --release -p slideswaraq -p slideswaraq-cli --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+      # The programs carry the company name only (waraq-libs tools/no-name.sh, copied unchanged).
+      - name: No personal name in the programs
+        shell: bash
+        run: bash tools/no-name.sh --bin target/x86_64-pc-windows-msvc/release/slideswaraq.exe target/x86_64-pc-windows-msvc/release/slideswaraq-cli.exe
       - name: Package portable zip
         id: pack
         shell: pwsh

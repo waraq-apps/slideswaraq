@@ -1,13 +1,16 @@
 use waraq::ui::contract::overlay::Anchor;
 use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
 use waraq::ui::display::Divider;
-use waraq::ui::menu::{Menu, MenuItem};
+use std::cell::RefCell;
+
+use waraq::ui::menu::{Menu, MenuIcon, MenuIconRow, MenuItem};
 use waraq::ui::runtime::commands::{self, CommandRef, FireSource};
 use slideswaraq_engine::tools::Hit;
 use egui::{Pos2, Response, Ui};
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::icons::Icon;
 use crate::squiggles::{MenuWord, Tag};
 
 /// The screen point at which the canvas menu was requested.
@@ -28,18 +31,37 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut Ui, canvas: &Response, ask: Opti
     let Some(menu) = &app.canvas_menu else { return };
     let at = menu.at;
     let mut open = true;
-    Menu::context(tl!("Canvas"), canvas).anchor(Anchor::Point(at)).open(Bind::bound(&mut open)).show(ui, |ui, _| {
+    // PowerPoint shows its mini toolbar with the menu, except while points are edited.
+    let mini = !app.session.active().is_some_and(|st| app.session.tool.editing_points(st).is_some());
+    // The bar and the rows both need the app; they run one after the other, never nested.
+    let cell = RefCell::new(&mut *app);
+    let mut bar = |ui: &mut Ui| {
+        if let Ok(mut app) = cell.try_borrow_mut() {
+            crate::ribbon::home::mini_toolbar(&mut app, ui);
+        }
+    };
+    let menu = Menu::context(tl!("Canvas"), canvas).anchor(Anchor::Point(at)).open(Bind::bound(&mut open));
+    let menu = if mini { menu.companion(&mut bar) } else { menu };
+    menu.show(ui, |ui, _| {
+        let Ok(mut held) = cell.try_borrow_mut() else { return };
+        let app: &mut SlideApp = &mut held;
         let editing = app.session.active().and_then(|st| app.session.tool.editing_points(st).and_then(|id| st.shape(id).cloned()));
         if let Some(shape) = editing {
             edit_points_menu(app, ui, &shape);
             return;
         }
+        // PowerPoint's "Search the menus": it opens the search of every command.
+        if MenuItem::new(tl!("Search the menus")).icon(Icon::Search.id()).show(ui).ran {
+            let _ = commands::fire(ui.ctx(), CommandRef::new("app.palette"), FireSource::Menu);
+        }
+        Divider::horizontal().show(ui);
         if let Some(word) = app.squiggles.menu_word.clone() {
             spelling_menu(app, ui, &word);
         }
-        for (label, id) in [("Cut", "edit.cut"), ("Copy", "edit.copy"), ("Paste", "edit.paste")] {
-            MenuItem::command(id).label(tl!(label)).show(ui);
+        for (label, id, icon) in [("Cut", "edit.cut", Icon::Cut), ("Copy", "edit.copy", Icon::Copy)] {
+            MenuItem::command(id).label(tl!(label)).icon(icon.id()).show(ui);
         }
+        paste_options(ui);
         Divider::horizontal().show(ui);
         let editing = app.session.active().is_some_and(|st| st.selection.text.as_ref().is_some_and(|text| !text.notes));
         if editing {
@@ -50,9 +72,24 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut Ui, canvas: &Response, ask: Opti
             slide_items(app, ui);
         }
     });
+    drop(cell);
     if !open {
         app.canvas_menu = None;
         app.squiggles.menu_word = None;
+    }
+}
+
+/// PowerPoint's Paste Options: a heading over a row of icons (paste, keep text only).
+fn paste_options(ui: &mut Ui) {
+    let commands = ["edit.paste", "edit.pasteText"];
+    let enabled = commands.map(|id| commands::resolve(ui.ctx(), CommandRef::new(id)).enabled);
+    let icons = [
+        MenuIcon::new(Icon::Paste.id(), tl!("Paste")).enabled(enabled[0]),
+        MenuIcon::new(Icon::TextBox.id(), tl!("Keep Text Only")).enabled(enabled[1]),
+    ];
+    let _ = MenuItem::heading(tl!("Paste Options:")).show(ui);
+    if let Some(id) = MenuIconRow::new(tl!("Paste Options:"), &icons).show(ui).picked.and_then(|at| commands.get(at)) {
+        let _ = commands::fire(ui.ctx(), CommandRef::new(*id), FireSource::Menu);
     }
 }
 

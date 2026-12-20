@@ -21,7 +21,7 @@ pub(crate) mod diagram_thumbs;
 mod draw;
 pub(crate) mod fonts;
 mod galleries;
-mod home;
+pub(crate) mod home;
 mod insert;
 mod masters;
 mod picture_format;
@@ -200,7 +200,9 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
     let mut menu = |ui: &mut Ui, request: &RibbonMenuRequest, cx: &mut BodyCx<'_>| qat_menu(ui, request, cx, &qat_items, &mut pick);
     let output = Ribbon::new("Ribbon", &tabs, Bind::given(current))
         .id(ribbon_id())
-        .look(RibbonLook::new(30, 17).tabs(3).row(22).arrow(10).one_line(8).body(RibbonBody::Card).untitled().fit(RibbonFit::Scroll))
+        // PowerPoint's sizes: large commands 36 points square with their name under them, every other icon 17, light
+        // separators between titled groups (the same look as WriteWaraq's ribbon).
+        .look(RibbonLook::new(36, 17).tabs(3).row(24).arrow(10).one_line(8).body(RibbonBody::Band).fit(RibbonFit::Scroll))
         .minimised(Bind::bound(&mut collapsed))
         .context_menu(&mut menu)
         .show(ui, |row, key| match key {

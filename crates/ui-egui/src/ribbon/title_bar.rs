@@ -51,7 +51,7 @@ pub fn title_bar(app: &mut SlideApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
                 switch_language = Some(to);
             }
             Button::command(CommandRef::new("show.fromCurrent")).label(tl!("  Present  ").trim()).variant(Variant::PRIMARY).show(ui);
-            IconButton::command(Icon::Search.id(), "app.palette").label(tl!("Search commands")).show(ui);
+            IconButton::command(Icon::Search.id(), "app.palette").label(tl!("Search")).show(ui);
         },
     );
     if let Some(to) = switch_language {

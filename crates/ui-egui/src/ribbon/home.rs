@@ -10,7 +10,8 @@ use waraq::ui::layout_components::{Row, Stack};
 use waraq::ui::menu::{Menu, MenuItem};
 use waraq::ui::primitives::{IconMark, IconSpec};
 use waraq::ui::runtime::commands::{self, CommandRef};
-use waraq::ui::runtime::env::{Env, Word};
+use waraq::ui::buttons::{ControlPlace, GroupLevel};
+use waraq::ui::runtime::env::{Env, Word, with_env};
 use waraq::ui::style::DataColor;
 use waraq::ui::text::{NumberField, NumberPick, PresetClick};
 use egui::{Color32, Ui};
@@ -133,9 +134,8 @@ fn slides(app: &mut SlideApp, ui: &mut Ui) {
     });
 }
 
-fn font(app: &mut SlideApp, ui: &mut Ui, state: &Value) {
-    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-        Row::new().gap(Gap::Tight).show(ui, |ui, _| {
+/// The font and size boxes, shared by the Font group and the mini toolbar.
+fn font_and_size(app: &mut SlideApp, ui: &mut Ui, state: &Value) {
             let family = state["font"].as_str().unwrap_or_default().to_owned();
             let theme = fonts::theme_font_rows(app);
             let groups = [HostFontGroup::new(None, &theme)];
@@ -164,6 +164,53 @@ fn font(app: &mut SlideApp, ui: &mut Ui, state: &Value) {
             if let Some(Some(size)) = size.events.committed() {
                 let _ = app.run("format.size", json!({"size": size}));
             }
+}
+
+/// PowerPoint's mini toolbar, shown with the right-click menu: font, size, grow, shrink and Format Painter; then
+/// Bold, Italic, Underline, the three alignments, bullets and numbering.
+pub(crate) fn mini_toolbar(app: &mut SlideApp, ui: &mut Ui) {
+    let state = fmt_state(app);
+    with_env(
+        ui,
+        |overrides| {
+            overrides.values.set(GroupLevel::Compact);
+            overrides.values.set(ControlPlace::Ribbon);
+        },
+        |ui| {
+            Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+                Row::new().gap(Gap::Tight).show(ui, |ui, _| {
+                    font_and_size(app, ui, &state);
+                    for (command, label, icon) in [
+                        ("format.grow", "Increase Font Size", Icon::FontGrow),
+                        ("format.shrink", "Decrease Font Size", Icon::FontShrink),
+                        ("format.painter", "Format Painter", Icon::FormatPainter),
+                    ] {
+                        IconButton::command(icon.id(), command).label(Word::plain(tl!(label))).show(ui);
+                    }
+                });
+                Row::new().gap(Gap::None).show(ui, |ui, _| {
+                    for (command, label, icon) in [
+                        ("format.bold", "Bold", Icon::Bold),
+                        ("format.italic", "Italic", Icon::Italic),
+                        ("format.underline", "Underline", Icon::Underline),
+                        ("format.alignLeft", "Align Left", Icon::AlignLeft),
+                        ("format.alignCenter", "Center", Icon::AlignCenter),
+                        ("format.alignRight", "Align Right", Icon::AlignRight),
+                        ("format.bullets", "Bullets", Icon::Bullets),
+                        ("format.numbering", "Numbering", Icon::Numbering),
+                    ] {
+                        ToggleButton::command(CommandRef::new(command)).label(Word::plain(tl!(label))).icon(icon.id()).icon_only().show(ui);
+                    }
+                });
+            });
+        },
+    );
+}
+
+fn font(app: &mut SlideApp, ui: &mut Ui, state: &Value) {
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        Row::new().gap(Gap::Tight).show(ui, |ui, _| {
+            font_and_size(app, ui, state);
             for (command, label, icon) in [
                 ("format.grow", "Increase Font Size", Icon::FontGrow),
                 ("format.shrink", "Decrease Font Size", Icon::FontShrink),

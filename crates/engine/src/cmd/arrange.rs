@@ -38,9 +38,9 @@ pub fn specs() -> Vec<CommandSpec> {
             has_slide,
             reorder
         ),
-        cmd!("arrange.group", "Group", ["Arrange"], Some("Cmd+Alt+G"), "{ids?}", has_two, group),
-        cmd!("arrange.ungroup", "Ungroup", ["Arrange"], Some("Cmd+Alt+Shift+G"), "{ids?}", has_selection, ungroup),
-        cmd!("arrange.regroup", "Regroup", ["Arrange"], Some("Cmd+Alt+J"), "{}", has_doc, regroup),
+        cmd!("arrange.group", "Group", ["Arrange"], Some("Cmd+G"), "{ids?}", has_two, group),
+        cmd!("arrange.ungroup", "Ungroup", ["Arrange"], Some("Cmd+Shift+G"), "{ids?}", has_selection, ungroup),
+        cmd!("arrange.regroup", "Regroup", ["Arrange"], Some("Cmd+Shift+J"), "{}", has_doc, regroup),
         cmd!(
             "arrange.align",
             "Align",

@@ -125,5 +125,16 @@ fn gate_screens() {
             h.run_steps(5);
             h.render().unwrap().save(dir.join(format!("{combo}-{name}.png"))).unwrap();
         }
+        // The right-click menu on the slide's shape, with its icons and the mini toolbar above it.
+        let mut h = window_in(language, Some(dark), scale);
+        let at = egui::pos2(720.0, 450.0);
+        h.event(egui::Event::PointerMoved(at));
+        h.step();
+        for pressed in [true, false] {
+            h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Secondary, pressed, modifiers: egui::Modifiers::NONE });
+            h.step();
+        }
+        h.run_steps(4);
+        h.render().unwrap().save(dir.join(format!("{combo}-context-menu.png"))).unwrap();
     }
 }
