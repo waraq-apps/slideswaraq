@@ -140,8 +140,70 @@ fn gate_screens() {
             h.step();
         }
         h.run_steps(4);
+        menu_contrast(&mut h, dark, language == "ar", &combo);
         h.render().unwrap().save(dir.join(format!("{combo}-context-menu.png"))).unwrap();
     }
+}
+
+/// WCAG relative luminance of an sRGB pixel.
+fn luminance(p: [u8; 4]) -> f64 {
+    let lin = |c: u8| {
+        let c = c as f64 / 255.0;
+        if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+    };
+    0.2126 * lin(p[0]) + 0.7152 * lin(p[1]) + 0.0722 * lin(p[2])
+}
+
+/// WCAG contrast ratio of two luminances.
+fn contrast(a: f64, b: f64) -> f64 {
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+/// The right-click menu reads in the window's own theme: its background is light in light and dark in dark, the
+/// enabled row labels stand at least 4.5:1 from it, and the search box is the menu's own shade, not the other theme's.
+fn menu_contrast(h: &mut Harness<'_, SlideApp>, dark: bool, rtl: bool, combo: &str) {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::{NodeT, Queryable};
+    let shot = h.render().unwrap();
+    let ppp = h.ctx.pixels_per_point();
+    let px = |x: f32, y: f32| -> [u8; 4] {
+        let (x, y) = ((x * ppp) as u32, (y * ppp) as u32);
+        shot.get_pixel(x.min(shot.width() - 1), y.min(shot.height() - 1)).0
+    };
+    let rows: Vec<egui::Rect> = h
+        .query_all_by_role(Role::MenuItem)
+        .filter(|node| !node.accesskit_node().is_disabled())
+        .map(|node| node.rect())
+        .filter(|rect| rect.width() > 200.0)
+        .take(3)
+        .collect();
+    assert!(!rows.is_empty(), "{combo}: the right-click menu shows enabled rows");
+    for row in &rows {
+        let bg_at = if rtl { row.left() + 4.0 } else { row.right() - 4.0 };
+        let bg = luminance(px(bg_at, row.center().y));
+        assert_eq!(bg < 0.5, dark, "{combo}: the menu background follows the theme");
+        let (from, to) = if rtl { (row.right() - 100.0, row.right() - 36.0) } else { (row.left() + 36.0, row.left() + 100.0) };
+        let mut best = 1.0f64;
+        let mut x = from;
+        while x < to {
+            let mut y = row.top() + 3.0;
+            while y < row.bottom() - 3.0 {
+                best = best.max(contrast(luminance(px(x, y)), bg));
+                y += 0.5;
+            }
+            x += 0.5;
+        }
+        assert!(best >= 4.5, "{combo}: a menu label stands only {best:.2}:1 from its background");
+    }
+    let first = rows[0];
+    let search = h
+        .query_all_by_role(Role::TextInput)
+        .map(|node| node.rect())
+        .filter(|rect| rect.bottom() <= first.top() + 2.0 && first.top() - rect.bottom() < 40.0 && rect.width() > 150.0)
+        .next()
+        .expect("the search box above the menu rows");
+    let inside = luminance(px(if rtl { search.left() + 8.0 } else { search.right() - 8.0 }, search.center().y));
+    assert_eq!(inside < 0.5, dark, "{combo}: the search box is drawn in the window's theme");
 }
 
 /// The file-name part of a button's label: lower-case letters and digits, words joined by `-`.

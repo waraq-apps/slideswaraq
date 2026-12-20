@@ -45,7 +45,9 @@ pub(crate) fn design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         let output = Gallery::new(tl!("Themes"), &items, selected.as_ref())
             .tiles(5, 2)
             .aspect(ThumbAspect::new(3, 2))
-            .caption(CaptionPlace::Below)
+            // As PowerPoint: the theme tiles carry no caption (a name under a narrow tile broke mid-word); the
+            // pointer names the theme.
+            .caption(CaptionPlace::None)
             .more(GalleryMore::Body(&mut more))
             .show(ui);
         if let Some(name) = output.picked.and_then(|i| names.get(i).cloned()).or(more_pick) {
@@ -72,7 +74,7 @@ pub(crate) fn design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             if let Some(index) = Gallery::new(tl!("Variants"), &items, current.as_ref())
                 .tiles(4, 2)
                 .aspect(ThumbAspect::new(3, 2))
-                .caption(CaptionPlace::Below)
+                .caption(CaptionPlace::None)
                 .show(ui)
                 .picked
             {
@@ -80,7 +82,7 @@ pub(crate) fn design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             }
         });
     }
-    row.group(RibbonGroup::new("theme-options", "Customize", Icon::Colors.id().into()), |ui| {
+    row.group(RibbonGroup::new("theme-options", tl!("Customize"), Icon::Colors.id().into()), |ui| {
         ui.horizontal(|ui| {
             let button = Button::new(tl!("Colors")).icon(Icon::Colors.id()).arrangement(Arrangement::Stacked).popup(PopupKind::Menu).show(ui);
             Menu::new(tl!("Colors")).opened_by(&button.response, Trigger::Click).show(ui, |ui, _| {
@@ -207,6 +209,53 @@ pub fn paint_theme_tile(cx: &ContentPainterCx<'_>, r: Rect, th: &slideswaraq_mod
             draw.data_fill(&PaintShape::Rect(bar, CornerRadius::ZERO), DataColor::new(theme::to_color32(*color)));
         }
         draw.stroke(&outline, waraq::ui::primitives::StrokeWidth::Thin, draw.role(|c| c.line.border));
+    });
+}
+
+/// A list library as PowerPoint's Bullets and Numbering menus show it: a 3-column grid of tiles, each a white page with
+/// three list lines under its marks (`None` draws the word), and returns the tile picked in this pass.
+pub(super) fn list_library(ui: &mut Ui, label: &str, tiles: &[(String, Option<[String; 3]>)]) -> Option<usize> {
+    let rtl = crate::i18n::current().rtl();
+    grid_pick(ui, TileGrid::new(label.to_string()).card_columns(3).caption(CaptionPlace::None), tiles.len(), None, |i| {
+        let (name, marks) = &tiles[i];
+        let marks = marks.clone();
+        let none = name.clone();
+        Tile::new(name.clone()).thumb(ThumbAspect::new(1, 1), move |cx, r| paint_list_tile(cx, r, marks.as_ref(), &none, rtl))
+    })
+}
+
+/// One list library tile: three marks with a grey text line beside each, mirrored in right-to-left; without marks, the
+/// word for none in the middle.
+fn paint_list_tile(cx: &ContentPainterCx<'_>, r: Rect, marks: Option<&[String; 3]>, none: &str, rtl: bool) {
+    let ink = DataColor::new(egui::Color32::from_rgb(0x24, 0x24, 0x24));
+    let line = DataColor::new(egui::Color32::from_rgb(0xB8, 0xB8, 0xB8));
+    cx.with_draw(|draw| {
+        let page = PaintShape::Rect(r, CornerRadius::same(2));
+        draw.data_fill(&page, DataColor::new(egui::Color32::WHITE));
+        let size = (r.height() * 0.16).clamp(8.0, 14.0);
+        match marks {
+            None => {
+                let runs = [DocRun::new(none, FontRef::proportional(), size, ink)];
+                let at = Rect::from_min_max(pos2(r.min.x + 6.0, r.center().y - size * 0.7), r.max);
+                draw.doc(at, &DocText::new(&runs));
+            }
+            Some(marks) => {
+                let mark_w = r.width() * 0.3;
+                for (k, mark) in marks.iter().enumerate() {
+                    let y = r.min.y + r.height() * (0.18 + 0.27 * k as f32);
+                    let (mark_x, bar) = if rtl {
+                        let x = r.max.x - 5.0 - mark_w;
+                        (x + mark_w * 0.35, Rect::from_min_max(pos2(r.min.x + 6.0, y + size * 0.45), pos2(x - 2.0, y + size * 0.45 + 2.0)))
+                    } else {
+                        (r.min.x + 5.0, Rect::from_min_max(pos2(r.min.x + 5.0 + mark_w, y + size * 0.45), pos2(r.max.x - 6.0, y + size * 0.45 + 2.0)))
+                    };
+                    let runs = [DocRun::new(mark.as_str(), FontRef::proportional(), size, ink)];
+                    draw.doc(Rect::from_min_max(pos2(mark_x, y - size * 0.15), r.max), &DocText::new(&runs));
+                    draw.data_fill(&PaintShape::Rect(bar, CornerRadius::ZERO), line);
+                }
+            }
+        }
+        draw.stroke(&page, waraq::ui::primitives::StrokeWidth::Thin, draw.role(|c| c.line.border));
     });
 }
 

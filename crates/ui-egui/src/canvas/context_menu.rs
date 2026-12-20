@@ -130,7 +130,9 @@ struct Look {
 
 impl Look {
     fn of(ui: &Ui) -> Look {
-        let dark = ui.ctx().global_style().visuals.dark_mode;
+        // The window's own theme, as the framework sets it on this Ui (`root.mode`); the context's global style is
+        // not it, and a light window read through it drew pale labels and a black search box.
+        let dark = ui.visuals().dark_mode;
         let pick = |light: [u8; 3], dark_rgb: [u8; 3]| {
             let [r, g, b] = if dark { dark_rgb } else { light };
             Color32::from_rgb(r, g, b)

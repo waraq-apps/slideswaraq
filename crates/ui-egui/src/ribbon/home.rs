@@ -310,26 +310,29 @@ fn paragraph(app: &mut SlideApp, ui: &mut Ui) {
                 SplitButton::<()>::command(
                     command,
                     SplitMenu::Body(Box::new(|ui, cx| {
-                        MenuItem::command(CommandRef::with_params(command, json!({"on": false}))).label(Word::plain(tl!("None"))).show(ui);
+                        // PowerPoint's Bullet / Numbering Library: a grid of pictured lists, not the same word nine times.
+                        let mut tiles: Vec<(String, Option<[String; 3]>, Value)> = vec![(tl!("None").to_string(), None, json!({"on": false}))];
                         if tab == "bulleted" {
-                            let bullet = cx.env.resolve(&Word::plain(tl!("Bullet")).into());
-                            for ch in ["•", "○", "■", "□", "◆", "➢", "✓", "–", "★"] {
-                                MenuItem::command(CommandRef::with_params(command, json!({"on": true, "char": ch})))
-                                    .label(format!("{ch}  {}", bullet.as_str()))
-                                    .show(ui);
+                            for ch in ["•", "○", "■", "□", "◆", "➢", "✓", "★"] {
+                                tiles.push((format!("{} {ch}", tl!("Bullet")), Some([ch.to_string(), ch.to_string(), ch.to_string()]), json!({"on": true, "char": ch})));
                             }
                         } else {
-                            for (label, scheme) in [
-                                ("1. 2. 3.", "arabicPeriod"),
-                                ("1) 2) 3)", "arabicParenR"),
-                                ("I. II. III.", "romanUcPeriod"),
-                                ("i. ii. iii.", "romanLcPeriod"),
-                                ("A. B. C.", "alphaUcPeriod"),
-                                ("a) b) c)", "alphaLcParenR"),
-                                ("a. b. c.", "alphaLcPeriod"),
+                            for (marks, scheme) in [
+                                (["1.", "2.", "3."], "arabicPeriod"),
+                                (["1)", "2)", "3)"], "arabicParenR"),
+                                (["I.", "II.", "III."], "romanUcPeriod"),
+                                (["i.", "ii.", "iii."], "romanLcPeriod"),
+                                (["A.", "B.", "C."], "alphaUcPeriod"),
+                                (["a)", "b)", "c)"], "alphaLcParenR"),
+                                (["a.", "b.", "c."], "alphaLcPeriod"),
                             ] {
-                                MenuItem::command(CommandRef::with_params(command, json!({"on": true, "scheme": scheme}))).label(label).show(ui);
+                                tiles.push((marks.join(" "), Some(marks.map(str::to_string)), json!({"on": true, "scheme": scheme})));
                             }
+                        }
+                        let shown: Vec<_> = tiles.iter().map(|(name, marks, _)| (name.clone(), marks.clone())).collect();
+                        if let Some(i) = super::design::list_library(ui, &tl!(label), &shown) {
+                            let _ = app.run(command, tiles[i].2.clone());
+                            cx.request_close();
                         }
                         Divider::horizontal().show(ui);
                         if MenuItem::new(Word::plain(tl!("Bullets and Numbering…"))).show(ui).ran {
