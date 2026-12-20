@@ -157,7 +157,7 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
                     .step(f64::from(animtimeline::SNAP_MS) / 1000.0)
                     .min_span(f64::from(animtimeline::MIN_DURATION_MS) / 1000.0)
                     .series(series)
-                    .readout(format!("Start: {:.2}s, End: {:.2}s", b.start, b.start + b.span))
+                    .readout(format!("Start: {}s, End: {}s", secs_text(b.start), secs_text(b.start + b.span)))
                     .label(format!("Timing bar {}", i + 1));
                 let commits = &commits;
                 row = row.cell_field(TIMING, slider, move |out| {
@@ -222,4 +222,10 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
             }
         });
     }
+}
+
+/// Seconds as PowerPoint writes them: up to two decimals, no trailing zeros ("0", "0.5", "1.25").
+fn secs_text(value: f64) -> String {
+    let text = format!("{value:.2}");
+    text.trim_end_matches('0').trim_end_matches('.').to_string()
 }

@@ -129,6 +129,7 @@ fn gate_screens() {
             let name = tab.to_lowercase().replace(' ', "-");
             h.render().unwrap().save(dir.join(format!("{combo}-tab-{at:02}-{name}.png"))).unwrap();
         }
+        menu_screens(&dir, &combo, language, dark, scale);
         // The right-click menu on the slide's shape, with its icons and the mini toolbar above it.
         let mut h = window_in(language, Some(dark), scale);
         let at = egui::pos2(720.0, 450.0);
@@ -141,4 +142,93 @@ fn gate_screens() {
         h.run_steps(4);
         h.render().unwrap().save(dir.join(format!("{combo}-context-menu.png"))).unwrap();
     }
+}
+
+/// The file-name part of a button's label: lower-case letters and digits, words joined by `-`.
+fn slug(label: &str) -> String {
+    let mut out = String::new();
+    for c in label.chars() {
+        if c.is_alphanumeric() {
+            out.extend(c.to_lowercase());
+        } else if !out.ends_with('-') && !out.is_empty() {
+            out.push('-');
+        }
+    }
+    out.trim_end_matches('-').to_string()
+}
+
+/// Every drop-down of every ribbon tab, opened and shot (playbook M10): `menu-<tab>-<nn>-<button>-<combo>.png`. The
+/// contextual tabs come from a picture, a table, a diagram and a chart inserted over the slide's shape. Each tab's
+/// buttons are listed in `<combo>-menus.txt` for the menu inventory. The button's number and name come from the
+/// English interface, so the Arabic and English shots of one menu share a name.
+fn menu_screens(dir: &std::path::Path, combo: &str, language: &str, dark: bool, scale: f32) {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::{NodeT, Queryable};
+    let png = slideswaraq_render::Image { width: 2, height: 2, pixels: [255, 0, 0, 255].repeat(4) }.to_png();
+    let objects: [Option<(&str, serde_json::Value)>; 5] = [
+        None,
+        Some(("insert.picture", json!({"data": slideswaraq_engine::cmd::base64_encode(&png), "name": "a.png", "rect": [100, 300, 400, 200]}))),
+        Some(("insert.table", json!({"rows": 2, "cols": 2, "rect": [80, 300, 600, 160]}))),
+        Some(("insert.smartArt", json!({"kind": "process", "items": ["Plan", "Build", "Ship"]}))),
+        Some(("insert.chart", json!({}))),
+    ];
+    let open = |language: &str, object: &Option<(&str, serde_json::Value)>| {
+        let mut h = window_in(language, Some(dark), scale);
+        if let Some((id, params)) = object {
+            h.state_mut().run(id, params.clone()).unwrap();
+            h.run_steps(3);
+        }
+        h
+    };
+    let popups = |h: &Harness<'_, SlideApp>| -> Vec<String> {
+        h.query_all_by_role(Role::Button)
+            .filter(|node| {
+                let node = node.accesskit_node();
+                node.has_popup().is_some() && !node.is_disabled()
+            })
+            .filter_map(|node| node.accesskit_node().label())
+            .collect()
+    };
+    let mut done = std::collections::HashSet::new();
+    let mut list = String::new();
+    for object in &objects {
+        let probe = open("en", object);
+        let tabs = crate::ribbon::tab_ids(probe.state());
+        drop(probe);
+        for tab in tabs {
+            if !done.insert(tab.clone()) {
+                continue;
+            }
+            let tab_name = slug(&tab);
+            // The English names, in the order the buttons stand.
+            let mut english = open("en", object);
+            english.state_mut().ui.tab = tab.clone().into();
+            english.run_steps(3);
+            let names = popups(&english);
+            drop(english);
+            let mut h = open(language, object);
+            h.state_mut().ui.tab = tab.clone().into();
+            h.run_steps(3);
+            let labels = popups(&h);
+            list.push_str(&format!("[{tab}]\n"));
+            for (n, label) in labels.iter().enumerate() {
+                let name = names.get(n).map(|name| slug(name)).unwrap_or_else(|| format!("button{n}"));
+                list.push_str(&format!("{n:02}\t{name}\t{label}\n"));
+                let Some(button) = h.query_all_by_role_and_label(Role::Button, label).next() else { continue };
+                button.click();
+                h.run_steps(5);
+                h.render().unwrap().save(dir.join(format!("menu-{tab_name}-{n:02}-{name}-{combo}.png"))).unwrap();
+                h.key_press(egui::Key::Escape);
+                h.run_steps(2);
+                while crate::dialogs::top_dialog(&h.ctx).is_some() {
+                    let ctx = h.ctx.clone();
+                    let _ = crate::dialogs::control(h.state_mut(), &ctx, "ui.dialog.close", &json!({}));
+                    h.run_steps(2);
+                }
+                h.state_mut().ui.tab = tab.clone().into();
+                h.run_steps(2);
+            }
+        }
+    }
+    std::fs::write(dir.join(format!("{combo}-menus.txt")), list).unwrap();
 }

@@ -88,8 +88,12 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut Ui, canvas: &Response, ask: Opti
     ui.data_mut(|d| {
         d.insert_temp(search_id, rows.query.clone());
         match rows.sub_open {
-            Some(id) => d.insert_temp(sub_id, id),
-            None => d.remove::<egui::Id>(sub_id),
+            Some(id) => {
+                d.insert_temp(sub_id, id);
+            }
+            None => {
+                d.remove::<egui::Id>(sub_id);
+            }
         }
     });
     if rows.picked {
@@ -153,7 +157,7 @@ impl Rows {
     fn search(&mut self, ui: &mut Ui, id: egui::Id) {
         ui.add_space(2.0);
         let hint = egui::RichText::new(tl!("Search the menus")).color(self.look.dim).font(crate::theme::font(12.5));
-        ui.add(egui::TextEdit::singleline(&mut self.query).id(id.with("field")).hint_text(hint).desired_width(ROW_WIDTH - 12.0).margin(vec2(6.0, 4.0)));
+        ui.add(egui::TextEdit::singleline(&mut self.query).id(id.with("field")).hint_text(hint).font(crate::theme::font(12.5)).desired_width(ROW_WIDTH - 12.0).margin(vec2(6.0, 4.0)));
         ui.add_space(4.0);
     }
 
