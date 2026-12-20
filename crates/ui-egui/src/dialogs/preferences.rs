@@ -458,7 +458,7 @@ impl StackDialog for PreferencesDialog {
             .layout(PreferencesLayout::Cards)
             .mode(PreferencesMode::LiveCancel)
             // As tall as the General and Editing cards, so no empty band stands above the buttons.
-            .size(egui::vec2(640.0, 560.0));
+            .size(egui::vec2(640.0, 500.0));
         if !cfg!(target_os = "macos") {
             window = window.embedded();
         }

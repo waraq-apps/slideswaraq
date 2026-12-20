@@ -109,6 +109,13 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut Ui, canvas: &Response, ask: Opti
     }
 }
 
+/// The enabled and checked state of `command` as the menu's own scope sees it (the canvas the menu opened on), as a
+/// framework menu row resolves its command.
+fn state(ui: &Ui, command: &CommandRef) -> (bool, Option<bool>) {
+    let resolve = commands::resolver_in(ui);
+    resolve(command.clone()).map_or((false, None), |resolved| (resolved.enabled, resolved.checked))
+}
+
 /// SheetsWaraq's menu colours (its `Tokens` in light and dark), so both programs' menus read alike.
 #[derive(Clone, Copy)]
 struct Look {
@@ -157,7 +164,15 @@ impl Rows {
     fn search(&mut self, ui: &mut Ui, id: egui::Id) {
         ui.add_space(2.0);
         let hint = egui::RichText::new(tl!("Search the menus")).color(self.look.dim).font(crate::theme::font(12.5));
-        ui.add(egui::TextEdit::singleline(&mut self.query).id(id.with("field")).hint_text(hint).font(crate::theme::font(12.5)).desired_width(ROW_WIDTH - 12.0).margin(vec2(6.0, 4.0)));
+        let (fill, edge) = if self.look.dark {
+            (Color32::from_rgb(0x1F, 0x1F, 0x1F), Color32::from_rgb(0x50, 0x50, 0x50))
+        } else {
+            (Color32::WHITE, Color32::from_rgb(0xD1, 0xD1, 0xD1))
+        };
+        // SheetsWaraq's input colours: white (#1F1F1F in dark) with a light grey edge.
+        ui.visuals_mut().widgets.inactive.bg_stroke = Stroke::new(1.0, edge);
+        ui.visuals_mut().widgets.hovered.bg_stroke = Stroke::new(1.0, edge);
+        ui.add(egui::TextEdit::singleline(&mut self.query).background_color(fill).text_color(self.look.text).id(id.with("field")).hint_text(hint).font(crate::theme::font(12.5)).desired_width(ROW_WIDTH - 12.0).margin(vec2(6.0, 4.0)));
         ui.add_space(4.0);
     }
 
@@ -193,8 +208,8 @@ impl Rows {
     /// A row that fires `command`, enabled as the command is.
     fn command(&mut self, ui: &mut Ui, icon: Option<Icon>, label: &str, command: impl Into<CommandRef>) -> bool {
         let command = command.into();
-        let resolved = commands::resolve(ui.ctx(), command.clone());
-        let ran = self.row_checked(ui, icon, label, resolved.enabled, resolved.checked);
+        let (enabled, checked) = state(ui, &command);
+        let ran = self.row_checked(ui, icon, label, enabled, checked);
         if ran {
             let _ = commands::fire(ui.ctx(), command, FireSource::Menu);
         }
@@ -265,7 +280,7 @@ impl Rows {
                 ui.add_space(30.0);
                 ui.spacing_mut().item_spacing.x = 2.0;
                 for (id, label, icon) in options {
-                    let enabled = commands::resolve(ui.ctx(), CommandRef::new(id)).enabled;
+                    let (enabled, _) = state(ui, &CommandRef::new(id));
                     let (rect, response) = ui.allocate_exact_size(vec2(30.0, 28.0), if enabled { Sense::click() } else { Sense::hover() });
                     if enabled && response.hovered() {
                         ui.painter().rect_filled(rect, 3.0, look.hover);

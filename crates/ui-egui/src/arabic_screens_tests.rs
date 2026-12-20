@@ -206,27 +206,48 @@ fn menu_screens(dir: &std::path::Path, combo: &str, language: &str, dark: bool, 
             english.run_steps(3);
             let names = popups(&english);
             drop(english);
-            let mut h = open(language, object);
-            h.state_mut().ui.tab = tab.clone().into();
-            h.run_steps(3);
-            let labels = popups(&h);
             list.push_str(&format!("[{tab}]\n"));
-            for (n, label) in labels.iter().enumerate() {
-                let name = names.get(n).map(|name| slug(name)).unwrap_or_else(|| format!("button{n}"));
-                list.push_str(&format!("{n:02}\t{name}\t{label}\n"));
-                let Some(button) = h.query_all_by_role_and_label(Role::Button, label).next() else { continue };
-                button.click();
-                h.run_steps(5);
-                h.render().unwrap().save(dir.join(format!("menu-{tab_name}-{n:02}-{name}-{combo}.png"))).unwrap();
-                h.key_press(egui::Key::Escape);
-                h.run_steps(2);
-                while crate::dialogs::top_dialog(&h.ctx).is_some() {
-                    let ctx = h.ctx.clone();
-                    let _ = crate::dialogs::control(h.state_mut(), &ctx, "ui.dialog.close", &json!({}));
-                    h.run_steps(2);
+            for (n, name) in names.iter().enumerate() {
+                // The toolbar's own menu is the same on every tab: Home shows it.
+                if n == 0 && name == "Customize Quick Access Toolbar" && tab != "Home" {
+                    continue;
                 }
+                // A fresh window for each menu, so a button that runs (New Slide) leaves the next one as it was; the
+                // n-th button that opens a popup is pressed, the arrow half of a split button among them.
+                let mut h = open(language, object);
                 h.state_mut().ui.tab = tab.clone().into();
-                h.run_steps(2);
+                h.run_steps(3);
+                let found = {
+                    let nodes: Vec<_> = h
+                        .query_all_by_role(Role::Button)
+                        .filter(|node| {
+                            let node = node.accesskit_node();
+                            node.has_popup().is_some() && !node.is_disabled()
+                        })
+                        .collect();
+                    nodes.get(n).map(|button| (button.accesskit_node().label().unwrap_or_default(), button.rect()))
+                };
+                let Some((label, bounds)) = found else { continue };
+                // The press goes where the arrow of a split button is (under a tall button's icon, at the end of a
+                // small one), so the menu opens rather than the button's own command running.
+                let rtl = language == "ar";
+                let at = if bounds.height() > 40.0 {
+                    egui::pos2(bounds.center().x, bounds.bottom() - 6.0)
+                } else if rtl {
+                    egui::pos2(bounds.left() + 5.0, bounds.center().y)
+                } else {
+                    egui::pos2(bounds.right() - 5.0, bounds.center().y)
+                };
+                h.event(egui::Event::PointerMoved(at));
+                h.step();
+                for pressed in [true, false] {
+                    h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE });
+                    h.step();
+                }
+                h.run_steps(5);
+                let slug = slug(name);
+                list.push_str(&format!("{n:02}\t{slug}\t{label}\n"));
+                h.render().unwrap().save(dir.join(format!("menu-{tab_name}-{n:02}-{slug}-{combo}.png"))).unwrap();
             }
         }
     }
