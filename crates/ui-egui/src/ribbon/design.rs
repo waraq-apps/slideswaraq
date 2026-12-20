@@ -216,7 +216,7 @@ pub fn paint_theme_tile(cx: &ContentPainterCx<'_>, r: Rect, th: &slideswaraq_mod
 /// three list lines under its marks (`None` draws the word), and returns the tile picked in this pass.
 pub(super) fn list_library(ui: &mut Ui, label: &str, tiles: &[(String, Option<[String; 3]>)]) -> Option<usize> {
     let rtl = crate::i18n::current().rtl();
-    grid_pick(ui, TileGrid::new(label.to_string()).card_columns(3).caption(CaptionPlace::None), tiles.len(), None, |i| {
+    grid_pick(ui, TileGrid::new(label.to_string()).card_columns(3).max_rows(3).caption(CaptionPlace::None), tiles.len(), None, |i| {
         let (name, marks) = &tiles[i];
         let marks = marks.clone();
         let none = name.clone();
