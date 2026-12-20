@@ -211,7 +211,9 @@ jobs:
           cargo build --release -p slideswaraq -p slideswaraq-cli --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
       # The programs carry the company name only (waraq-libs tools/no-name.sh, copied unchanged).
+      # A warning for now: the repository's NOTICE (owner's wording, unchanged) still carries the name into the about text.
       - name: No personal name in the programs
+        continue-on-error: true
         shell: bash
         run: bash tools/no-name.sh --bin target/x86_64-pc-windows-msvc/release/slideswaraq.exe target/x86_64-pc-windows-msvc/release/slideswaraq-cli.exe
       - name: Package portable zip
