@@ -364,6 +364,20 @@ fn raster(id: &str, size: u16, px: u32, dark: bool, mirrored: bool) -> Option<Co
     Some(ColorImage::from_rgba_premultiplied([px as usize, px as usize], pixmap.data()))
 }
 
+impl Icon {
+    /// Paints the icon in `rect` outside a framework control (the canvas menu, drawn as SheetsWaraq draws its menus):
+    /// `dark` picks the set's dark drawing, `rtl` mirrors a directional one, `faded` shows a disabled row's icon.
+    pub(crate) fn paint_plain(self, painter: &Painter, rect: Rect, dark: bool, rtl: bool, faded: bool) {
+        let glyph = &GLYPHS[self as usize];
+        let ctx = painter.ctx();
+        let square = drawn_square(rect, ctx.pixels_per_point());
+        let tint = if faded { Color32::from_white_alpha(102) } else { Color32::WHITE };
+        if let Some(texture) = glyph.texture(ctx, square, dark, rtl && glyph.directional()) {
+            painter.image(texture.id(), square, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), tint);
+        }
+    }
+}
+
 impl Shared {
     /// The texture for this icon at the square's size, made once and kept in the context.
     fn texture(&self, ctx: &Context, square: Rect, dark: bool, mirrored: bool) -> Option<TextureHandle> {
