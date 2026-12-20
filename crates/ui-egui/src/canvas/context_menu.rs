@@ -241,7 +241,7 @@ impl Rows {
         }
         let (rect, _) = ui.allocate_exact_size(vec2(ROW_WIDTH, 20.0), Sense::hover());
         let (x, align) = if self.look.rtl { (rect.right() - 36.0, Align2::RIGHT_CENTER) } else { (rect.left() + 36.0, Align2::LEFT_CENTER) };
-        ui.painter().text(pos2(x, rect.center().y), align, label, crate::theme::bold(12.0), self.look.dim);
+        ui.painter().text(pos2(x, rect.center().y), align, label, crate::theme::font(12.0), self.look.dim);
     }
 
     /// PowerPoint's Paste Options: a caption over a row of icons (paste, keep text only), drawn as SheetsWaraq draws
