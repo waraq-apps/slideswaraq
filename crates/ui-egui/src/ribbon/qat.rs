@@ -2,7 +2,6 @@
 //! add to (right-click a ribbon button, or the toolbar's Customize menu), remove from and reset.
 
 use waraq::keymap::CommandRef;
-use waraq::ui::bars::{BarItem, BarItems};
 use waraq::ui::buttons::IconButton;
 use waraq::ui::contract::{Props as _, Show as _, ShowContainer as _, Trigger};
 use waraq::ui::display::Divider;
@@ -158,23 +157,19 @@ pub fn run_index(app: &mut SlideApp, index: usize) -> bool {
 /// Shows the saved command buttons and their customization menus.
 pub(crate) fn bar(app: &mut SlideApp, ui: &mut egui::Ui) {
     let saved = app.ui.qat.clone();
-    let items = saved
-        .iter()
-        .map(|q| {
-            BarItem::new(CommandRef::with_params(q.id.clone(), q.params.clone()))
-                .label(q.shown_label())
-                .icon(Icon::from_name(&q.icon).unwrap_or(Icon::More).id())
-        })
-        .collect();
-    let output = BarItems::new(items).show(ui);
-    if let Some(request) = &output.menu
-        && let Some(q) = saved.iter().find(|q| q.same(&request.key.id, &request.key.params))
-    {
-        Menu::context(tl!("Quick Access Toolbar"), &output.response).show(ui, |ui, _| {
+    // One icon button per saved command, each with the shared set's icon; a right-click offers Remove.
+    let mut remove = None;
+    for q in &saved {
+        let icon = Icon::from_name(&q.icon).unwrap_or(Icon::More);
+        let button = IconButton::command(icon.id(), CommandRef::with_params(q.id.clone(), q.params.clone())).label(q.shown_label()).show(ui);
+        Menu::context(tl!("Quick Access Toolbar"), &button.response).show(ui, |ui, _| {
             if MenuItem::new(tl!("Remove from Quick Access Toolbar")).show(ui).ran {
-                let _ = command(app, &json!({"remove": q.id, "params": q.params}));
+                remove = Some(json!({"remove": q.id, "params": q.params}));
             }
         });
+    }
+    if let Some(remove) = remove {
+        let _ = command(app, &remove);
     }
 
     let button = IconButton::new(Icon::ChevronDown.id()).label(tl!("Customize Quick Access Toolbar")).popup(PopupKind::Menu).show(ui);

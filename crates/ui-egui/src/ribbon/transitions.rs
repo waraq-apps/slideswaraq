@@ -8,7 +8,7 @@ use waraq::ui::buttons::{Arrangement, Button, ToggleButton};
 use waraq::ui::choice::Checkbox;
 use waraq::ui::contract::{Bind, BodyCx, Entry, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
 use waraq::ui::form::Field;
-use waraq::ui::layout_components::Stack;
+use waraq::ui::layout_components::{Row, Stack};
 use waraq::ui::list::{ThumbAspect, ThumbSize};
 use waraq::ui::menu::{Menu, MenuItem};
 use waraq::ui::pickers::Select;
@@ -110,59 +110,64 @@ pub(crate) fn transitions(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             });
         });
     });
-    row.group(RibbonGroup::new("sound", "Sound", Icon::Sound.id().into()), |ui| {
-        let stop = cur.as_ref().is_some_and(|t| t.stop_sound);
-        let has_sound = cur.as_ref().is_some_and(|t| t.sound.is_some());
-        let name = cur
-            .as_ref()
-            .and_then(|t| t.sound)
-            .and_then(|m| app.session.active().and_then(|d| d.doc.media(m).map(|item| item.name.trim_end_matches(".wav").to_string())))
-            .unwrap_or_else(|| if stop { tl!("[Stop Previous Sound]").into() } else { tl!("[No Sound]").into() });
-        let value = if has_sound {
-            SoundChoice::Stored
-        } else if stop {
-            SoundChoice::Stop
-        } else {
-            SoundChoice::None
-        };
-        let mut entries =
-            vec![Entry::new(SoundChoice::None, tl!("[No Sound]")), Entry::new(SoundChoice::Stop, tl!("[Stop Previous Sound]")), Entry::separator()];
-        entries.extend(slideswaraq_engine::sounds::BUILTIN.into_iter().map(|(id, label)| Entry::new(SoundChoice::Builtin(id), tl!(label))));
-        entries.push(Entry::separator());
-        let other = Entry::new(SoundChoice::Other, tl!("Other Sound…")).stepped(false);
-        entries.push(if app.host.files().can_pick() { other } else { other.disabled_reason(tl!("Choosing a sound file needs the desktop app")) });
-        let mut field = Field::new(tl!("Sound")).id_salt("sound").show(ui, |ui, _| {
-            Select::new(tl!("Sound"), Bind::given(value.clone()), &entries).placeholder(name.clone()).show(ui).events.committed().cloned()
-        });
-        let looping = cur.as_ref().is_some_and(|t| t.sound_loop);
-        if let Some(choice) = field.settle(|_, value| value.take()).flatten() {
-            match choice {
-                SoundChoice::None => {
-                    let _ = app.run("transition.sound", json!({"none": true}));
-                }
-                SoundChoice::Stop => {
-                    let _ = app.run("transition.sound", json!({"stopPrevious": true}));
-                }
-                SoundChoice::Builtin(id) => {
-                    let _ = app.run("transition.sound", json!({"builtin": id, "loop": looping}));
-                }
-                SoundChoice::Other => app.pick_transition_sound(),
-                SoundChoice::Stored => {}
-            }
-        }
-    });
+    // PowerPoint's Timing group: Sound, Duration and Apply To All in one column; Advance Slide's On Mouse Click and
+    // After in the other.
     row.group(RibbonGroup::new("timing", "Timing", Icon::Duration.id().into()), |ui| {
-        // Duration, On Mouse Click and After stand in three rows, as the old ribbon stacked them.
-        Stack::new().show(ui, |ui, _| timing(app, ui, cur.as_ref()));
-    });
-    row.group(RibbonGroup::new("apply", "Apply To All", Icon::ApplyToAll.id().into()), |ui| {
-        Button::command("transition.applyAll").label(tl!("Apply\nTo All")).icon(Icon::ApplyToAll.id()).arrangement(Arrangement::Stacked).show(ui);
+        Row::new().show(ui, |ui, _| {
+            Stack::new().show(ui, |ui, _| {
+                sound(app, ui, cur.as_ref());
+                duration(app, ui, cur.as_ref());
+                Button::command("transition.applyAll").label(tl!("Apply To All")).icon(Icon::ApplyToAll.id()).show(ui);
+            });
+            Stack::new().show(ui, |ui, _| advance(app, ui, cur.as_ref()));
+        });
     });
 }
 
-/// The Timing group's labelled Duration field, On Mouse Click, and the After check box with its field, over the
-/// current transition `cur`.
-fn timing(app: &mut SlideApp, ui: &mut Ui, cur: Option<&slideswaraq_model::Transition>) {
+/// The Sound field over the current transition `cur`.
+fn sound(app: &mut SlideApp, ui: &mut Ui, cur: Option<&slideswaraq_model::Transition>) {
+    let stop = cur.is_some_and(|t| t.stop_sound);
+    let has_sound = cur.is_some_and(|t| t.sound.is_some());
+    let name = cur
+        .and_then(|t| t.sound)
+        .and_then(|m| app.session.active().and_then(|d| d.doc.media(m).map(|item| item.name.trim_end_matches(".wav").to_string())))
+        .unwrap_or_else(|| if stop { tl!("[Stop Previous Sound]").into() } else { tl!("[No Sound]").into() });
+    let value = if has_sound {
+        SoundChoice::Stored
+    } else if stop {
+        SoundChoice::Stop
+    } else {
+        SoundChoice::None
+    };
+    let mut entries =
+        vec![Entry::new(SoundChoice::None, tl!("[No Sound]")), Entry::new(SoundChoice::Stop, tl!("[Stop Previous Sound]")), Entry::separator()];
+    entries.extend(slideswaraq_engine::sounds::BUILTIN.into_iter().map(|(id, label)| Entry::new(SoundChoice::Builtin(id), tl!(label))));
+    entries.push(Entry::separator());
+    let other = Entry::new(SoundChoice::Other, tl!("Other Sound…")).stepped(false);
+    entries.push(if app.host.files().can_pick() { other } else { other.disabled_reason(tl!("Choosing a sound file needs the desktop app")) });
+    let mut field = Field::new(tl!("Sound")).id_salt("sound").show(ui, |ui, _| {
+        Select::new(tl!("Sound"), Bind::given(value.clone()), &entries).placeholder(name.clone()).show(ui).events.committed().cloned()
+    });
+    let looping = cur.is_some_and(|t| t.sound_loop);
+    if let Some(choice) = field.settle(|_, value| value.take()).flatten() {
+        match choice {
+            SoundChoice::None => {
+                let _ = app.run("transition.sound", json!({"none": true}));
+            }
+            SoundChoice::Stop => {
+                let _ = app.run("transition.sound", json!({"stopPrevious": true}));
+            }
+            SoundChoice::Builtin(id) => {
+                let _ = app.run("transition.sound", json!({"builtin": id, "loop": looping}));
+            }
+            SoundChoice::Other => app.pick_transition_sound(),
+            SoundChoice::Stored => {}
+        }
+    }
+}
+
+/// The Timing group's labelled Duration field over the current transition `cur`.
+fn duration(app: &mut SlideApp, ui: &mut Ui, cur: Option<&slideswaraq_model::Transition>) {
     let duration = cur.map(|t| t.duration_ms as f64 / 1000.0).unwrap_or(1.0);
     let mut field = Field::new(tl!("Duration")).id_salt("duration").show(ui, |ui, _| {
         NumberField::new(tl!("Duration"), Bind::given(Some(duration)))
@@ -179,6 +184,10 @@ fn timing(app: &mut SlideApp, ui: &mut Ui, cur: Option<&slideswaraq_model::Trans
     if let Some(seconds) = field.settle(|_, value| value.take()).flatten() {
         let _ = app.run("transition.timing", json!({"duration": (seconds * 1000.0).round() as u64}));
     }
+}
+
+/// Advance Slide: On Mouse Click, and the After check box with its field, over the current transition `cur`.
+fn advance(app: &mut SlideApp, ui: &mut Ui, cur: Option<&slideswaraq_model::Transition>) {
     let click = cur.is_none_or(|t| t.advance_on_click);
     let output = Checkbox::new(Bind::given(click)).label(tl!("On Mouse Click")).show(ui);
     if let Some(click) = output.events.committed() {

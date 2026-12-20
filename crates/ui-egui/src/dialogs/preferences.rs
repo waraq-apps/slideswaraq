@@ -281,8 +281,9 @@ impl PreferencesModel for PreferencesDialog {
         let languages: Vec<Entry<&str>> = std::iter::once(Entry::new(crate::i18n::AUTO, tl!("System language")))
             .chain(crate::i18n::Lang::all().map(|lang| Entry::new(lang.code(), lang.name())))
             .collect();
+        // The page carries the "General" title, so its first group has none: the dialog's own title is not repeated.
         let general = GroupSpec::new(
-            Some(tl!("General")),
+            None,
             vec![
                 RowSpec::new("dark", tl!("Dark appearance"), RowKind::Bool(d.dark)),
                 RowSpec::new("uiScale", tl!("Interface size"), RowKind::Custom),
@@ -313,7 +314,7 @@ impl PreferencesModel for PreferencesDialog {
                 RowSpec::new("author", tl!("Your name (comments)"), RowKind::Text(&d.author)),
             ],
         );
-        let mut page = PageSpec::new("preferences", tl!("Preferences"), Vec::new()).resettable(false);
+        let mut page = PageSpec::new("preferences", tl!("General"), Vec::new()).resettable(false);
         page.groups = vec![general, editing];
         #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut pages = vec![page];
@@ -453,7 +454,11 @@ impl StackDialog for PreferencesDialog {
         let mut state = std::mem::take(&mut self.state);
         // On macOS Preferences is a window of its own, as in Keynote and PowerPoint; elsewhere it stays a layer over
         // the presentation.
-        let mut window = PreferencesWindow::new(Bind::bound(&mut state)).layout(PreferencesLayout::Cards).mode(PreferencesMode::LiveCancel);
+        let mut window = PreferencesWindow::new(Bind::bound(&mut state))
+            .layout(PreferencesLayout::Cards)
+            .mode(PreferencesMode::LiveCancel)
+            // As tall as the General and Editing cards, so no empty band stands above the buttons.
+            .size(egui::vec2(640.0, 560.0));
         if !cfg!(target_os = "macos") {
             window = window.embedded();
         }
