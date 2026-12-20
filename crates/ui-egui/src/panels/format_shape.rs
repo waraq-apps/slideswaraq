@@ -67,10 +67,10 @@ fn format_tabs(app: &mut SlideApp, ui: &mut Ui, sh: &Shape) {
         ("text", Icon::TextBox, "Text Options"),
     ]
     .into_iter()
-    .map(|(tab, icon, label)| Entry::new(tab.to_owned(), Word::plain(tl!(label))).icon(IconSpec::svg(icon.id())))
+    .map(|(tab, icon, label)| Entry::new(tab.to_owned(), Word::plain(tl!(label))).icon(icon.id()))
     .collect();
     if matches!(sh.kind, ShapeKind::Picture { .. }) {
-        entries.push(Entry::new("picture".to_owned(), Word::plain(tl!("Picture"))).icon(IconSpec::svg(Icon::Picture.id())));
+        entries.push(Entry::new("picture".to_owned(), Word::plain(tl!("Picture"))).icon(Icon::Picture.id()));
     }
     Segmented::new(Word::plain("Format options"), Bind::bound(&mut app.ui.format_tab), &entries).show(ui);
 }

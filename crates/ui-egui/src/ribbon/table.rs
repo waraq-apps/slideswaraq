@@ -13,7 +13,7 @@ use waraq::ui::display::Divider;
 use waraq::ui::layout_components::{Row, Stack};
 use waraq::ui::list::{ThumbAspect, ThumbSize};
 use waraq::ui::menu::{Menu, MenuItem};
-use waraq::ui::primitives::{ContentPainterCx, DataWidth, IconMark, IconSpec, PaintShape};
+use waraq::ui::primitives::{ContentPainterCx, DataWidth, IconMark, PaintShape};
 use waraq::ui::runtime::access::PopupKind;
 use waraq::ui::runtime::commands::CommandRef;
 use waraq::ui::style::DataColor;
@@ -109,7 +109,7 @@ pub(crate) fn table_design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 })),
             )
             .label(tl!("Shading"))
-            .icon(IconSpec::svg(Icon::Shading.id()).with_mark(IconMark::bar(DataColor::from(accent))))
+            .icon(Icon::Shading.id().with_mark(IconMark::bar(DataColor::from(accent))))
             .icon_only()
             .show(ui);
         });

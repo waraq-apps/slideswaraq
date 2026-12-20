@@ -9,7 +9,7 @@ description = "SlidesWaraq egui frontend (PowerPoint-style UI); swappable — no
 workspace = true
 
 [dependencies]
-waraq = { workspace = true, features = ["ui", "platform", "settings", "window", "color-ui", "menu", "font-manager", "font-catalog", "review", "text", "web-host", "quit", "automation", "drawingml", "pages", "text-find", "timeline", "draw", "table", "color-ui-drawingml"] }
+waraq = { workspace = true, features = ["ui", "platform", "settings", "window", "color-ui", "menu", "font-manager", "font-catalog", "review", "text", "web-host", "quit", "automation", "drawingml", "pages", "text-find", "timeline", "draw", "table", "color-ui-drawingml", "svg"] }
 chrono = { workspace = true }
 slideswaraq-geom = { workspace = true }
 slideswaraq-color = { workspace = true }
@@ -25,6 +25,7 @@ ttf-parser = "0.25"
 waraq-i18n = { workspace = true }
 waraq-about = { workspace = true }
 waraq-save-prompt = { workspace = true }
+waraq-icons = { workspace = true }
 sys-locale = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

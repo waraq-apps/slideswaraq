@@ -14,7 +14,7 @@ use waraq::ui::layout_components::Stack;
 use waraq::ui::list::{ThumbAspect, ThumbSize};
 use waraq::ui::menu::{Menu, MenuItem};
 use waraq::ui::popover::Popover;
-use waraq::ui::primitives::{ContentPainterCx, DataWidth, IconMark, IconSpec, PaintShape, StrokePlace};
+use waraq::ui::primitives::{ContentPainterCx, DataWidth, IconMark, PaintShape, StrokePlace};
 use waraq::ui::runtime::access::PopupKind;
 use waraq::ui::runtime::commands::{CommandRef, resolve};
 use waraq::ui::style::{DataColor, TypeRole};
@@ -188,7 +188,7 @@ pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         )
         .label(tl!("Picture Border"))
         .arrangement(Arrangement::Stacked)
-        .icon(IconSpec::svg(Icon::QuickStyles.id()).with_mark(IconMark::weighted_bar(DataColor::from(Color32::BLACK), 3.5)))
+        .icon(Icon::QuickStyles.id().with_mark(IconMark::weighted_bar(DataColor::from(Color32::BLACK), 3.5)))
         .show(ui);
         Button::command(CommandRef::with_params("picture.style", json!({"style": "none"})))
             .label(tl!("Reset Style"))

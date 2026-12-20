@@ -6,7 +6,7 @@ use super::tool::{Out, ShowTool};
 use super::{Blank, PresenterStart, Show, ShowZoomInputs, SlideApp, bars, grid};
 use waraq::behavior::canvas::zoom;
 use waraq::behavior::kurbo::{Point, Rect as DocRect, Size};
-use waraq::behavior::{CanvasView, IconId, PixelSize, Proposal, ZoomFloor, ZoomScheme};
+use waraq::behavior::{CanvasView, PixelSize, Proposal, ZoomFloor, ZoomScheme};
 use waraq::theme::{ControlSize, Mode};
 use waraq::timeline::ui::transport::MediaControls;
 use waraq::ui::bars::BarBackgroundPress;
@@ -435,7 +435,7 @@ fn media_controls(app: &mut SlideApp, ui: &mut Ui, show: &Show, doc: &Presentati
         }
         let button_rect = crate::media::gif_button_rect(rect);
         let mut child = ui.new_child(UiBuilder::new().id_salt(("show.gif", gif.id.0)).max_rect(button_rect));
-        let mut button = IconButton::new(IconId::new(if gif.paused { "play" } else { "pause" }))
+        let mut button = IconButton::new(if gif.paused { crate::icons::Icon::Play } else { crate::icons::Icon::Pause }.id())
             .label(Word::plain(tl!(if gif.paused { "Play animated GIF" } else { "Pause animated GIF" })))
             .variant(IconButton::OVER_PICTURE);
         if button_rect.height() < button.measure_in(&child, Proposal::Ideal).y {

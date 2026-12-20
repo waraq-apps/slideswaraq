@@ -118,12 +118,16 @@ fn gate_screens() {
             }
             h.render().unwrap().save(dir.join(format!("{combo}-{name}.png"))).unwrap();
         }
-        // The ribbon's main tools and the transitions gallery, where the effect names stand in tiles.
-        for (name, tab) in [("tools", "Home"), ("transitions", "Transitions")] {
+        // Every ribbon tab, the selected shape's contextual tabs included: every icon of the set at the ribbon's sizes.
+        let probe = window_in(language, Some(dark), scale);
+        let tabs = crate::ribbon::tab_ids(probe.state());
+        drop(probe);
+        for (at, tab) in tabs.iter().enumerate() {
             let mut h = window_in(language, Some(dark), scale);
-            h.state_mut().run("view.tab", json!({"tab": tab})).unwrap();
+            h.state_mut().ui.tab = tab.clone().into();
             h.run_steps(5);
-            h.render().unwrap().save(dir.join(format!("{combo}-{name}.png"))).unwrap();
+            let name = tab.to_lowercase().replace(' ', "-");
+            h.render().unwrap().save(dir.join(format!("{combo}-tab-{at:02}-{name}.png"))).unwrap();
         }
         // The right-click menu on the slide's shape, with its icons and the mini toolbar above it.
         let mut h = window_in(language, Some(dark), scale);

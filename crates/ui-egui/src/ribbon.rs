@@ -120,6 +120,12 @@ struct TabEntry {
 }
 
 // PLAN: plan error: RibbonTab fields are private; tab entries own static keys, labels and contextual roles for both consumers.
+/// The ids of the tabs the ribbon shows now, the selection's contextual tabs included (gate screenshots).
+#[cfg(test)]
+pub(crate) fn tab_ids(app: &SlideApp) -> Vec<String> {
+    tab_entries(app).into_iter().filter_map(|entry| if let TabKey::Tab(id) = entry.key { Some(id.to_string()) } else { None }).collect()
+}
+
 fn tab_entries(app: &SlideApp) -> Vec<TabEntry> {
     std::iter::once(TabEntry { key: TabKey::File, label: "File", contextual: false })
         .chain(TABS.into_iter().map(|id| TabEntry { key: TabKey::Tab(id), label: tab_label(id), contextual: false }))

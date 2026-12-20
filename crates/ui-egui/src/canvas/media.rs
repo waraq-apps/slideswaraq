@@ -1,4 +1,4 @@
-use waraq::behavior::{IconId, Proposal, kurbo::Point};
+use waraq::behavior::{Proposal, kurbo::Point};
 use waraq::theme::ControlSize;
 // PLAN: plan error: crates/ui-egui/Cargo.toml lacks the waraq timeline feature required by cv.F22 (shell-w11).
 use waraq::timeline::ui::MediaControls;
@@ -101,7 +101,7 @@ pub(crate) fn gif_buttons(app: &mut SlideApp, ui: &mut Ui, space: &CanvasSpace, 
             continue;
         }
         let rect = crate::media::gif_button_rect(r);
-        let mut button = IconButton::new(IconId::new(if g.paused { "play" } else { "pause" }))
+        let mut button = IconButton::new(if g.paused { crate::icons::Icon::Play } else { crate::icons::Icon::Pause }.id())
             .id_salt(("gif_button", g.id.0))
             .variant(IconButton::OVER_PICTURE)
             .label(tl!(if g.paused { "Play animated GIF" } else { "Pause animated GIF" }));

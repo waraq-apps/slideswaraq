@@ -6,7 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use egui::{Align2, Rect, Sense, TextureHandle, TextureOptions, UiBuilder, pos2, vec2};
 use serde_json::json;
-use waraq::behavior::IconId;
+use waraq::ui::primitives::IconSpec;
 use waraq::ui::buttons::IconButton;
 use waraq::ui::contract::{Props as _, Show as _, clicked};
 use waraq::ui::display::{Shade, Text};
@@ -79,7 +79,7 @@ fn mark(ui: &Ui) -> TextureHandle {
 }
 
 /// A button showing `icon` alone at `rect`, named `name` for the pointer and for assistive technology.
-fn icon_button(ui: &mut Ui, rect: Rect, name: String, icon: IconId, selected: bool) -> bool {
+fn icon_button(ui: &mut Ui, rect: Rect, name: String, icon: IconSpec<'static>, selected: bool) -> bool {
     ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| {
         let button = IconButton::new(icon).label(name).selected(selected);
         clicked(&button.show(ui))
@@ -152,7 +152,7 @@ pub(super) fn rows(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, paths: V
         let pin_name = if pinned { tl!("Unpin {name}") } else { tl!("Pin {name}") };
         let pin = icon_button(ui, button(0.0), crate::i18n::fmt(pin_name, &[("name", &name)]), Icon::Pin.id(), pinned);
         let remove = crate::i18n::fmt(tl!("Remove {name} from Recent"), &[("name", &name)]);
-        let remove = icon_button(ui, button(1.0), remove, IconId::new("close"), false);
+        let remove = icon_button(ui, button(1.0), remove, Icon::Close.id(), false);
         let row = row.on_hover_text(&path);
         if remove {
             app.ui.pinned.retain(|p| p != &path);

@@ -6,7 +6,7 @@
 use std::borrow::Cow;
 use std::collections::HashSet;
 
-use waraq::behavior::{ColumnKey, DisplayOrder, ItemSource, Selection, SelectionChange};
+use waraq::behavior::{ColumnKey, DisplayOrder, IconId, ItemSource, Selection, SelectionChange};
 use waraq::ui::bars::{Bar, BarKind};
 use waraq::ui::buttons::{Button, IconButton};
 use waraq::ui::contract::{
@@ -183,8 +183,8 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
         .natural_height(true)
         .columns(vec![
             ColumnSpec::new(NAME, "", waraq::behavior::ColumnWidth::fill(1.0)),
-            ColumnSpec::toggle(EYE, "", ToggleColumn::default()).icon(Icon::Eye.id()),
-            ColumnSpec::toggle(LOCK, "", ToggleColumn::default()).icon(Icon::Lock.id()),
+            ColumnSpec::toggle(EYE, "", ToggleColumn::default()).icon(IconId::new("eye")),
+            ColumnSpec::toggle(LOCK, "", ToggleColumn::default()).icon(IconId::new("lock")),
         ])
         .can_rename(|_| true)
         .can_drag(|_| true)

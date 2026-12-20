@@ -6,7 +6,6 @@ use waraq::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, Show as
 use waraq::ui::display::{Divider, Icon as DisplayIcon, Shade, Text};
 use waraq::ui::list::{List, ListRow};
 use waraq::ui::menu::{Menu, MenuItem};
-use waraq::ui::primitives::IconSpec;
 use waraq::ui::runtime::env::{Env, Label};
 use waraq::ui::value_drag::{RangeSlider, RangeSliderForm};
 use slideswaraq_model::{AnimClass, AnimStart};
@@ -150,7 +149,7 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
                 AnimClass::Exit => (Icon::AnimExit, 0),
                 _ => (Icon::AnimPath, 5),
             };
-            let mut row = row.icon(IconSpec::svg(icon.id())).selected(selected.contains(&i));
+            let mut row = row.icon(icon.id()).selected(selected.contains(&i));
             if let Some(b) = &bars[i] {
                 let pair = (Mixed::Same(b.start), Mixed::Same(b.start + b.span));
                 let slider = RangeSlider::new(Bind::given(pair), range.clone())
@@ -168,7 +167,7 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
                 });
             }
             if a.repeat == u32::MAX {
-                row = row.cell_field(REPEAT, DisplayIcon::new(IconSpec::svg(Icon::Loop.id())).label("Repeat"), |_| {});
+                row = row.cell_field(REPEAT, DisplayIcon::new(Icon::Loop.id()).label("Repeat"), |_| {});
             }
             row
         });
