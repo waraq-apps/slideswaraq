@@ -81,12 +81,12 @@ fn open_request(purpose: &str) -> PickRequest {
         "audio" => request
             .filter("Audio", &["wav", "mp3", "m4a", "m4b", "aac", "flac", "ogg", "oga", "opus", "aif", "aiff", "aifc", "caf", "wma", "weba", "mka"]),
         "video" => request.filter("Video", &["mp4", "m4v", "mov", "webm", "mkv", "wmv"]),
-        "theme" => request.filter("Themes and presentations", &["thmx", "pptx", "potx", "ppsx"]).filter("Office Theme", &["thmx"]),
+        "theme" => request.filter("Themes and presentations", &["thmx", "pptx", "potx", "ppsx"]).filter("Theme (.thmx)", &["thmx"]),
         _ => request
             .filter("Presentations", &["slideswaraq", "pptx", "potx", "ppsx", "ppt", "pot", "pps"])
             .filter("SlidesWaraq", &["slideswaraq"])
-            .filter("PowerPoint", &["pptx", "potx", "ppsx"])
-            .filter("PowerPoint 97-2003", &["ppt", "pot", "pps"])
+            .filter("Presentation (.pptx)", &["pptx", "potx", "ppsx"])
+            .filter("Older presentation (.ppt)", &["ppt", "pot", "pps"])
             .filter("Outline", &["txt", "md", "rtf"]),
     }
 }

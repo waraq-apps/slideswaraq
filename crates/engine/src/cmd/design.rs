@@ -178,7 +178,7 @@ fn browse_theme(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad("design.browseTheme", "give `data`"));
     };
     if !slideswaraq_pptx::sniff(&bytes) {
-        return Err(bad("design.browseTheme", "not a theme or PowerPoint file"));
+        return Err(bad("design.browseTheme", "not a theme or presentation file"));
     }
     // A presentation or template brings its slide master and layouts, as in PowerPoint; a .thmx
     // (its main part is a theme, not a presentation) brings the theme alone.

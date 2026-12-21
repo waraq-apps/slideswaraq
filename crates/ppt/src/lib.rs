@@ -24,11 +24,11 @@ const DOCUMENT_STREAM: &str = "PowerPoint Document";
 
 #[derive(Debug, thiserror::Error)]
 pub enum PptError {
-    #[error("not a PowerPoint 97-2003 presentation")]
+    #[error("not a 97-2003 presentation (.ppt)")]
     NotPpt,
     #[error("the presentation is password-protected")]
     Encrypted,
-    #[error("the presentation was made by PowerPoint 95 or earlier")]
+    #[error("the presentation is in a format older than 97-2003")]
     TooOld,
     #[error("the presentation is damaged: {0}")]
     Damaged(String),

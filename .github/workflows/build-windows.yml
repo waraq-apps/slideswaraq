@@ -58,6 +58,16 @@ jobs:
             crates/format/tests/golden
             Cargo.lock
           retention-days: 3
+      - name: No other vendor's product names in visible text (N5)
+        shell: bash
+        run: |
+          hits=$( {
+            grep -rnE '"[^"]*(PowerPoint|Microsoft|Excel|Google)[^"]*"' crates/ui-egui/src --include=*.rs | grep -vE '_tests\.rs|/tests\.rs|/tests/|:[0-9]+:\s*//'
+            grep -rnE '(#\[error\(|bad\([^,]*, )"[^"]*(PowerPoint|Microsoft|Excel|Google)' crates --include=*.rs
+            grep -niE 'powerpoint|microsoft|excel|google|باوربوينت|بوربوينت|مايكروسوفت|إكسل|اكسل|جوجل|غوغل' crates/ui-egui/i18n/*.tsv
+          } || true )
+          if [ -n "$hits" ]; then echo "$hits"; echo "::error::Another vendor's product name is in visible text; name the file kind instead (N5)"; exit 1; fi
+          echo "N5: 0 hits"
       - name: Tests
         run: |
           cargo test --no-fail-fast -p slideswaraq-model -p slideswaraq-text -p slideswaraq-pdf -p slideswaraq-format -p slideswaraq-pptx -p slideswaraq-mcp -p slideswaraq-engine -p slideswaraq-cli

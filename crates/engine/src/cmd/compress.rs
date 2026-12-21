@@ -148,7 +148,7 @@ fn pictures_mut<'a>(
 fn compress(s: &mut Session, p: &Value) -> Result<Value> {
     let ppi = f64_param(p, "ppi").unwrap_or(220.0);
     if !ppi.is_finite() || !(36.0..=1200.0).contains(&ppi) {
-        return Err(bad("picture.compress", "`ppi` must be between 36 and 1200 (PowerPoint offers 330, 220, 150 and 96)"));
+        return Err(bad("picture.compress", "`ppi` must be between 36 and 1200 (the usual choices are 330, 220, 150 and 96)"));
     }
     let delete_cropped = bool_or(p, "deleteCropped", true);
     let all = bool_or(p, "all", false);

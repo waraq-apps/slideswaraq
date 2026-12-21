@@ -19,7 +19,7 @@ use waraq::ui::text::TextField;
 
 /// Save As and Change File Type: (id for [`SlideApp::export_as`], label, detail).
 pub const SAVE_TYPES: [(&str, &str, &str); 9] = [
-    ("pptx", "PowerPoint Presentation (*.pptx)", "Opens in PowerPoint and other presentation apps"),
+    ("pptx", "Presentation (*.pptx)", "Opens in most presentation programs"),
     ("slideswaraq", "SlidesWaraq Presentation (*.slideswaraq)", "SlidesWaraq's own format: everything is kept"),
     ("pdf", "PDF (*.pdf)", "A fixed copy that keeps its layout on any device"),
     ("outline", "Outline (*.txt)", "The slide titles and bullet text as plain text"),

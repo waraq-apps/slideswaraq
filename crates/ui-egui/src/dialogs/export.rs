@@ -52,7 +52,7 @@ fn rows(n: i64) -> Vec<Param> {
                     ("pngAll", "PNG images (all slides)"),
                     ("jpeg", "JPEG image (current slide)"),
                     ("jpegAll", "JPEG images (all slides)"),
-                    ("pptx", "PowerPoint Presentation (.pptx)"),
+                    ("pptx", "Presentation (.pptx)"),
                     ("outline", "Outline (.txt)"),
                     ("gif", "Animated GIF (.gif)"),
                     ("rtf", "Outline/RTF (.rtf)"),
