@@ -1285,6 +1285,10 @@ fn chart_to(c: &dm_chart::Chart) -> cd_chart::Chart {
         // P3(unowned): earlier framework Chart fields (no contract id)
         category_format: Default::default(),
         date_1904: Default::default(),
+        // v1.0.14 reads deleted and hidden axes and legend entries; the deck model does not keep them yet.
+        cat_deleted: false,
+        cat_hidden: false,
+        y_deleted: false,
         kind: chart_type_to(c.kind),
         title: c.title.clone(),
         categories: c.categories.clone(),
@@ -1294,7 +1298,7 @@ fn chart_to(c: &dm_chart::Chart) -> cd_chart::Chart {
         legend_entries: c
             .legend_entries
             .iter()
-            .map(|e| cd_chart::LegendEntry { idx: e.idx, size: e.size, bold: e.bold, color: e.color.as_ref().map(color_ref_to) })
+            .map(|e| cd_chart::LegendEntry { idx: e.idx, size: e.size, bold: e.bold, color: e.color.as_ref().map(color_ref_to), deleted: false })
             .collect(),
         text_size: c.text_size,
         title_size: c.title_size,
