@@ -140,6 +140,11 @@ jobs:
           export WARAQ_FONTS_DIR="$GITHUB_WORKSPACE/waraq-fonts"
           cargo test -p slideswaraq-ui-egui -- --test-threads=1 one_close_request a_quit_asks_for_each home_fits_1440 a_resize_alone_settles input_target_changes_retract
           cargo test -p slideswaraq-engine artistic
+      - name: All interface tests
+        run: |
+          export WARAQ_I18N_DIR="$GITHUB_WORKSPACE/waraq-i18n"
+          export WARAQ_FONTS_DIR="$GITHUB_WORKSPACE/waraq-fonts"
+          cargo test -p slideswaraq-ui-egui --lib --no-fail-fast -- --skip gate_screens --skip menu_screens --skip arabic_screens
       - name: Licence lock tests
         if: always()
         run: |
