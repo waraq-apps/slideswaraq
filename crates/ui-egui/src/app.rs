@@ -248,7 +248,7 @@ impl SlideApp {
         if !dirty.is_empty() && !self.quit_allowed() {
             // A guard left over from an earlier Close or Quit that has settled asks nothing, so holding on it kept the
             // window open with no prompt and the close took several clicks: only a live guard is left to ask.
-            if !self.dialogs.closing.as_ref().is_some_and(|closing| !closing.guard.is_finished()) {
+            if !self.closing_live() {
                 self.show = None;
                 self.start_closing(waraq::quit::CloseScope::Quit, dirty);
             }
