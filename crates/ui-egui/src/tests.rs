@@ -1439,7 +1439,7 @@ fn input_target_changes_retract_a_queued_click() {
         let mut h = crate::test_harness::harness_with(
             Session::with_new(),
             Services::default(),
-            egui_kittest::Harness::builder().with_size(egui::vec2(if case == "scroll" { 280.0 } else { 1440.0 }, 900.0)),
+            egui_kittest::Harness::builder().with_size(egui::vec2(if case == "scroll" { 560.0 } else { 1440.0 }, 900.0)),
             |_| {},
         );
         h.state_mut().run("shape.insert", json!({"preset": "rect", "rect": [100, 100, 200, 100]})).unwrap();
@@ -1463,6 +1463,15 @@ fn input_target_changes_retract_a_queued_click() {
         // The window holds real input until the injected batch has run, so the arrow's press goes ahead of the click.
         // The pointer rests on the arrow until the row has moved: a click whose first step ran is delivered whole.
         if case == "scroll" {
+            // The ribbon folds its groups before it scrolls (RibbonFit::Reduce): narrow the window until the folded
+            // row still overflows and the arrow shows.
+            for width in [520.0, 480.0, 440.0, 400.0, 360.0, 320.0] {
+                if h.query_by_label("Scroll ribbon right").is_some() {
+                    break;
+                }
+                h.set_size(egui::vec2(width, 900.0));
+                h.run_steps(4);
+            }
             let arrow = ribbon_arrow(&h);
             let host = WindowHost::of(&ctx);
             host.inject_click(egui::ViewportId::ROOT, arrow, waraq::behavior::PointerButton::Primary, 1, waraq::keymap::Mods::default(), false);
