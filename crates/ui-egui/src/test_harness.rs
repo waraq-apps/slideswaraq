@@ -82,6 +82,9 @@ fn window(cc: &mut eframe::CreationContext<'_>, session: Session, services: Serv
         let mut app = SlideApp::new(&cc.egui_ctx, platform).unwrap_or_else(|error| panic!("test window installation failed: {error}"));
         app.session = session;
         app.services = services;
+        // The product starts in Arabic; tests drive the interface by its English labels, and a test of
+        // another language switches to it (with the catalogs from waraq-i18n present, "ar" really is Arabic).
+        app.ui.language = "en".into();
         let generation = app.catalog.generation().wrapping_add(1);
         app.catalog = super::app::catalog::build(&app.session, generation).unwrap_or_else(|error| panic!("test command catalogue failed: {error}"));
         app

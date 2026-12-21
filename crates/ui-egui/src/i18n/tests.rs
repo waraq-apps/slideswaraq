@@ -119,7 +119,8 @@ fn app_language_reports_and_changes_the_setting() {
     let mut h = harness(Session::with_new(), Services::default());
     let app = h.state_mut();
     let v = app.run("app.language", json!({})).unwrap();
-    assert_eq!((v["language"].as_str(), v["current"].as_str()), (Some("ar"), Some(Lang::from_pref("ar").code())));
+    assert_eq!((v["language"].as_str(), v["current"].as_str()), (Some("en"), Some("en")), "test windows start in English");
+    assert_eq!(crate::state::UiState::default().language, "ar", "the product starts in Arabic");
     let codes: Vec<&str> = v["available"].as_array().unwrap().iter().filter_map(|l| l["code"].as_str()).collect();
     assert_eq!(codes, if WARAQ_I18N.is_empty() { vec!["en", "de"] } else { vec!["en", "de", "ar"] });
     let v = app.run("app.language", json!({"language": "DE"})).unwrap();
@@ -178,7 +179,7 @@ fn preferences_cancel_restores_the_language() {
     h.get_by_role_and_label(Role::Button, "Cancel").click();
     h.run_steps(3);
     assert!(crate::dialogs::open_keys(&h.ctx).is_empty(), "Cancel closes Preferences");
-    assert_eq!(h.state().ui.language, "ar");
+    assert_eq!(h.state().ui.language, "en");
 }
 
 /// The catalogs `build.rs` embedded parse without a problem. `build.rs` embeds every locale
