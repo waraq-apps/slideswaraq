@@ -226,7 +226,27 @@ fn slug(label: &str) -> String {
 fn menu_screens(dir: &std::path::Path, combo: &str, language: &str, dark: bool, scale: f32) {
     use egui::accesskit::Role;
     use egui_kittest::kittest::{NodeT, Queryable};
-    let png = slideswaraq_render::Image { width: 2, height: 2, pixels: [255, 0, 0, 255].repeat(4) }.to_png();
+    // A small landscape drawn here (sky, sun, hills), so the Picture Format galleries show what each choice does to a
+    // real picture; a flat colour hides blur, line drawing and saturation alike.
+    let (w, h) = (160u32, 100u32);
+    let pixels = (0..h)
+        .flat_map(|y| (0..w).map(move |x| (x, y)))
+        .flat_map(|(x, y)| {
+            let (fx, fy) = (x as f32 / w as f32, y as f32 / h as f32);
+            let hill = 0.62 + 0.08 * (fx * 9.0).sin() + 0.05 * (fx * 23.0).cos();
+            let sun = ((fx - 0.72).powi(2) * 2.6 + (fy - 0.28).powi(2)).sqrt() < 0.11;
+            let [r, g, b] = if fy > hill {
+                let shade = 1.0 - (fy - hill) * 1.4;
+                [(40.0 * shade) as u8, (140.0 * shade) as u8, (60.0 * shade) as u8]
+            } else if sun {
+                [250, 200, 60]
+            } else {
+                [(90.0 + 110.0 * fy) as u8, (150.0 + 70.0 * fy) as u8, 235]
+            };
+            [r, g, b, 255]
+        })
+        .collect();
+    let png = slideswaraq_render::Image { width: w, height: h, pixels }.to_png();
     let objects: [Option<(&str, serde_json::Value)>; 5] = [
         None,
         Some(("insert.picture", json!({"data": slideswaraq_engine::cmd::base64_encode(&png), "name": "a.png", "rect": [100, 300, 400, 200]}))),
