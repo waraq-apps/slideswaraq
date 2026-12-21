@@ -1442,6 +1442,10 @@ fn input_target_changes_retract_a_queued_click() {
             egui_kittest::Harness::builder().with_size(egui::vec2(if case == "scroll" { 560.0 } else { 1440.0 }, 900.0)),
             |_| {},
         );
+        if case == "scroll" {
+            // The arrow is found by its English name; the test run may have loaded the Arabic words.
+            h.state_mut().run("app.language", json!({"language": "en"})).unwrap();
+        }
         h.state_mut().run("shape.insert", json!({"preset": "rect", "rect": [100, 100, 200, 100]})).unwrap();
         h.run_steps(3);
         let ctx = h.ctx.clone();

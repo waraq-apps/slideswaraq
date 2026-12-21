@@ -31,8 +31,13 @@ fn inline_styles(h: &Harness<'_, SlideApp>) -> usize {
 }
 
 /// Whether the ribbon row overflows the window and shows its scroll arrow.
+/// The arrow's name in either language, since the test run may load the Arabic words.
 fn scrolls(h: &Harness<'_, SlideApp>) -> bool {
-    h.query_by_label("Scroll ribbon right").is_some()
+    h.query_all(egui_kittest::kittest::By::new().predicate(|node| {
+        node.label().is_some_and(|l| l.starts_with("Scroll ribbon") || l.starts_with("تمرير"))
+    }))
+    .next()
+    .is_some()
 }
 
 /// The right edge of the rightmost Picture Styles tile in the row.
