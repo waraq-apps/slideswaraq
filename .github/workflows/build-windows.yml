@@ -144,7 +144,7 @@ jobs:
         run: |
           export WARAQ_I18N_DIR="$GITHUB_WORKSPACE/waraq-i18n"
           export WARAQ_FONTS_DIR="$GITHUB_WORKSPACE/waraq-fonts"
-          cargo test -p slideswaraq-ui-egui --lib --no-fail-fast -- --skip gate_screens --skip menu_screens --skip arabic_screens
+          cargo test -p slideswaraq-ui-egui --lib --no-fail-fast -- --test-threads=1 --skip gate_screens --skip menu_screens --skip arabic_screens
       - name: Licence lock tests
         if: always()
         run: |
