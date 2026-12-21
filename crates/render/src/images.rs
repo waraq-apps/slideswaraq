@@ -476,6 +476,12 @@ pub(crate) fn gif_pixmap(bytes: &Arc<Vec<u8>>, adj: &PictureAdjust, t: f64) -> O
     a.frames.get(a.at(t).0).cloned()
 }
 
+/// The picture colour corrections (brightness, contrast, saturation, recolour), as the slide draws them: for menu
+/// previews drawn from the picture itself.
+pub fn adjust_rgba(img: &mut image::RgbaImage, a: &PictureAdjust) {
+    apply_adjust(img, a);
+}
+
 fn apply_adjust(img: &mut image::RgbaImage, a: &PictureAdjust) {
     let sat = a.saturation.unwrap_or(1.0);
     if a.brightness == 0.0

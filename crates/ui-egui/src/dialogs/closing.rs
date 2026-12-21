@@ -322,6 +322,41 @@ mod tests {
         assert_eq!(h.state_mut().close_decision(), CloseDecision::Close);
     }
 
+    /// The owner's bug: closing took several clicks. One close request closes a saved deck, and on an unsaved deck
+    /// shows the prompt by the next frame, also when an earlier, settled guard is still kept.
+    #[test]
+    fn one_close_request_closes_a_saved_deck_or_shows_the_prompt_at_once() {
+        let mut saved = Session::new();
+        saved.execute("file.new", &json!({})).unwrap();
+        let mut h = harness(saved, Services::default());
+        h.run_steps(2);
+        assert!(h.state().session.documents().iter().all(|doc| !doc.is_dirty()), "a new deck starts saved");
+        assert_eq!(h.state_mut().close_decision(), CloseDecision::Close, "a saved deck closes on the first request");
+
+        let mut session = Session::new();
+        session.execute("file.new", &json!({})).unwrap();
+        session.execute("file.properties", &json!({"title": "Unsaved"})).unwrap();
+        let uids: Vec<_> = session.documents().iter().map(|doc| doc.uid).collect();
+        let mut h = harness(session, Services::default());
+        h.run_steps(2);
+        assert_eq!(h.state_mut().close_decision(), CloseDecision::Hold);
+        h.run_steps(1);
+        assert!(crate::dialogs::top_dialog(&h.ctx).is_some(), "the first close request shows the prompt by the next frame");
+        answer(&h, None);
+        h.run_steps(3);
+        assert!(crate::dialogs::top_dialog(&h.ctx).is_none());
+
+        // A settled Close guard still kept must not swallow the next request.
+        h.state_mut().start_closing(CloseScope::Close, uids.clone());
+        if let Some(closing) = h.state_mut().dialogs.closing.as_mut() {
+            closing.guard = CloseGuard::new(CloseScope::Close, Vec::new());
+        }
+        assert!(h.state().dialogs.closing.as_ref().is_some_and(|closing| closing.guard.is_finished()));
+        assert_eq!(h.state_mut().close_decision(), CloseDecision::Hold);
+        h.run_steps(1);
+        assert!(crate::dialogs::top_dialog(&h.ctx).is_some(), "a settled guard does not swallow the close request");
+    }
+
     #[test]
     fn a_restart_for_an_update_hands_off_only_once_the_work_is_settled() {
         let calls = std::rc::Rc::new(std::cell::Cell::new(0));

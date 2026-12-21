@@ -50,19 +50,29 @@ pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .popup(PopupKind::Menu)
             .show(ui);
         Menu::new(tl!("Corrections")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
-            for (at, (key, label)) in [("brightness", "Brightness"), ("contrast", "Contrast")].into_iter().enumerate() {
-                if at > 0 {
-                    Divider::horizontal().show(ui);
-                }
-                for value in [-0.4, -0.2, 0.0, 0.2, 0.4] {
-                    if MenuItem::command(CommandRef::with_params("picture.adjust", json!({(key): value})))
-                        .label(format!("{label} {:+}%", (value * 100.0) as i32))
-                        .show(ui)
-                        .ran
-                    {
-                        cx.request_close();
-                    }
-                }
+            // PowerPoint's Brightness/Contrast gallery: the picture itself at each pair, brightness across, contrast down.
+            MenuItem::heading(tl!("Brightness/Contrast")).show(ui);
+            let src = picture_source(ui, app);
+            let steps = [-0.4, -0.2, 0.0, 0.2, 0.4];
+            let choices: Vec<(String, String)> = steps
+                .iter()
+                .flat_map(|c| steps.iter().map(move |b| (*b, *c)))
+                .map(|(b, c)| {
+                    let label = format!("{} {:+}%, {} {:+}%", tl!("Brightness"), (b * 100.0) as i32, tl!("Contrast"), (c * 100.0) as i32);
+                    (format!("{b}:{c}"), label)
+                })
+                .collect();
+            let pair = |id: &str| {
+                let mut it = id.split(':').map(|v| v.parse::<f64>().unwrap_or(0.0));
+                (it.next().unwrap_or(0.0), it.next().unwrap_or(0.0))
+            };
+            if let Some(id) = picture_grid(ui, TileGrid::new(tl!("Brightness/Contrast")).card_columns(5), &choices, src.as_ref(), |id| {
+                let (b, c) = pair(id);
+                Look { adjust: slideswaraq_model::style::PictureAdjust { brightness: b, contrast: c, ..Default::default() }, ..Look::default() }
+            }) {
+                let (b, c) = pair(&id);
+                let _ = app.run("picture.adjust", json!({"brightness": b, "contrast": c}));
+                cx.request_close();
             }
         });
         let opener = Button::new(tl!("Color"))
@@ -72,27 +82,41 @@ pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .popup(PopupKind::Menu)
             .show(ui);
         Menu::new(tl!("Color")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
-            for saturation in [0.0, 0.33, 0.66, 1.0, 1.5, 2.0, 3.0] {
-                if MenuItem::command(CommandRef::with_params("picture.adjust", json!({"saturation": saturation})))
-                    .label(format!("Saturation {}%", (saturation * 100.0) as i32))
-                    .show(ui)
-                    .ran
-                {
-                    cx.request_close();
-                }
+            // PowerPoint's Color Saturation row and Recolor grid: the picture itself as each choice would make it.
+            let src = picture_source(ui, app);
+            MenuItem::heading(tl!("Color Saturation")).show(ui);
+            let choices: Vec<(String, String)> = [0.0, 0.33, 0.66, 1.0, 1.5, 2.0, 3.0]
+                .iter()
+                .map(|v| (format!("{v}"), format!("{}: {}%", tl!("Saturation"), (v * 100.0) as i32)))
+                .collect();
+            if let Some(id) = picture_grid(ui, TileGrid::new(tl!("Color Saturation")).card_columns(7), &choices, src.as_ref(), |id| Look {
+                adjust: slideswaraq_model::style::PictureAdjust { saturation: id.parse().ok(), ..Default::default() },
+                ..Look::default()
+            }) {
+                let _ = app.run("picture.adjust", json!({"saturation": id.parse::<f64>().unwrap_or(1.0)}));
+                cx.request_close();
             }
             Divider::horizontal().show(ui);
             MenuItem::heading(tl!("Recolor")).show(ui);
             let sc = app.color_scheme();
             let presets = slideswaraq_engine::cmd::recolor::presets();
-            if let Some(preset) = style_grid(
-                ui,
-                TileGrid::new(tl!("Recolor")).natural_height(true).card_columns(7).thumb_size(ThumbSize::Large).aspect(40.0 / 30.0),
-                &presets,
-                None,
-                ThumbAspect::new(40, 30),
-                |cx, rect, id| paint_recolor(cx, rect, id, &sc),
-            ) {
+            let picked = if src.is_some() {
+                picture_grid(ui, TileGrid::new(tl!("Recolor")).card_columns(7), &presets, src.as_ref(), |id| {
+                    let mut adjust = slideswaraq_model::style::PictureAdjust::default();
+                    slideswaraq_engine::cmd::recolor::apply(&mut adjust, id);
+                    Look { adjust, ..Look::default() }
+                })
+            } else {
+                style_grid(
+                    ui,
+                    TileGrid::new(tl!("Recolor")).natural_height(true).card_columns(7).thumb_size(ThumbSize::Large).aspect(40.0 / 30.0),
+                    &presets,
+                    None,
+                    ThumbAspect::new(40, 30),
+                    |cx, rect, id| paint_recolor(cx, rect, id, &sc),
+                )
+            };
+            if let Some(preset) = picked {
                 let _ = app.run("picture.recolor", json!({"preset": preset}));
                 cx.request_close();
             }
@@ -110,14 +134,18 @@ pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .popup(PopupKind::Menu)
             .show(ui);
         Menu::new(tl!("Artistic Effects")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
-            for (effect, label) in std::iter::once(("none", "None")).chain(slideswaraq_engine::cmd::artistic::EFFECTS.iter().copied()) {
-                if MenuItem::command(CommandRef::with_params("picture.artisticEffect", json!({"effect": effect})))
-                    .label(if effect == "none" { tl!(label) } else { label })
-                    .show(ui)
-                    .ran
-                {
-                    cx.request_close();
-                }
+            // PowerPoint's gallery: the picture itself with each effect.
+            let src = picture_source(ui, app);
+            let choices: Vec<(String, String)> = std::iter::once(("none", "None"))
+                .chain(slideswaraq_engine::cmd::artistic::EFFECTS.iter().copied())
+                .map(|(effect, label)| (effect.to_string(), tl!(label).to_string()))
+                .collect();
+            if let Some(effect) = picture_grid(ui, TileGrid::new(tl!("Artistic Effects")).card_columns(4), &choices, src.as_ref(), |id| Look {
+                effect: slideswaraq_engine::cmd::artistic::EFFECTS.iter().find(|(e, _)| *e == id).map(|(e, _)| *e),
+                ..Look::default()
+            }) {
+                let _ = app.run("picture.artisticEffect", json!({"effect": effect}));
+                cx.request_close();
             }
         });
         let opener = Button::new(tl!("Transparency"))
@@ -127,14 +155,18 @@ pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .popup(PopupKind::Menu)
             .show(ui);
         Menu::new(tl!("Transparency")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
-            for transparency in [0.0, 0.15, 0.3, 0.5, 0.65, 0.8, 0.95] {
-                if MenuItem::command(CommandRef::with_params("picture.adjust", json!({"transparency": transparency})))
-                    .label(format!("{}%", (transparency * 100.0) as i32))
-                    .show(ui)
-                    .ran
-                {
-                    cx.request_close();
-                }
+            // PowerPoint's gallery: the picture itself at each transparency, over a checker board.
+            let src = picture_source(ui, app);
+            let choices: Vec<(String, String)> = [0.0, 0.15, 0.3, 0.5, 0.65, 0.8, 0.95]
+                .iter()
+                .map(|v| (format!("{v}"), format!("{}: {}%", tl!("Transparency"), (v * 100.0) as i32)))
+                .collect();
+            if let Some(id) = picture_grid(ui, TileGrid::new(tl!("Transparency")).card_columns(4), &choices, src.as_ref(), |id| Look {
+                transparency: id.parse().unwrap_or(0.0),
+                ..Look::default()
+            }) {
+                let _ = app.run("picture.adjust", json!({"transparency": id.parse::<f64>().unwrap_or(0.0)}));
+                cx.request_close();
             }
         });
         Stack::new().show(ui, |ui, _| {
@@ -228,6 +260,72 @@ pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
     });
     size_group(app, row);
 }
+
+/// The selected picture's preview source, decoded once per picture and kept while the app runs.
+fn picture_source(ui: &Ui, app: &SlideApp) -> Option<std::sync::Arc<slideswaraq_engine::cmd::artistic::PreviewSource>> {
+    let key = slideswaraq_engine::cmd::artistic::preview_key(&app.session)?;
+    let id = egui::Id::new(("picture-preview-source", key));
+    if let Some(src) = ui.ctx().data(|d| d.get_temp::<std::sync::Arc<slideswaraq_engine::cmd::artistic::PreviewSource>>(id)) {
+        return Some(src);
+    }
+    let src = std::sync::Arc::new(slideswaraq_engine::cmd::artistic::preview_source(&app.session, 120)?);
+    ui.ctx().data_mut(|d| d.insert_temp(id, src.clone()));
+    Some(src)
+}
+
+/// How one choice of a Picture Format menu changes the picture.
+#[derive(Clone, Default)]
+struct Look {
+    adjust: slideswaraq_model::style::PictureAdjust,
+    effect: Option<&'static str>,
+    transparency: f32,
+}
+
+/// A gallery of `choices`, each tile the selected picture as that choice would show it (a plain tile when the
+/// picture can't be read).
+fn picture_grid(
+    ui: &mut Ui,
+    grid: TileGrid<'_, String>,
+    choices: &[(String, String)],
+    src: Option<&std::sync::Arc<slideswaraq_engine::cmd::artistic::PreviewSource>>,
+    look_of: impl Fn(&str) -> Look,
+) -> Option<String> {
+    let ratio = src.map_or(4.0 / 3.0, |s| s.ratio().clamp(0.75, 1.8));
+    let grid = grid.natural_height(true).thumb_size(ThumbSize::Large).aspect(ratio);
+    style_grid(ui, grid, choices, None, ThumbAspect::from_ratio(ratio), |cx, rect, id| paint_preview(cx, rect, src, id, &look_of(id)))
+}
+
+/// The picture in `r` as `look` makes it, kept as a texture per picture and choice.
+fn paint_preview(cx: &ContentPainterCx<'_>, r: Rect, src: Option<&std::sync::Arc<slideswaraq_engine::cmd::artistic::PreviewSource>>, choice: &str, look: &Look) {
+    let r = r.shrink(2.0);
+    cx.with_draw(|d| {
+        let Some(src) = src else {
+            d.data_fill(&PaintShape::Rect(r, CornerRadius::ZERO), DataColor::new(Color32::from_gray(0xD6)));
+            return;
+        };
+        let ratio = src.ratio();
+        let (w, h) = if r.width() / r.height().max(1.0) > ratio { (r.height() * ratio, r.height()) } else { (r.width(), r.width() / ratio) };
+        let at = Rect::from_center_size(r.center(), vec2(w, h));
+        if look.transparency > 0.0 {
+            // A checker board under a see-through picture, as PowerPoint draws it.
+            let step = 6.0;
+            let (cols, rows) = ((w / step).ceil() as i32, (h / step).ceil() as i32);
+            for j in 0..rows {
+                for i in 0..cols {
+                    let cell = Rect::from_min_size(pos2(at.min.x + i as f32 * step, at.min.y + j as f32 * step), vec2(step, step)).intersect(at);
+                    let grey = if (i + j) % 2 == 0 { 0xFF } else { 0xD9 };
+                    d.data_fill(&PaintShape::Rect(cell, CornerRadius::ZERO), DataColor::new(Color32::from_gray(grey)));
+                }
+            }
+        }
+        let tex = d.cached_texture(("picture-preview", src.key.clone(), choice.to_string()), || {
+            let img = slideswaraq_engine::cmd::artistic::preview(src, &look.adjust, look.effect, look.transparency);
+            egui::ColorImage::from_rgba_unmultiplied([img.width as usize, img.height as usize], &img.pixels)
+        });
+        d.texture(at, tex, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)));
+    });
+}
+
 
 /// Shows a style grid keyed by command IDs and reports only this pass's pick.
 pub(super) fn style_grid(

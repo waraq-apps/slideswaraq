@@ -246,7 +246,9 @@ impl SlideApp {
     pub fn close_decision(&mut self) -> embed::CloseDecision {
         let dirty: Vec<_> = self.session.documents().iter().filter(|doc| doc.is_dirty()).map(|doc| doc.uid).collect();
         if !dirty.is_empty() && !self.quit_allowed() {
-            if self.dialogs.closing.is_none() {
+            // A guard left over from an earlier Close or Quit that has settled asks nothing, so holding on it kept the
+            // window open with no prompt and the close took several clicks: only a live guard is left to ask.
+            if !self.dialogs.closing.as_ref().is_some_and(|closing| !closing.guard.is_finished()) {
                 self.show = None;
                 self.start_closing(waraq::quit::CloseScope::Quit, dirty);
             }
@@ -437,6 +439,9 @@ impl SlideApp {
             let decision = self.close_decision();
             if decision == embed::CloseDecision::Close {
                 self.leave();
+            } else {
+                // The prompt the hold starts is drawn on the next pass at once, not at the next input.
+                ctx.request_repaint();
             }
             decision
         });

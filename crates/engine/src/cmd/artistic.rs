@@ -58,6 +58,67 @@ fn edges(g: &GrayImage) -> GrayImage {
     })
 }
 
+/// A selected picture's own pixels, shrunk for the Picture Format menus' previews, which show this picture as each
+/// choice would change it.
+#[derive(Clone, Debug)]
+pub struct PreviewSource {
+    /// The picture's media before any artistic effect, as text: the same picture keeps the same key.
+    pub key: String,
+    /// The shrunk pixels.
+    pub image: RgbaImage,
+}
+
+impl PreviewSource {
+    /// Width over height.
+    pub fn ratio(&self) -> f32 {
+        let (w, h) = self.image.dimensions();
+        w as f32 / h.max(1) as f32
+    }
+}
+
+/// The media key of the first selected picture (before any artistic effect), cheap enough to ask every frame.
+pub fn preview_key(s: &Session) -> Option<String> {
+    let st = s.doc().ok()?;
+    let ids = targets(s, &json!({})).ok()?;
+    ids.iter().find_map(|id| match st.shape(*id).map(|sh| &sh.kind) {
+        Some(ShapeKind::Picture { fill }) => Some(format!("{:?}", fill.artistic.as_ref().map_or(fill.media, |a| a.original))),
+        _ => None,
+    })
+}
+
+/// The first selected picture's own pixels (before any artistic effect), shrunk so its longer side is at most `side`.
+pub fn preview_source(s: &Session, side: u32) -> Option<PreviewSource> {
+    let st = s.doc().ok()?;
+    let ids = targets(s, &json!({})).ok()?;
+    let fill = ids.iter().find_map(|id| match st.shape(*id).map(|sh| &sh.kind) {
+        Some(ShapeKind::Picture { fill }) => Some(fill),
+        _ => None,
+    })?;
+    let original = fill.artistic.as_ref().map_or(fill.media, |a| a.original);
+    let img = image::load_from_memory(&st.doc.media(original)?.data).ok()?.to_rgba8();
+    let (w, h) = img.dimensions();
+    let k = side as f32 / w.max(h).max(1) as f32;
+    let image = if k >= 1.0 { img } else { image::imageops::thumbnail(&img, ((w as f32 * k).round() as u32).max(1), ((h as f32 * k).round() as u32).max(1)) };
+    Some(PreviewSource { key: format!("{original:?}"), image })
+}
+
+/// `base` as a choice would show it: colour corrections, then an artistic effect, then `transparency` (0..1).
+pub fn preview(base: &PreviewSource, adjust: &slideswaraq_model::style::PictureAdjust, effect: Option<&str>, transparency: f32) -> slideswaraq_render::Image {
+    let mut img = base.image.clone();
+    slideswaraq_render::adjust_rgba(&mut img, adjust);
+    if let Some(done) = effect.and_then(|e| apply(e, &img)) {
+        img = done;
+    }
+    if transparency > 0.0 {
+        let keep = (1.0 - transparency).clamp(0.0, 1.0);
+        for p in img.pixels_mut() {
+            p[3] = (p[3] as f32 * keep).round() as u8;
+        }
+    }
+    let (width, height) = img.dimensions();
+    slideswaraq_render::Image { width, height, pixels: img.into_raw() }
+}
+
 /// Applies `effect` to `img` (alpha kept).
 pub fn apply(effect: &str, img: &RgbaImage) -> Option<RgbaImage> {
     let (w, h) = img.dimensions();
