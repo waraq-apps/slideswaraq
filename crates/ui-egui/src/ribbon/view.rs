@@ -98,7 +98,11 @@ pub(crate) fn view(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
 /// Chooses slide or section destinations for an inserted zoom.
 pub(super) fn zoom_menu(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
     let Some(doc) = app.session.active().map(|d| d.doc.clone()) else { return };
-    let entries = [Entry::new(0u8, "Slide Zoom"), Entry::new(1, "Section Zoom"), Entry::new(2, "Summary Zoom")];
+    let entries = [
+        Entry::new(0u8, "Slide Zoom").icon(crate::icons::Icon::SlideZoom.id()),
+        Entry::new(1, "Section Zoom").icon(crate::icons::Icon::SectionZoom.id()),
+        Entry::new(2, "Summary Zoom").icon(crate::icons::Icon::SummaryZoom.id()),
+    ];
     let previous = app.insert_zoom.kind;
     Segmented::new("Zoom kind", Bind::bound(&mut app.insert_zoom.kind), &entries).show(ui);
     if previous != app.insert_zoom.kind {

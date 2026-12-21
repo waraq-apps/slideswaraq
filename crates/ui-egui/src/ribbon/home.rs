@@ -3,7 +3,7 @@
 use waraq::font_manager::picker::{FontPicker, FontPickerKind, HostFontGroup, NameClick};
 use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
 use waraq::ui::buttons::{Arrangement, Button, IconButton, PopupMark, SplitButton, SplitMenu, ToggleButton};
-use waraq::ui::contract::{Bind, Entry, Gap, PopupKind, Props, Show, ShowContainer, TooltipSpec, Trigger};
+use waraq::ui::contract::{Bind, BodyCx, Entry, Gap, PopupKind, Props, Show, ShowContainer, TooltipSpec, Trigger};
 use waraq::ui::controls::disclosure::DisclosureGlyph;
 use waraq::ui::display::Divider;
 use waraq::ui::layout_components::{Row, Stack};
@@ -127,10 +127,7 @@ fn slides(app: &mut SlideApp, ui: &mut Ui) {
             .popup(PopupKind::Menu)
             .enabled(commands::resolve(ui.ctx(), "section.add").enabled)
             .show(ui);
-        Menu::new(Word::plain(tl!("Section"))).opened_by(&section.response, Trigger::Click).show(ui, |ui, _| {
-            MenuItem::command("section.add").label(Word::plain(tl!("Add Section"))).show(ui);
-            MenuItem::command("section.removeAll").label(Word::plain(tl!("Remove All Sections"))).show(ui);
-        });
+        Menu::new(Word::plain(tl!("Section"))).opened_by(&section.response, Trigger::Click).show(ui, |ui, cx| section_menu(app, ui, cx));
     });
 }
 
@@ -539,4 +536,41 @@ pub(crate) fn home(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
+}
+
+
+/// The Home tab's Section menu: add, rename and remove the current slide's section, remove them all, and fold or
+/// unfold every section in the thumbnails and the Slide Sorter (one fold state, kept by each section's first slide).
+fn section_menu(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
+    let (current, keys) = match app.session.active() {
+        Some(state) => {
+            let slide = state.current_slide().map(|s| s.id);
+            let current = slide.and_then(|id| state.doc.sections.iter().position(|s| s.slides.contains(&id)));
+            let keys: Vec<(u64, u32)> = state.doc.sections.iter().filter_map(|s| s.slides.first().map(|id| (state.uid, id.0))).collect();
+            (current, keys)
+        }
+        None => return,
+    };
+    MenuItem::command("section.add").icon(Icon::Section.id()).label(Word::plain(tl!("Add Section"))).show(ui);
+    let name = current.and_then(|i| app.session.active().map(|s| s.doc.sections[i].name.clone()));
+    if MenuItem::new(tl!("Rename Section…")).icon(Icon::RenameSection.id()).enabled(current.is_some()).show(ui).ran {
+        if let (Some(index), Some(name)) = (current, name) {
+            app.open_dialog("renameSection", json!({"index": index, "name": name}));
+        }
+        cx.request_close();
+    }
+    let remove = CommandRef::with_params("section.remove", json!({"index": current.unwrap_or(0)}));
+    MenuItem::command(remove).icon(Icon::RemoveSection.id()).label(Word::plain(tl!("Remove Section"))).enabled(current.is_some()).show(ui);
+    MenuItem::command("section.removeAll").label(Word::plain(tl!("Remove All Sections"))).show(ui);
+    Divider::horizontal().show(ui);
+    if MenuItem::new(tl!("Collapse All")).icon(Icon::CollapseAll.id()).enabled(!keys.is_empty()).show(ui).ran {
+        app.sorter.collapsed.extend(keys.iter().copied());
+        cx.request_close();
+    }
+    if MenuItem::new(tl!("Expand All")).icon(Icon::ExpandAll.id()).enabled(!keys.is_empty()).show(ui).ran {
+        for key in &keys {
+            app.sorter.collapsed.remove(key);
+        }
+        cx.request_close();
+    }
 }

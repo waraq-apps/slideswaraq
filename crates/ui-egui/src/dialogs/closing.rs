@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use waraq::quit::{CloseAnswer, CloseGuard, CloseScope, GuardStep};
-use waraq::ui::dialog::{DialogHost, DialogId, StackDialog, UnsavedChangesDialog};
+use waraq::ui::dialog::{DialogHost, DialogId, HostedUnsavedChangesDialog, StackDialog, UnsavedChangesDialog};
 use waraq::ui::runtime::windows::{WindowAction, WindowHost};
 use slideswaraq_model::Presentation;
 use egui::{Context, ViewportId};
@@ -21,12 +21,12 @@ pub(crate) fn open(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost, sco
     };
     app.start_closing(scope, uids);
     pump(app, ctx, host);
-    Ok(host.get::<UnsavedChangesDialog>().map(StackDialog::id))
+    Ok(host.get::<HostedUnsavedChangesDialog>().map(StackDialog::id))
 }
 
 /// Advances closing from consumed dialog answers and terminal save completions.
 pub(crate) fn pump(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost) {
-    let answer = host.take::<UnsavedChangesDialog>();
+    let answer = host.take::<HostedUnsavedChangesDialog>();
     let Some(mut closing) = app.dialogs.closing.take() else { return };
     if closing.asked && closing.guard.is_finished() {
         app.dialogs.closing = Some(closing);
@@ -87,14 +87,12 @@ pub(crate) fn pump(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost) {
                     step = GuardStep::Discard(uid);
                     continue;
                 };
-                let mut prompt = UnsavedChangesDialog::new(closing.scope, doc.title())
-                    .document_wording(true)
-                    .remaining(closing.guard.remaining())
-                    .note(tl!("Your changes will be lost if you don't save them."));
+                // The shared question (main line): its words name the document and what is lost.
+                let mut prompt = UnsavedChangesDialog::new(closing.scope, doc.title()).remaining(closing.guard.remaining());
                 if let Some(reason) = closing.reason.take() {
                     prompt = prompt.reason(reason);
                 }
-                host.open(prompt);
+                host.open(HostedUnsavedChangesDialog::new(prompt));
                 // The prompt opens in the main window: paint it now, not at the next pointer move or click.
                 ctx.request_repaint_of(ViewportId::ROOT);
                 closing.asked = true;
@@ -279,10 +277,10 @@ mod tests {
         dialogs.with(|host| match answer {
             Some(answer) => {
                 let id = host.stack().top().expect("a prompt is open");
-                host.get_dyn_mut(id).and_then(|dialog| dialog.downcast_mut::<UnsavedChangesDialog>()).expect("the prompt").set_answer(answer);
-                assert!(host.confirm::<UnsavedChangesDialog>(&h.ctx));
+                host.get_dyn_mut(id).and_then(|dialog| dialog.downcast_mut::<HostedUnsavedChangesDialog>()).expect("the prompt").set_answer(answer);
+                assert!(host.confirm::<HostedUnsavedChangesDialog>(&h.ctx));
             }
-            None => assert!(host.cancel::<UnsavedChangesDialog>(&h.ctx)),
+            None => assert!(host.cancel::<HostedUnsavedChangesDialog>(&h.ctx)),
         });
     }
 

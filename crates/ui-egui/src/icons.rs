@@ -324,6 +324,23 @@ icons! {
     FitSmall => "fit-small" => "fit_small",
     ZoomIn => "zoom-in" => "zoom_in",
     ZoomOut => "zoom-out" => "zoom_out",
+    // waraq-icons v1.6.0: sections, zoom links and effects menus
+    RenameSection => "rename-section" => "rename_section",
+    RemoveSection => "remove-section" => "remove_section",
+    CollapseAll => "collapse-all" => "collapse_all",
+    ExpandAll => "expand-all" => "expand_all",
+    SummaryZoom => "summary-zoom" => "summary_zoom",
+    SectionZoom => "section-zoom" => "section_zoom",
+    SlideZoom => "slide-zoom" => "slide_zoom",
+    Shadow => "shadow" => "shadow",
+    Reflection => "reflection" => "reflection",
+    Glow => "glow" => "glow",
+    SoftEdges => "soft-edges" => "soft_edges",
+    Bevel => "bevel" => "bevel",
+    Rotation3d => "rotation-3d" => "rotation_3d",
+    TextTransform => "text-transform" => "text_transform",
+    Regroup => "regroup" => "regroup",
+    PhotoAlbum => "photo-album" => "photo_album",
 }
 
 /// Icons that keep their drawing in right-to-left even where the set marks them directional: text alignment names a

@@ -1,7 +1,7 @@
 //! Dialog requests, hosted forms and typed dialog lifecycles for the main window.
 
 use waraq::automation::{dialogs as automation, protocol::Params};
-use waraq::ui::dialog::{DialogHost, DialogId, DialogResult, StackDialog, UnsavedChangesDialog};
+use waraq::ui::dialog::{DialogHost, DialogId, DialogResult, HostedUnsavedChangesDialog, StackDialog};
 use waraq::ui::patterns::form_dialogs::{HostedListManager, HostedParamDialog, ParamResult};
 use waraq::ui::runtime::env::{Label, WindowKey};
 use waraq::ui::shell::WindowDialogs;
@@ -203,7 +203,7 @@ fn matching_dialog(host: &DialogHost, key: &str) -> Option<DialogId> {
         "customShow" => typed_id::<HostedListManager>(host),
         "spelling" => typed_id::<waraq::text::ui::spelling::CheckSpellingDialog>(host),
         "find" => typed_id::<waraq::text::ui::find::FindReplaceDialog>(host),
-        "quit" | "close" => typed_id::<UnsavedChangesDialog>(host),
+        "quit" | "close" => typed_id::<HostedUnsavedChangesDialog>(host),
         _ => host.open_dialogs().into_iter().find(|dialog| dialog.key.as_deref() == Some(key)).map(|dialog| dialog.id),
     }
 }

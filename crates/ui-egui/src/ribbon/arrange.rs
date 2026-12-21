@@ -14,7 +14,7 @@ use waraq::ui::text::{NumberField, StepArrows};
 use slideswaraq_model::ShapeId;
 
 const GROUP: [(&str, &str, Icon); 3] =
-    [("Group", "arrange.group", Icon::Group), ("Ungroup", "arrange.ungroup", Icon::Ungroup), ("Regroup", "arrange.regroup", Icon::Group)];
+    [("Group", "arrange.group", Icon::Group), ("Ungroup", "arrange.ungroup", Icon::Ungroup), ("Regroup", "arrange.regroup", Icon::Regroup)];
 const ROTATE: [(&str, &str, Icon); 4] = [
     ("Rotate Right 90°", "arrange.rotateRight", Icon::RotateRight),
     ("Rotate Left 90°", "arrange.rotateLeft", Icon::RotateLeft),

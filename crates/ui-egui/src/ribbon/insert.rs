@@ -26,7 +26,7 @@ fn photo_album_button(app: &mut SlideApp, ui: &mut Ui) {
     ];
     let picked = SplitButton::command("insert.photoAlbum", SplitMenu::Entries(&entries))
         .label(tl!("Photo Album"))
-        .icon(Icon::Picture.id())
+        .icon(Icon::PhotoAlbum.id())
         .arrangement(Arrangement::Stacked)
         .arrow_label(tl!("Photo Album options"))
         .show(ui);
