@@ -201,8 +201,19 @@ pub fn paint_theme_tile(cx: &ContentPainterCx<'_>, r: Rect, th: &slideswaraq_mod
     cx.with_draw(|draw| {
         let outline = PaintShape::Rect(r, CornerRadius::same(2));
         draw.data_fill(&outline, bg);
-        let runs = [DocRun::new("Aa", FontRef::proportional(), r.height() * 0.38, fg)];
-        draw.doc(Rect::from_min_max(r.min + vec2(8.0, r.height() * 0.23), r.max), &DocText::new(&runs));
+        // PowerPoint's card: an "Aa" sample centred above the colour bars. The size fits the card's width as well as its
+        // height, so the sample never wraps its "a" onto a second line over the bars, and its box is centred, so it
+        // stands the same in right-to-left.
+        let room = Rect::from_min_max(r.min + vec2(4.0, 3.0), pos2(r.max.x - 4.0, r.max.y - 14.0));
+        let mut size = (room.height() * 0.6).min(28.0);
+        let mut measured = cx.layout(&DocText::new(&[DocRun::new("Aa", FontRef::proportional(), size, fg)])).size();
+        if measured.x > room.width() {
+            size *= room.width() / measured.x;
+            measured = cx.layout(&DocText::new(&[DocRun::new("Aa", FontRef::proportional(), size, fg)])).size();
+        }
+        let runs = [DocRun::new("Aa", FontRef::proportional(), size, fg)];
+        let at = pos2(room.center().x - measured.x / 2.0 - 1.0, room.center().y - measured.y / 2.0);
+        draw.doc(Rect::from_min_size(at, vec2(measured.x + 2.0, measured.y)), &DocText::new(&runs));
         let width = (r.width() - 16.0) / 6.0;
         for (k, color) in th.colors.colors.iter().skip(4).take(6).enumerate() {
             let bar = Rect::from_min_size(pos2(r.min.x + 8.0 + k as f32 * width, r.max.y - 11.0), vec2(width - 1.5, 5.0));
@@ -216,7 +227,7 @@ pub fn paint_theme_tile(cx: &ContentPainterCx<'_>, r: Rect, th: &slideswaraq_mod
 /// three list lines under its marks (`None` draws the word), and returns the tile picked in this pass.
 pub(super) fn list_library(ui: &mut Ui, label: &str, tiles: &[(String, Option<[String; 3]>)]) -> Option<usize> {
     let rtl = crate::i18n::current().rtl();
-    grid_pick(ui, TileGrid::new(label.to_string()).card_columns(3).max_rows(3).caption(CaptionPlace::None), tiles.len(), None, |i| {
+    grid_pick(ui, TileGrid::new(label.to_string()).card_columns(3).natural_height(true).caption(CaptionPlace::None), tiles.len(), None, |i| {
         let (name, marks) = &tiles[i];
         let marks = marks.clone();
         let none = name.clone();
@@ -235,22 +246,28 @@ fn paint_list_tile(cx: &ContentPainterCx<'_>, r: Rect, marks: Option<&[String; 3
         let size = (r.height() * 0.16).clamp(8.0, 14.0);
         match marks {
             None => {
+                // The word's own box, centred in the tile: in right-to-left a box running to the tile's edge put the
+                // word against that edge.
                 let runs = [DocRun::new(none, FontRef::proportional(), size, ink)];
-                let at = Rect::from_min_max(pos2(r.min.x + 6.0, r.center().y - size * 0.7), r.max);
+                let m = cx.layout(&DocText::new(&runs)).size();
+                let at = Rect::from_min_size(pos2(r.center().x - m.x / 2.0 - 1.0, r.center().y - m.y / 2.0), vec2(m.x + 2.0, m.y));
                 draw.doc(at, &DocText::new(&runs));
             }
             Some(marks) => {
                 let mark_w = r.width() * 0.3;
                 for (k, mark) in marks.iter().enumerate() {
                     let y = r.min.y + r.height() * (0.18 + 0.27 * k as f32);
-                    let (mark_x, bar) = if rtl {
-                        let x = r.max.x - 5.0 - mark_w;
-                        (x + mark_w * 0.35, Rect::from_min_max(pos2(r.min.x + 6.0, y + size * 0.45), pos2(x - 2.0, y + size * 0.45 + 2.0)))
+                    // The mark sits centred in its own column, inside the tile's margin on either side.
+                    let (column, bar) = if rtl {
+                        let x = r.max.x - 6.0 - mark_w;
+                        (x..r.max.x - 6.0, Rect::from_min_max(pos2(r.min.x + 6.0, y + size * 0.45), pos2(x - 2.0, y + size * 0.45 + 2.0)))
                     } else {
-                        (r.min.x + 5.0, Rect::from_min_max(pos2(r.min.x + 5.0 + mark_w, y + size * 0.45), pos2(r.max.x - 6.0, y + size * 0.45 + 2.0)))
+                        (r.min.x + 6.0..r.min.x + 6.0 + mark_w, Rect::from_min_max(pos2(r.min.x + 8.0 + mark_w, y + size * 0.45), pos2(r.max.x - 6.0, y + size * 0.45 + 2.0)))
                     };
                     let runs = [DocRun::new(mark.as_str(), FontRef::proportional(), size, ink)];
-                    draw.doc(Rect::from_min_max(pos2(mark_x, y - size * 0.15), r.max), &DocText::new(&runs));
+                    let m = cx.layout(&DocText::new(&runs)).size();
+                    let mid = (column.start + column.end) / 2.0;
+                    draw.doc(Rect::from_min_size(pos2(mid - m.x / 2.0 - 1.0, y - size * 0.15), vec2(m.x + 2.0, m.y)), &DocText::new(&runs));
                     draw.data_fill(&PaintShape::Rect(bar, CornerRadius::ZERO), line);
                 }
             }
