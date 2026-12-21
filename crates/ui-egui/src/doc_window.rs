@@ -136,7 +136,9 @@ pub fn show(app: &mut SlideApp, ui: &mut egui::Ui) {
             }
         });
     if shown.close_requested.is_some() {
+        // The extra window asks nothing (it only shows the deck); the main window drops it on its next pass, now.
         app.doc_window = None;
+        ui.ctx().request_repaint_of(egui::ViewportId::ROOT);
     }
 }
 

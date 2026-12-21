@@ -95,6 +95,8 @@ pub(crate) fn pump(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost) {
                     prompt = prompt.reason(reason);
                 }
                 host.open(prompt);
+                // The prompt opens in the main window: paint it now, not at the next pointer move or click.
+                ctx.request_repaint_of(ViewportId::ROOT);
                 closing.asked = true;
                 break;
             }
@@ -134,6 +136,8 @@ pub(crate) fn pump(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost) {
                 closing.asked = true;
                 app.dialogs.closing = Some(closing);
                 WindowHost::of(ctx).act(ViewportId::ROOT, WindowAction::Close);
+                // The window takes the close on its next pass: run it now, not at the next input.
+                ctx.request_repaint_of(ViewportId::ROOT);
                 return;
             }
         };
@@ -341,7 +345,7 @@ mod tests {
         h.run_steps(2);
         assert_eq!(h.state_mut().close_decision(), CloseDecision::Hold);
         h.run_steps(1);
-        assert!(crate::dialogs::top_dialog(&h.ctx).is_some(), "the first close request shows the prompt by the next frame");
+        assert!(crate::dialogs::top_dialog(&h.ctx).is_some(), "the first close request shows the prompt after one paint, with no input");
         answer(&h, None);
         h.run_steps(3);
         assert!(crate::dialogs::top_dialog(&h.ctx).is_none());
