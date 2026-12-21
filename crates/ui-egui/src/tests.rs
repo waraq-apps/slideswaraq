@@ -1439,7 +1439,7 @@ fn input_target_changes_retract_a_queued_click() {
         let mut h = crate::test_harness::harness_with(
             Session::with_new(),
             Services::default(),
-            egui_kittest::Harness::builder().with_size(egui::vec2(if case == "scroll" { 600.0 } else { 1440.0 }, 900.0)),
+            egui_kittest::Harness::builder().with_size(egui::vec2(if case == "scroll" { 280.0 } else { 1440.0 }, 900.0)),
             |_| {},
         );
         h.state_mut().run("shape.insert", json!({"preset": "rect", "rect": [100, 100, 200, 100]})).unwrap();

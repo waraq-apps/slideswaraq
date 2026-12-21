@@ -208,7 +208,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
         .id(ribbon_id())
         // PowerPoint's sizes: large commands 36 points square with their name under them, every other icon 17, light
         // separators between titled groups (the same look as WriteWaraq's ribbon).
-        .look(RibbonLook::new(36, 17).tabs(3).row(24).arrow(10).one_line(8).body(RibbonBody::Band).fit(RibbonFit::Scroll))
+        .look(RibbonLook::new(36, 17).tabs(3).row(24).arrow(10).one_line(8).body(RibbonBody::Band).fit(RibbonFit::Reduce))
         .minimised(Bind::bound(&mut collapsed))
         .context_menu(&mut menu)
         .show(ui, |row, key| match key {

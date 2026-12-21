@@ -43,19 +43,44 @@ fn styles_end(h: &Harness<'_, SlideApp>) -> f32 {
 #[test]
 fn a_resize_alone_settles_the_styles_row() {
     // No pointer event follows the resize, so only the app's own frames can bring the row to the new width. The row
-    // scrolls rather than giving up styles (`RibbonFit::Scroll`, a fixed `tiles(6, 2)` strip), so the settled layout
-    // shows in the scroll arrow and in where the styles sit.
+    // reduces its groups from the end (`RibbonFit::Reduce`) rather than scrolling, so a window that is wide enough for
+    // every group shows every style, and a narrower one still shows no scroll arrow.
     const NARROW: f32 = 1280.0;
     const WIDE: f32 = 2600.0;
     let mut h = picture_format(NARROW);
     h.run_ok();
-    assert!(inline_styles(&h) > 0, "the row shows styles");
-    assert!(scrolls(&h), "the Picture Format row overflows a {NARROW} px window");
+    assert!(!scrolls(&h), "the Picture Format row folds its groups at {NARROW} px instead of scrolling");
     h.set_size(egui::vec2(WIDE, 900.0));
     assert!(h.run_ok().is_some(), "the app settles after a resize");
-    assert!(!scrolls(&h), "the row still scrolls after growing to {WIDE} px");
+    assert!(!scrolls(&h), "the row scrolls after growing to {WIDE} px");
+    assert!(inline_styles(&h) > 0, "the row shows styles at {WIDE} px");
     assert!(styles_end(&h) <= WIDE, "every style sits inside the {WIDE} px window");
     h.set_size(egui::vec2(NARROW, 900.0));
-    h.run_ok();
-    assert!(scrolls(&h), "the row does not scroll again after shrinking to {NARROW} px");
+    assert!(h.run_ok().is_some(), "the app settles after shrinking");
+    assert!(!scrolls(&h), "the row scrolls after shrinking to {NARROW} px");
+}
+
+/// Home at 1440 px, in English and in Arabic: the groups fold from the end, so neither scroll arrow shows (M9).
+#[test]
+fn home_fits_1440_without_a_scroll_arrow() {
+    for lang in ["en", "ar"] {
+        let mut h = crate::test_harness::harness_with(
+            slideswaraq_engine::Session::with_new(),
+            Services::default(),
+            Harness::builder().with_size(egui::vec2(1440.0, 900.0)),
+            |_| {},
+        );
+        h.state_mut().run("app.language", serde_json::json!({"language": lang})).unwrap();
+        h.state_mut().ui.tab = "Home".into();
+        h.run_steps(6);
+        h.run_ok();
+        // The chevrons' names in either language (the framework's words: "Scroll ribbon left/right", «تمرير…»).
+        let arrows: Vec<String> = h
+            .query_all(egui_kittest::kittest::By::new().predicate(|node| {
+                node.label().is_some_and(|l| l.starts_with("Scroll ribbon") || l.starts_with("تمرير"))
+            }))
+            .filter_map(|node| node.label())
+            .collect();
+        assert!(arrows.is_empty(), "{lang}: Home at 1440 px shows {arrows:?}");
+    }
 }
