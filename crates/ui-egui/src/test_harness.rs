@@ -58,6 +58,8 @@ pub(crate) fn harness_with(
 }
 
 fn window(cc: &mut eframe::CreationContext<'_>, session: Session, services: Services, adjust: impl FnOnce(&mut Platform)) -> SlideApp {
+    // Test threads are reused: a new window starts in English whatever language the last test on this thread chose.
+    crate::i18n::set_current(crate::i18n::Lang::EN);
     {
         let host =
             waraq::host::Host::builder(waraq::host::AppInfo { id: "slideswaraq", name: crate::flavor::app_name(), version: crate::flavor::version() })

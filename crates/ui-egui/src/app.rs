@@ -358,6 +358,9 @@ impl SlideApp {
     }
 
     fn input_pass(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        // The language is per thread: set it before this pass builds any label (catalog, menus, the libs' frame), not
+        // only in the ui pass, so a window never draws in the language another window last left on this thread.
+        crate::i18n::set_current(crate::i18n::Lang::from_pref(&self.ui.language));
         self.withdraw_if_retargeted(ctx);
         if !Self::root_viewport_admitted(ctx) {
             return;
@@ -420,6 +423,7 @@ impl SlideApp {
     }
 
     fn logic_pass(&mut self, ctx: &egui::Context) {
+        crate::i18n::set_current(crate::i18n::Lang::from_pref(&self.ui.language));
         if !Self::root_viewport_admitted(ctx) {
             return;
         }
