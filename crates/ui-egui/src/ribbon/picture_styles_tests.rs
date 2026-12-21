@@ -79,7 +79,7 @@ fn home_fits_1440_without_a_scroll_arrow() {
             .query_all(egui_kittest::kittest::By::new().predicate(|node| {
                 node.label().is_some_and(|l| l.starts_with("Scroll ribbon") || l.starts_with("تمرير"))
             }))
-            .filter_map(|node| node.accesskit_node().label())
+            .filter_map(|node| egui_kittest::kittest::NodeT::accesskit_node(&node).label())
             .collect();
         assert!(arrows.is_empty(), "{lang}: Home at 1440 px shows {arrows:?}");
     }
