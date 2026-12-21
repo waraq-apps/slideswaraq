@@ -16,24 +16,24 @@ waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1
 # The one About dialog of the Waraq programs.
 # The family's shared icon set: every icon of the app is one of its drawings.
 waraq-icons = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.6.0" }
-waraq-save-prompt = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus" }
+waraq-save-prompt = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus" }
 waraq-about = { git = "https://github.com/waraq-apps/waraq-libs", tag = "about-v1.0.5" }
 # OPC part-name primitives and package reader/writer.
-waraq-opc = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "0.1.0" }
+waraq-opc = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "0.1.0" }
 # Compound File Binary directory reads (password-protected deck detection).
-waraq-cfb = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "0.1.0" }
+waraq-cfb = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "0.1.0" }
 # Bounded XML reader and writer primitives.
-waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "0.1.0" }
+waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "0.1.0" }
 # DrawingML colours, themes, charts, tables and text (waraq-libs#778, #792).
-waraq-drawingml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "0.1.0" }
+waraq-drawingml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "0.1.0" }
 # PresentationML PPTX/POTX/PPSX reader and writer (waraq-libs#778).
-waraq-pptx = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "0.1.0" }
+waraq-pptx = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "0.1.0" }
 # The waraq facade: UI framework, platform, settings, window and the suite crates SlidesWaraq's UI uses.
-waraq = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "0.1.0" }
+waraq = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "0.1.0" }
 # Shared MCP stdio framing and protocol constants (waraq-libs#778).
-waraq-mcp-server = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "0.1.0" }
+waraq-mcp-server = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "0.1.0" }
 # Nightly profile isolation, launch protocol, and security fence.
-waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "=0.1.0" }
+waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "=0.1.0" }
 # internal
 slideswaraq-geom = { path = "crates/geom" }
 slideswaraq-color = { path = "crates/color" }
@@ -73,25 +73,25 @@ vello_cpu = "0.2"
 vello_common = { version = "0.2", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "tiff", "bmp"] }
 # Base64 for command payloads (engine); base64_compat keeps the legacy lenient decoder. Same rev as waraq-deckwaraq-format.
-waraq-mime = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "=0.1.0" }
+waraq-mime = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "=0.1.0" }
 # waraq-media, waraq-audio and waraq-video share types and stay on one rev.
 # The .slideswaraq package layer (identity, manifest, member names, bounded reads); crates/format maps the presentation onto it.
-waraq-deckwaraq-format = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "=0.1.0" }
-waraq-rtf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "=0.1.0" }
-waraq-media = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "=0.1.0", default-features = false }
-waraq-audio = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "=0.1.0", default-features = false, features = ["opus-decode"] }
+waraq-deckwaraq-format = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "=0.1.0" }
+waraq-rtf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "=0.1.0" }
+waraq-media = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "=0.1.0", default-features = false }
+waraq-audio = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "=0.1.0", default-features = false, features = ["opus-decode"] }
 # H.264, HEVC, VP9 and AV1 decoders.
-waraq-video = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "=0.1.0", default-features = false, features = ["h264-decode", "hevc-decode", "vp9-decode", "av1-decode", "threads"] }
+waraq-video = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "=0.1.0", default-features = false, features = ["h264-decode", "hevc-decode", "vp9-decode", "av1-decode", "threads"] }
 # WMF, EMF and EMF+ reader.
-waraq-metafile = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "=0.1.0" }
-waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "=0.1.0", default-features = false, features = ["write", "write-simple-text"] }
+waraq-metafile = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "=0.1.0" }
+waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "=0.1.0", default-features = false, features = ["write", "write-simple-text"] }
 # waraq-update: app-specific pretend versions apply to startup and manual checks.
-waraq-update = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.15-menus", features = ["ui"] }
-waraq-ui = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "=0.1.0" }
+waraq-update = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.19-menus", features = ["ui"] }
+waraq-ui = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "=0.1.0" }
 # Interface translations: lookup, fallback, plurals and system-locale matching over the waraq-i18n
 # catalogs that `crates/ui-egui/build.rs` embeds from `WARAQ_I18N_DIR` (waraq-apps/waraq-i18n,
 # pinned in `waraq-i18n.rev`). Same waraq-libs rev as waraq-ui.
-waraq-i18n = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "=0.1.0" }
+waraq-i18n = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "=0.1.0" }
 # The system's preferred interface languages (#15). Native: OS APIs; wasm: the browser's (`js`).
 sys-locale = { version = "0.3", features = ["js"] }
 i_overlay = "9"
@@ -140,7 +140,7 @@ strip = true
 
 [patch.crates-io]
 # BEGIN port-kit framework overrides
-krilla = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.15-menus", version = "=0.8.2" }
+krilla = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.19-menus", version = "=0.8.2" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }

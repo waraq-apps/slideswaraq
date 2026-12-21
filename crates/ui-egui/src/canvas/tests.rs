@@ -307,6 +307,38 @@ fn double_click_in_a_table_cell_shows_the_caret_there() {
     assert!(top.x > 100.0 && top.x < 120.0 && top.y >= 100.0 && top.y < 140.0, "caret {top:?} at the start of cell (0, 0)");
 }
 
+/// Tab in an edited table cell moves to the next cell and Shift+Tab back; the keyboard stays with the canvas.
+#[test]
+fn tab_moves_between_table_cells_and_keeps_the_keyboard() {
+    let (mut harness, id) = app_with_table();
+    let p = screen(harness.state(), 110.0, 120.0);
+    harness.hover_at(p);
+    harness.step();
+    click(&mut harness, p);
+    click(&mut harness, p);
+    harness.run_steps(2);
+    let cell = |h: &Harness<'_, SlideApp>| h.state().session.active().unwrap().selection.text.as_ref().map(|t| (t.shape, t.cell));
+    assert_eq!(cell(&harness), Some((id, Some((0, 0)))));
+    let tab = |h: &mut Harness<'_, SlideApp>, modifiers: egui::Modifiers| {
+        for pressed in [true, false] {
+            h.event(egui::Event::Key { key: egui::Key::Tab, physical_key: None, pressed, repeat: false, modifiers });
+        }
+        h.run_steps(2);
+    };
+    tab(&mut harness, egui::Modifiers::NONE);
+    assert_eq!(cell(&harness), Some((id, Some((0, 1)))), "Tab moves to the next cell");
+    tab(&mut harness, egui::Modifiers::NONE);
+    assert_eq!(cell(&harness), Some((id, Some((1, 0)))), "Tab at a row's end moves to the next row");
+    tab(&mut harness, egui::Modifiers::SHIFT);
+    assert_eq!(cell(&harness), Some((id, Some((0, 1)))), "Shift+Tab moves back");
+    harness.event(egui::Event::Text("z".into()));
+    harness.run_steps(2);
+    let shape = harness.state().session.active().unwrap().doc.slides[0].shapes.iter().find(|s| s.id == id).unwrap().clone();
+    let text = format!("{shape:?}");
+    assert!(text.contains('z'), "typing after Tab reaches the cell");
+    assert_eq!(cell(&harness), Some((id, Some((0, 1)))), "still editing that cell");
+}
+
 /// Table borders show a resize cursor and drag to resize columns.
 #[test]
 fn table_borders_resize_with_the_pointer() {
