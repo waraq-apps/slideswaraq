@@ -61,7 +61,7 @@ pub fn status_bar(app: &mut SlideApp, ui: &mut Ui) {
     };
     let document = Size::new(st.doc.slide_size.width, st.doc.slide_size.height);
     let (lang, no_proof) = crate::dialogs::selected_language(app);
-    let language = crate::squiggles::display_lang_name(ui.ctx(), &lang);
+    let language = crate::squiggles::status_lang_name(ui.ctx(), &lang);
     let language = if no_proof { words.language_unchecked.fill(&[("language", &language)]) } else { language };
     let message = app.fresh_status().map(str::to_owned);
     let mut open_language = false;

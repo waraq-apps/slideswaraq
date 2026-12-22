@@ -106,13 +106,12 @@ pub(crate) fn view(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
 /// Chooses slide or section destinations for an inserted zoom.
 pub(super) fn zoom_menu(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
     let Some(doc) = app.session.active().map(|d| d.doc.clone()) else { return };
-    let entries = [
-        Entry::new(0u8, "Slide Zoom").icon(crate::icons::Icon::SlideZoom.id()),
-        Entry::new(1, "Section Zoom").icon(crate::icons::Icon::SectionZoom.id()),
-        Entry::new(2, "Summary Zoom").icon(crate::icons::Icon::SummaryZoom.id()),
-    ];
+    // A menu of its own width: in a right-to-left window the scroll area would otherwise take the whole window.
+    ui.set_max_width(380.0);
+    // The kinds are named in words: a segment with an icon shows it alone, its name only as a tooltip.
+    let entries = [Entry::new(0u8, tl!("Slide Zoom")), Entry::new(1, tl!("Section Zoom")), Entry::new(2, tl!("Summary Zoom"))];
     let previous = app.insert_zoom.kind;
-    Segmented::new("Zoom kind", Bind::bound(&mut app.insert_zoom.kind), &entries).show(ui);
+    Segmented::new(tl!("Zoom kind"), Bind::bound(&mut app.insert_zoom.kind), &entries).show(ui);
     if previous != app.insert_zoom.kind {
         app.insert_zoom.picked.clear();
     }
@@ -135,7 +134,7 @@ pub(super) fn zoom_menu(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
     // Slide and summary zooms show each slide's thumbnail beside its box, so an untitled slide is still recognisable.
     let thumbs = crate::thumb_source::thumbnails(ui.ctx());
     let pictures = crate::thumb_source::DeckThumbs::new(doc.clone(), app.ui.grayscale);
-    egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
+    egui::ScrollArea::vertical().max_height(320.0).auto_shrink([true, true]).show(ui, |ui| {
         Stack::new().show(ui, |ui, _| {
             for (i, label) in items.iter().enumerate() {
                 let was = app.insert_zoom.picked.contains(&i);
@@ -146,7 +145,7 @@ pub(super) fn zoom_menu(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
                     Row::new().show(ui, |ui, _| {
                         Checkbox::new(Bind::bound(&mut on)).label(label.clone()).show(ui);
                         let key = crate::thumb_source::ThumbKey::Slide(doc.slides[i].id);
-                        let _ = crate::thumb_source::picture(label.clone(), key, &thumbs, &pictures).extent(PictureSize::Thumb(ThumbSize::Small)).show(ui);
+                        let _ = crate::thumb_source::picture(label.clone(), key, &thumbs, &pictures).extent(PictureSize::Thumb(ThumbSize::Medium)).show(ui);
                     });
                 }
                 if on != was {

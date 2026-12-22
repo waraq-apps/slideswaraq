@@ -338,5 +338,47 @@ fn menu_screens(dir: &std::path::Path, combo: &str, language: &str, dark: bool, 
             }
         }
     }
+    // The point-editing menu on a segment: Straight and Curved Segment are one-of rows (radio items).
+    {
+        let mut h = window_in(language, Some(dark), scale);
+        h.state_mut().run("shape.insert", json!({"preset": "rect", "rect": [200, 380, 300, 120]})).unwrap();
+        h.state_mut().run("shape.editPoints", json!({"on": true})).unwrap();
+        h.run_steps(3);
+        let at = h.state().canvas_view.to_screen(slideswaraq_geom::Point::new(500.0, 440.0));
+        h.event(egui::Event::PointerMoved(at));
+        h.step();
+        for pressed in [true, false] {
+            h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Secondary, pressed, modifiers: egui::Modifiers::NONE });
+            h.step();
+        }
+        h.run_steps(5);
+        list.push_str("[Edit Points]\n00\tsegment\tSegment\n");
+        h.render().unwrap().save(dir.join(format!("menu-edit-points-00-segment-{combo}.png"))).unwrap();
+    }
     std::fs::write(dir.join(format!("{combo}-menus.txt")), list).unwrap();
+}
+
+/// The Arabic save question is all Arabic: only the file name, isolated between FSI and PDI, may hold Latin letters
+/// (0.20.10 showed the library's new English sentence with «العرض التقديمي» wedged inside it).
+#[test]
+fn the_arabic_save_question_has_no_english() {
+    let mut h = window("ar");
+    h.state_mut().session.execute("file.properties", &json!({"title": "Quarterly Plan"})).unwrap();
+    h.state_mut().run("app.dialog", json!({"id": "close"})).unwrap();
+    h.run_steps(5);
+    use egui_kittest::kittest::Queryable as _;
+    let question = h
+        .query_all_by_label_contains("حفظ التغييرات")
+        .find_map(|node| node.accesskit_node().label().map(|label| label.to_string()))
+        .expect("the Arabic save question is open");
+    let question = question.as_str();
+    // The file name sits between FSI (U+2068) and PDI (U+2069); everything else must be Arabic.
+    let outside: String = {
+        let (before, rest) = question.split_once('\u{2068}').unwrap_or_else(|| panic!("the file name is isolated: {question:?}"));
+        let (_, after) = rest.split_once('\u{2069}').unwrap_or_else(|| panic!("the isolate is closed: {question:?}"));
+        format!("{before}{after}")
+    };
+    assert!(!outside.chars().any(|c| c.is_ascii_alphabetic()), "Latin letters outside the file name: {question:?}");
+    assert!(question.contains("Quarterly Plan"), "the file name is shown: {question:?}");
+    assert!(question.trim_end().ends_with('؟'), "an Arabic question mark ends it: {question:?}");
 }

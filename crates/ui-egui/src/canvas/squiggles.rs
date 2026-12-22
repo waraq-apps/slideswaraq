@@ -138,6 +138,54 @@ pub const LANGS: &[(&str, &str)] = &[
     ("עברית", "he-IL"),
 ];
 
+/// The English name of each [`LANGS`] tag, as the status bar shows it in the interface language (`t`), the way
+/// PowerPoint's status bar names the text's language in its own interface language.
+const UI_NAMES: &[(&str, &str)] = &[
+    ("en-US", "English (United States)"),
+    ("en-GB", "English (United Kingdom)"),
+    ("en-AU", "English (Australia)"),
+    ("en-CA", "English (Canada)"),
+    ("es-ES", "Spanish (Spain)"),
+    ("es-MX", "Spanish (Mexico)"),
+    ("fr-FR", "French (France)"),
+    ("fr-CA", "French (Canada)"),
+    ("de-DE", "German (Germany)"),
+    ("de-CH", "German (Switzerland)"),
+    ("it-IT", "Italian (Italy)"),
+    ("nl-NL", "Dutch (Netherlands)"),
+    ("pt-BR", "Portuguese (Brazil)"),
+    ("pt-PT", "Portuguese (Portugal)"),
+    ("pl-PL", "Polish (Poland)"),
+    ("sv-SE", "Swedish (Sweden)"),
+    ("da-DK", "Danish (Denmark)"),
+    ("nb-NO", "Norwegian Bokmål (Norway)"),
+    ("fi-FI", "Finnish (Finland)"),
+    ("cs-CZ", "Czech (Czechia)"),
+    ("uk-UA", "Ukrainian (Ukraine)"),
+    ("ru-RU", "Russian (Russia)"),
+    ("be-BY", "Belarusian (Belarus)"),
+    ("sr-Cyrl-RS", "Serbian (Cyrillic, Serbia)"),
+    ("sr-Latn-RS", "Serbian (Latin, Serbia)"),
+    ("tr-TR", "Turkish (Türkiye)"),
+    ("el-GR", "Greek (Greece)"),
+    ("ja-JP", "Japanese (Japan)"),
+    ("zh-CN", "Chinese (Simplified, China)"),
+    ("ko-KR", "Korean (Korea)"),
+    ("ar-SA", "Arabic (Saudi Arabia)"),
+    ("he-IL", "Hebrew (Israel)"),
+];
+
+/// The status bar's name of a language tag, in the interface language; [`display_lang_name`] for a tag not listed.
+pub fn status_lang_name(ctx: &egui::Context, tag: &str) -> String {
+    match UI_NAMES.iter().find(|(t, _)| t.eq_ignore_ascii_case(tag)) {
+        Some((_, english)) => {
+            let name = crate::i18n::t(english).to_owned();
+            if ctx.fonts_mut(|f| f.has_glyphs(&egui::FontId::proportional(13.0), &name)) { name } else { (*english).to_owned() }
+        }
+        None => display_lang_name(ctx, tag),
+    }
+}
+
 /// The display name of a language tag (the tag itself when it isn't in [`LANGS`]).
 pub fn lang_name(tag: &str) -> String {
     LANGS.iter().find(|(_, t)| t.eq_ignore_ascii_case(tag)).map_or_else(|| tag.to_string(), |(n, _)| n.to_string())

@@ -324,3 +324,38 @@ Theme	Slate	أردوازي
 	Transition to This Slide	الانتقال إلى هذه الشريحة
 	English (Australia)	الإنجليزية (أستراليا)
 	English (Canada)	الإنجليزية (كندا)
+	Do you want to save the changes you made to the {kind} “{name}” before closing?	هل تريد حفظ التغييرات التي أجريتها على {kind} «⁨{name}⁩» قبل الإغلاق؟
+	Do you want to save the changes you made to the {kind} “{name}” before quitting?	هل تريد حفظ التغييرات التي أجريتها على {kind} «⁨{name}⁩» قبل الخروج؟
+	Revert the {kind} “{name}” to the last saved version? Your changes will be lost.	هل تريد إرجاع {kind} «⁨{name}⁩» إلى آخر نسخة محفوظة؟ ستضيع تغييراتك.
+	Do you want to save the changes you made to “{name}” before quitting?	هل تريد حفظ التغييرات التي أجريتها على «⁨{name}⁩» قبل الخروج؟
+	Revert “{name}” to the last saved version? Your changes will be lost.	هل تريد إرجاع «⁨{name}⁩» إلى آخر نسخة محفوظة؟ ستضيع تغييراتك.
+	Zoom kind	نوع التكبير
+	English (United Kingdom)	الإنجليزية (المملكة المتحدة)
+	Spanish (Spain)	الإسبانية (إسبانيا)
+	Spanish (Mexico)	الإسبانية (المكسيك)
+	French (France)	الفرنسية (فرنسا)
+	French (Canada)	الفرنسية (كندا)
+	German (Germany)	الألمانية (ألمانيا)
+	German (Switzerland)	الألمانية (سويسرا)
+	Italian (Italy)	الإيطالية (إيطاليا)
+	Dutch (Netherlands)	الهولندية (هولندا)
+	Portuguese (Brazil)	البرتغالية (البرازيل)
+	Portuguese (Portugal)	البرتغالية (البرتغال)
+	Polish (Poland)	البولندية (بولندا)
+	Swedish (Sweden)	السويدية (السويد)
+	Danish (Denmark)	الدنماركية (الدنمارك)
+	Norwegian Bokmål (Norway)	النرويجية بوكمول (النرويج)
+	Finnish (Finland)	الفنلندية (فنلندا)
+	Czech (Czechia)	التشيكية (التشيك)
+	Ukrainian (Ukraine)	الأوكرانية (أوكرانيا)
+	Russian (Russia)	الروسية (روسيا)
+	Belarusian (Belarus)	البيلاروسية (بيلاروسيا)
+	Serbian (Cyrillic, Serbia)	الصربية (السيريلية، صربيا)
+	Serbian (Latin, Serbia)	الصربية (اللاتينية، صربيا)
+	Turkish (Türkiye)	التركية (تركيا)
+	Greek (Greece)	اليونانية (اليونان)
+	Japanese (Japan)	اليابانية (اليابان)
+	Chinese (Simplified, China)	الصينية (المبسطة، الصين)
+	Korean (Korea)	الكورية (كوريا)
+	Arabic (Saudi Arabia)	العربية (المملكة العربية السعودية)
+	Hebrew (Israel)	العبرية (إسرائيل)
