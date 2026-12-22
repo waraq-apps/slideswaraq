@@ -372,13 +372,24 @@ fn the_arabic_save_question_has_no_english() {
         .find_map(|node| node.accesskit_node().label().map(|label| label.to_string()))
         .expect("the Arabic save question is open");
     let question = question.as_str();
-    // The file name sits between FSI (U+2068) and PDI (U+2069); everything else must be Arabic.
-    let outside: String = {
-        let (before, rest) = question.split_once('\u{2068}').unwrap_or_else(|| panic!("the file name is isolated: {question:?}"));
-        let (_, after) = rest.split_once('\u{2069}').unwrap_or_else(|| panic!("the isolate is closed: {question:?}"));
-        format!("{before}{after}")
-    };
+    // The library isolates every filled-in value (the kind word and the file name) between FSI (U+2068) and PDI
+    // (U+2069), the name maybe twice over; the text outside every isolate must be Arabic, and the name is one of them.
+    let (mut depth, mut outside, mut isolated, mut current) = (0usize, String::new(), Vec::new(), String::new());
+    for c in question.chars() {
+        match c {
+            '\u{2068}' => depth += 1,
+            '\u{2069}' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    isolated.push(std::mem::take(&mut current));
+                }
+            }
+            c if depth > 0 => current.push(c),
+            c => outside.push(c),
+        }
+    }
     assert!(!outside.chars().any(|c| c.is_ascii_alphabetic()), "Latin letters outside the file name: {question:?}");
-    assert!(question.contains("Quarterly Plan"), "the file name is shown: {question:?}");
+    let name = h.state().session.active().unwrap().title();
+    assert!(isolated.iter().any(|part| *part == name), "the file name {name:?} is isolated: {question:?}");
     assert!(question.trim_end().ends_with('؟'), "an Arabic question mark ends it: {question:?}");
 }
