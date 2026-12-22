@@ -28,6 +28,10 @@ use crate::state::Brightness;
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PrefDraft {
     dark: bool,
+    /// The appearance as it was read (Auto, Light or Dark): Cancel puts this back while the Dark row still matches it,
+    /// so Auto doesn't come back as Light. Not in the automation value, which only carries `dark`.
+    #[serde(skip)]
+    brightness: Option<Brightness>,
     ui_scale: f64,
     /// The unit shared with the automation preferences writer.
     pub(crate) units: Unit,
@@ -82,6 +86,7 @@ pub(crate) fn of(app: &SlideApp) -> PrefDraft {
     let prefs = &app.session.prefs;
     PrefDraft {
         dark: app.ui.brightness == Brightness::Dark,
+        brightness: Some(app.ui.brightness),
         ui_scale: f64::from(app.ui.ui_scale),
         units: prefs.units,
         smart_guides: prefs.smart_guides,
@@ -102,10 +107,19 @@ pub(crate) fn of(app: &SlideApp) -> PrefDraft {
 
 /// Applies the shared preferences value; persistence belongs to the shell's settings store.
 pub(crate) fn write(app: &mut SlideApp, draft: &PrefDraft) {
-    if draft.dark != (app.ui.brightness == Brightness::Dark)
-        && let Err(error) = app.run("view.dark", json!({ "on": draft.dark }))
-    {
-        app.set_status(error);
+    match draft.brightness {
+        Some(brightness) if draft.dark == (brightness == Brightness::Dark) => {
+            if app.ui.brightness != brightness {
+                app.ui.brightness = brightness;
+            }
+        }
+        _ => {
+            if draft.dark != (app.ui.brightness == Brightness::Dark)
+                && let Err(error) = app.run("view.dark", json!({ "on": draft.dark }))
+            {
+                app.set_status(error);
+            }
+        }
     }
     let scale = draft.ui_scale as f32;
     if app.ui.ui_scale != scale {
@@ -333,9 +347,12 @@ impl PreferencesModel for PreferencesDialog {
             PrefValue::Float(value) => json!(value),
             _ => return,
         };
+        // The JSON round trip drops the skipped appearance; it is the same setting before and after a row's edit.
+        let brightness = self.draft.brightness;
         if set_serde_field(&mut self.draft, key, json).is_ok() && key == "uiScale" {
             self.scale_shown = self.draft.ui_scale;
         }
+        self.draft.brightness = brightness;
     }
 
     fn custom_row(&mut self, ui: &mut Ui, key: &str) -> bool {
@@ -515,7 +532,9 @@ impl StackDialog for PreferencesDialog {
         } else {
             value
         };
+        let brightness = self.draft.brightness;
         set_serde_field(&mut self.draft, field, value)?;
+        self.draft.brightness = brightness;
         if field == "uiScale" {
             self.scale_shown = self.draft.ui_scale;
         }

@@ -247,6 +247,11 @@ fn menu_screens(dir: &std::path::Path, combo: &str, language: &str, dark: bool, 
         })
         .collect();
     let png = slideswaraq_render::Image { width: w, height: h, pixels }.to_png();
+    // The picture the galleries are drawn from really is the landscape (sky top-left, hill bottom-left).
+    let decoded = slideswaraq_render::decode_image(&png).expect("the gate picture decodes");
+    let (sky, hill) = (decoded.get_pixel(4, 4).0, decoded.get_pixel(4, h - 4).0);
+    eprintln!("gate picture: {} bytes, {}x{}, sky {sky:?}, hill {hill:?}", png.len(), decoded.width(), decoded.height());
+    assert!(sky[2] > 200 && hill[1] > hill[0], "the gate picture is the drawn landscape: sky {sky:?}, hill {hill:?}");
     let objects: [Option<(&str, serde_json::Value)>; 5] = [
         None,
         Some(("insert.picture", json!({"data": slideswaraq_engine::cmd::base64_encode(&png), "name": "a.png", "rect": [100, 300, 400, 200]}))),

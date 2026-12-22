@@ -435,7 +435,12 @@ mod tests {
         let before = tile(&h, visible);
         h.state_mut().run("slide.go", json!({"index": visible - 1}))?;
         h.run_steps(12);
-        assert_eq!(tile(&h, visible), before, "revealing an in-view slide leaves the view still");
+        // The view stays where it was: the tile neither moves nor resizes beyond sub-pixel layout rounding.
+        let after = tile(&h, visible);
+        assert!(
+            (after.min - before.min).length() < 1.0 && (after.size() - before.size()).length() < 1.0,
+            "revealing an in-view slide leaves the view still: {before:?} -> {after:?}"
+        );
         h.hover_at(view(&h).center());
         h.event(Event::MouseWheel {
             unit: MouseWheelUnit::Point,

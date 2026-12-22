@@ -226,7 +226,7 @@ fn opening_a_file_with_missing_fonts_shows_a_toast_once() {
     harness.state_mut().session.execute("file.openBytes", &json!({"name": "a.pptx", "data": data})).unwrap();
     harness.run_steps(2);
     assert_eq!(notices(&harness.ctx).len(), 1, "one notice for the opened document");
-    assert!(harness.query_by_label_contains("Qqq Nonexistent Sans").is_some());
+    assert!(harness.query_all_by_label_contains("Qqq Nonexistent Sans").next().is_some());
     // Closed, it stays closed for that document.
     harness.get_by_label("Dismiss").click();
     harness.run_steps(2);

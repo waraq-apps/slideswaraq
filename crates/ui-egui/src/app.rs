@@ -327,7 +327,13 @@ impl SlideApp {
         let key = self.docs_key();
         match &mut self.backstage {
             Some(b) => b.go(page),
-            None => self.backstage = Some(backstage::Backstage::new(page, key)),
+            None => {
+                // The File view takes the keyboard as it opens, so Escape returns from it and typing never reaches the
+                // slide behind it, however it was opened (the shared File view answers Escape only with focus inside).
+                let mut opened = backstage::Backstage::new(page, key);
+                opened.focus_shown = true;
+                self.backstage = Some(opened);
+            }
         }
     }
 

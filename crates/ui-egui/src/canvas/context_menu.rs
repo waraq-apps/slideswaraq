@@ -347,8 +347,13 @@ fn edit_points_menu(app: &SlideApp, ui: &mut Ui, rows: &mut Rows, shape: &slides
     if let Some((path, index)) = app.session.tool.edit_segment {
         let current = slideswaraq_engine::cmd::points::segment_kind_of(shape, path, index);
         for (label, kind) in [("Straight Segment", "straight"), ("Curved Segment", "curved")] {
-            let icon = (current == Some(kind)).then_some(Icon::Check);
-            rows.command(ui, icon, tl!(label), CommandRef::with_params("shape.segmentType", json!({"path": path, "segment": index, "type": kind})));
+            // The pair is a choice: the row of the segment's kind is the checked one (a radio row), whatever state the
+            // parameterised command reports.
+            let command = CommandRef::with_params("shape.segmentType", json!({"path": path, "segment": index, "type": kind}));
+            let (enabled, _) = state(ui, &command);
+            if rows.row_checked(ui, None, tl!(label), enabled, Some(current == Some(kind))) {
+                let _ = commands::fire(ui.ctx(), command, FireSource::Menu);
+            }
         }
         let t = app.session.tool.edit_segment_t.unwrap_or(0.5);
         rows.command(ui, Some(Icon::Plus), tl!("Add Point"), CommandRef::with_params("shape.addPoint", json!({"path": path, "segment": index, "t": t})));

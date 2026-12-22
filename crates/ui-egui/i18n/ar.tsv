@@ -276,3 +276,33 @@ Theme	Slate	أردوازي
 	Remove All Sections	إزالة كل المقاطع
 	presentation	العرض التقديمي
 	Your changes will be lost if you don't save them.	ستضيع تغييراتك إن لم تحفظها.
+	Chart types	أنواع المخططات
+	Charts	المخططات
+	More Chart Types	أنواع مخططات أخرى
+	Clustered Column	عمودي متجمع
+	Stacked Column	عمودي مكدس
+	100% Stacked Column	عمودي مكدس 100%
+	Clustered Bar	شريطي متجمع
+	Stacked Bar	شريطي مكدس
+	100% Stacked Bar	شريطي مكدس 100%
+	Line	خطي
+	Line with Markers	خطي مع علامات
+	Stacked Line	خطي مكدس
+	Area	مساحي
+	Stacked Area	مساحي مكدس
+	Pie	دائري
+	Doughnut	مجوّف
+	Scatter	مبعثر
+	Bubble	فقاعي
+	Radar	راداري
+	Filled Radar	راداري معبأ
+	Stock	أسهم
+	Surface	سطحي
+	Histogram	مدرج تكراري
+	Pareto	باريتو
+	Box and Whisker	الصندوق والطرفين
+	Waterfall	شلالي
+	Treemap	مخطط شجري
+	Sunburst	انفجار شمسي
+	Map	خريطة
+	Combo	مركّب

@@ -112,16 +112,11 @@ pub(crate) fn insert(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .enabled(commands::resolve(ui.ctx(), "insert.chart").enabled)
             .popup(PopupKind::Menu)
             .show(ui);
-        let entries: Vec<_> = chart_menu_types()
-            .into_iter()
-            .map(|kind| match kind {
-                Some(kind) => Entry::new(format!("{kind:?}"), kind.label()),
-                None => Entry::separator(),
-            })
-            .collect();
-        if let Some(kind) = Menu::new("Chart types").opened_by(&chart.response, Trigger::Click).pick(ui, &entries).picked {
-            let _ = app.run("insert.chart", json!({"type": kind}));
-        }
+        Menu::new(tl!("Chart types")).opened_by(&chart.response, Trigger::Click).show(ui, |ui, cx| {
+            if let Some(kind) = chart_gallery(ui, cx, "insert.chart", None) {
+                let _ = app.run("insert.chart", json!({"type": format!("{kind:?}")}));
+            }
+        });
     });
     row.group(RibbonGroup::new("links", tl!("Links"), Icon::Link.id().into()), |ui| {
         let zoom = Button::new(tl!("Zoom"))
@@ -277,6 +272,92 @@ impl Glyph for IconGlyph {
         });
         stroke_path(points, false);
     }
+}
+
+/// The shared chart-type picture of `kind` for gallery tiles (48 px or larger; small buttons keep the `chart_*` icons).
+/// Surface has no picture of its own and shows the area one.
+pub(super) fn chart_type_icon(kind: slideswaraq_model::chart::ChartType) -> Icon {
+    use slideswaraq_model::chart::ChartType as T;
+    match kind {
+        T::Column => Icon::ChartTypeColumnClustered,
+        T::StackedColumn => Icon::ChartTypeColumnStacked,
+        T::PercentColumn => Icon::ChartTypeColumnStacked100,
+        T::Bar => Icon::ChartTypeBarClustered,
+        T::StackedBar => Icon::ChartTypeBarStacked,
+        T::PercentBar => Icon::ChartTypeBarStacked100,
+        T::Line => Icon::ChartTypeLine,
+        T::LineMarkers => Icon::ChartTypeLineMarkers,
+        T::StackedLine => Icon::ChartTypeLineStacked,
+        T::Area | T::Surface => Icon::ChartTypeArea,
+        T::StackedArea => Icon::ChartTypeAreaStacked,
+        T::Pie => Icon::ChartTypePie,
+        T::Doughnut => Icon::ChartTypeDoughnut,
+        T::Scatter => Icon::ChartTypeScatter,
+        T::Bubble => Icon::ChartTypeBubble,
+        T::Radar | T::FilledRadar => Icon::ChartTypeRadar,
+        T::Stock => Icon::ChartTypeStock,
+        T::Histogram => Icon::ChartTypeHistogram,
+        T::Pareto => Icon::ChartTypePareto,
+        T::BoxWhisker => Icon::ChartTypeBoxWhisker,
+        T::Waterfall => Icon::ChartTypeWaterfall,
+        T::Funnel => Icon::ChartTypeFunnel,
+        T::Treemap => Icon::ChartTypeTreemap,
+        T::Sunburst => Icon::ChartTypeSunburst,
+        T::RegionMap => Icon::ChartTypeColumnClustered,
+        T::Combo => Icon::ChartTypeCombo,
+    }
+}
+
+/// The chart-type gallery of Insert ▸ Chart and Change Chart Type: each type's picture from the shared set, named
+/// below it, the main types first and the newer ones in their own group. `current` is marked selected.
+pub(super) fn chart_gallery(
+    ui: &mut Ui,
+    cx: &mut BodyCx<'_>,
+    id_salt: &str,
+    current: Option<slideswaraq_model::chart::ChartType>,
+) -> Option<slideswaraq_model::chart::ChartType> {
+    use waraq::ui::contract::{ActivateOn, CollectionEvent, SelectMode, ShowCollection as _};
+    use waraq::ui::list::ThumbAspect;
+    use waraq::ui::tile_grid::{CaptionPlace, Tile, TileGrid, TileGroup};
+    let types = chart_menu_types();
+    let mut tiles: Vec<(String, slideswaraq_model::chart::ChartType)> = Vec::new();
+    let mut groups = Vec::new();
+    for (i, part) in types.split(Option::is_none).enumerate() {
+        let start = tiles.len();
+        tiles.extend(part.iter().flatten().map(|kind| (format!("{kind:?}"), *kind)));
+        let label = if i == 0 { tl!("Charts") } else { tl!("More Chart Types") };
+        groups.push(TileGroup::new(label, start, tiles.len() - start, label));
+    }
+    let current = current.map(|kind| format!("{kind:?}"));
+    let selection = waraq::behavior::Selection::new(current.clone().into_iter().collect(), current.clone(), current);
+    let source = waraq::behavior::keyed(&tiles, |(key, _)| key.clone()).with_text(|(_, kind)| tl!(kind.label()).into());
+    let out = TileGrid::new(tl!("Chart types"))
+        .id_salt(id_salt)
+        .natural_height(true)
+        .card_columns(5)
+        .caption(CaptionPlace::Below)
+        .groups(&groups)
+        .select(SelectMode::Single)
+        .selection(Bind::given(selection))
+        .activate(ActivateOn::Click)
+        .slow_click_rename(false)
+        .show_items(ui, &source, &mut |key, _| {
+            let Some((_, kind)) = tiles.iter().find(|(k, _)| k == key) else { return Tile::new(key.clone()) };
+            let icon = chart_type_icon(*kind).id();
+            Tile::new(tl!(kind.label())).thumb(ThumbAspect::new(1, 1), move |paint, rect| {
+                // The picture fills the tile's picture area (at least 48 px), drawn by the shared set at that size.
+                let side = rect.width().min(rect.height()).max(48.0);
+                paint.with_draw(|draw| draw.icon(egui::Rect::from_center_size(rect.center(), egui::vec2(side, side) * 0.86), &icon));
+            })
+        });
+    let picked = out.response.events.iter().find_map(|event| match event {
+        CollectionEvent::Activate(key) => tiles.iter().find(|(k, _)| k == key).map(|(_, kind)| *kind),
+        _ => None,
+    });
+    if picked.is_some() {
+        cx.request_close();
+    }
+    picked
 }
 
 /// The chart types in the Insert Chart and Change Chart Type menus: the main ones, a separator
