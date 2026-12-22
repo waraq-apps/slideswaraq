@@ -456,7 +456,8 @@ mod tests {
         assert!(view(&h).contains_rect(first), "the user's scroll reaches the first slide");
         let away = h.query_by_role_and_label(Role::ListItem, &visible.to_string()).map(|node| node.rect());
         assert!(
-            away.is_none_or(|rect| !view(&h).contains_rect(rect)),
+            // A tile scrolled out reports a rectangle clipped to nothing at the view's edge.
+            away.is_none_or(|rect| rect.height() < 1.0 || !view(&h).contains_rect(rect)),
             "slide {visible} leaves the view at the top: {away:?} in {:?}",
             view(&h)
         );

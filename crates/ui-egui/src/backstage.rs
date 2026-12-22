@@ -401,10 +401,14 @@ pub(crate) fn page(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
         _ => {
             // Escape returns to the presentation even when the keyboard is still on the slide behind the File view
             // (the shared view answers Escape only with focus inside it); a dialog or menu on top takes it first.
+            // Plain Escape arrives as the window's routed Cancel intent, not as a key event.
             if has_doc
+                && !waraq::ui::runtime::measure::active(ui.ctx())
                 && !crate::dialogs::modal_open(ui.ctx())
                 && !egui::Popup::is_any_open(ui.ctx())
-                && ui.ctx().input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
+                && waraq::ui::runtime::keys::with_window_intents(ui.ctx(), false, |intents| {
+                    intents.take(waraq::ui::runtime::keys::Intent::Cancel)
+                })
             {
                 out.close = true;
             }
