@@ -424,13 +424,15 @@ mod tests {
         assert!(view(&h).contains_rect(jumped), "the command reveals the last tile inside the grid");
         let visible = h
             .query_all_by_role(Role::ListItem)
-            .find_map(|node| {
+            .filter_map(|node| {
                 let rect = node.rect();
                 node.accesskit_node()
                     .label()
                     .and_then(|label| label.parse::<usize>().ok())
                     .filter(|number| *number < 30 && view(&h).contains_rect(rect))
             })
+            // The nearest neighbour of the last tile (the list order of the nodes is not the slide order).
+            .max()
             .ok_or("a neighbour of the last tile is visible")?;
         let before = tile(&h, visible);
         h.state_mut().run("slide.go", json!({"index": visible - 1}))?;
@@ -452,7 +454,12 @@ mod tests {
         h.run_steps(12);
         let first = tile(&h, 1);
         assert!(view(&h).contains_rect(first), "the user's scroll reaches the first slide");
-        assert!(h.query_by_role_and_label(Role::ListItem, &visible.to_string()).is_none_or(|node| !view(&h).contains_rect(node.rect())));
+        let away = h.query_by_role_and_label(Role::ListItem, &visible.to_string()).map(|node| node.rect());
+        assert!(
+            away.is_none_or(|rect| !view(&h).contains_rect(rect)),
+            "slide {visible} leaves the view at the top: {away:?} in {:?}",
+            view(&h)
+        );
         h.run_steps(12);
         assert_eq!(tile(&h, 1), first, "the unchanged current slide does not undo that scroll");
         assert_eq!(deck(&h)?.selection.slide, visible - 1);

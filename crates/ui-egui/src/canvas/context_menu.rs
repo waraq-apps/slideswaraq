@@ -196,10 +196,19 @@ impl Rows {
 
     /// [`row`](Rows::row) with a check state: a checked row frames its icon (a check mark without one).
     fn row_checked(&mut self, ui: &mut Ui, icon: Option<Icon>, label: &str, enabled: bool, checked: Option<bool>) -> bool {
+        self.row_marked(ui, icon, label, enabled, checked, false)
+    }
+
+    /// A row of a one-of choice: checked like [`row_checked`](Rows::row_checked), announced as a radio item.
+    fn row_radio(&mut self, ui: &mut Ui, icon: Option<Icon>, label: &str, enabled: bool, on: bool) -> bool {
+        self.row_marked(ui, icon, label, enabled, Some(on), true)
+    }
+
+    fn row_marked(&mut self, ui: &mut Ui, icon: Option<Icon>, label: &str, enabled: bool, checked: Option<bool>, radio: bool) -> bool {
         if !self.shows(label) {
             return false;
         }
-        let row = paint_row(ui, &self.look, icon, label, enabled, false, checked);
+        let row = paint_row(ui, &self.look, icon, label, enabled, false, checked, radio);
         if row.hovered() {
             self.sub_open = None;
         }
@@ -226,7 +235,7 @@ impl Rows {
             body(self, ui);
             return;
         }
-        let row = paint_row(ui, &self.look, icon, label, true, true, None);
+        let row = paint_row(ui, &self.look, icon, label, true, true, None, false);
         if row.hovered() || row.clicked() {
             self.sub_open = Some(row.id);
         }
@@ -308,10 +317,14 @@ impl Rows {
 
 /// Paints one SheetsWaraq menu row (236 by 24 points, the icon at 16 from the start edge, the label at 36, 12.5-point
 /// text, a soft fill under the pointer) and returns its response; `submenu` adds the arrow at the end edge.
-fn paint_row(ui: &mut Ui, look: &Look, icon: Option<Icon>, label: &str, enabled: bool, submenu: bool, checked: Option<bool>) -> Response {
+#[allow(clippy::too_many_arguments)]
+fn paint_row(ui: &mut Ui, look: &Look, icon: Option<Icon>, label: &str, enabled: bool, submenu: bool, checked: Option<bool>, radio: bool) -> Response {
     let (rect, row) = ui.allocate_exact_size(vec2(ROW_WIDTH, 24.0), if enabled { Sense::click() } else { Sense::hover() });
     row.widget_info(|| match checked {
-        Some(on) => egui::WidgetInfo::selected(egui::Role::MenuItemCheckBox, enabled, on, label),
+        Some(on) => {
+            let role = if radio { egui::Role::MenuItemRadio } else { egui::Role::MenuItemCheckBox };
+            egui::WidgetInfo::selected(role, enabled, on, label)
+        }
         None => egui::WidgetInfo::labeled(egui::Role::MenuItem, enabled, label),
     });
     if enabled && row.hovered() {
@@ -351,7 +364,7 @@ fn edit_points_menu(app: &SlideApp, ui: &mut Ui, rows: &mut Rows, shape: &slides
             // parameterised command reports.
             let command = CommandRef::with_params("shape.segmentType", json!({"path": path, "segment": index, "type": kind}));
             let (enabled, _) = state(ui, &command);
-            if rows.row_checked(ui, None, tl!(label), enabled, Some(current == Some(kind))) {
+            if rows.row_radio(ui, None, tl!(label), enabled, current == Some(kind)) {
                 let _ = commands::fire(ui.ctx(), command, FireSource::Menu);
             }
         }

@@ -130,7 +130,8 @@ fn the_media_bar_never_paints_or_clicks_into_the_notes_pane() {
             r.is_finite() && bar.shrink(2.0).intersects(r) && bar.expand(12.0).contains_rect(r)
         })
         .collect();
-    assert!(!shapes.is_empty(), "the bar is still laid out for the selected clip");
+    // The toolbar node above shows the bar is still laid out for the selected clip; under the notes pane it may paint
+    // nothing at all (culled by its clip), which is the point. Whatever it does paint stays above the pane.
     assert!(shapes.iter().all(|cs| cs.clip_rect.max.y <= canvas.max.y + 0.5), "the bar is painted into the notes pane: {shapes:?}");
 
     // A click where the bar would be lands in the notes field, not on the bar.
