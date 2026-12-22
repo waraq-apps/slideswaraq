@@ -389,7 +389,8 @@ fn the_arabic_save_question_has_no_english() {
         }
     }
     assert!(!outside.chars().any(|c| c.is_ascii_alphabetic()), "Latin letters outside the file name: {question:?}");
-    let name = h.state().session.active().unwrap().title();
+    // The name the title bar shows («عرض تقديمي 1» for a new Arabic deck), not the English default.
+    let name = crate::i18n::doc_title(&h.state().session.active().unwrap().title());
     assert!(isolated.iter().any(|part| *part == name), "the file name {name:?} is isolated: {question:?}");
     assert!(question.trim_end().ends_with('؟'), "an Arabic question mark ends it: {question:?}");
 }

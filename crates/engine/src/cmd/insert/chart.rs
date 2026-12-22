@@ -38,6 +38,20 @@ pub fn chart_type(name: &str) -> ChartType {
 pub(super) fn chart(s: &mut Session, p: &Value) -> Result<Value> {
     let kind = chart_type(str_param(p, "type").unwrap_or("column"));
     let mut c = Chart::sample(kind);
+    // The sample's own words in the interface language ("Chart Title", "Series 1", "Q1", ...): English → shown.
+    if let Some(words) = p.get("words").and_then(Value::as_object) {
+        let word = |text: &mut String| {
+            if let Some(shown) = words.get(text.as_str()).and_then(Value::as_str) {
+                *text = shown.to_string();
+            }
+        };
+        if let Some(title) = c.title.as_mut() {
+            word(title);
+        }
+        c.categories.iter_mut().for_each(word);
+        c.category_levels.iter_mut().flatten().for_each(word);
+        c.series.iter_mut().for_each(|series| word(&mut series.name));
+    }
     if let Some(cats) = p.get("categories").and_then(Value::as_array) {
         c.categories = cats.iter().map(|v| v.as_str().map(String::from).unwrap_or_else(|| v.to_string())).collect();
     }

@@ -50,6 +50,13 @@ impl SlideApp {
                 }
                 None => Err("no presentation is open".into()),
             }
+        } else if id == "insert.chart" && params.get("words").is_none() {
+            // A new chart's sample title, series and categories in the interface language (PowerPoint's own do).
+            let mut params = params.clone();
+            if let Some(object) = params.as_object_mut() {
+                object.insert("words".into(), chart_sample_words());
+            }
+            self.session.execute(id, &params).map_err(|e| e.to_string())
         } else {
             self.session.execute(id, &params).map_err(|e| e.to_string())
         };
@@ -431,3 +438,20 @@ impl SlideApp {
         }
     }
 }
+
+/// Every word of a new chart's sample data, English → the interface language's, for `insert.chart`'s `words`.
+pub(crate) const CHART_SAMPLE_WORDS: &[&str] = &[
+    "Chart Title", "Series 1", "Series 2", "Series 3", "Q1", "Q2", "Q3", "Q4", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug",
+    "Group A", "Group B", "Mon", "Tue", "Wed", "Thu", "Fri", "High", "Low", "Close",
+];
+
+fn chart_sample_words() -> Value {
+    Value::Object(
+        CHART_SAMPLE_WORDS
+            .iter()
+            .map(|word| ((*word).to_string(), Value::String(crate::i18n::tc("Chart sample", word).to_string())))
+            .filter(|(english, shown)| shown.as_str() != Some(english.as_str()))
+            .collect(),
+    )
+}
+
