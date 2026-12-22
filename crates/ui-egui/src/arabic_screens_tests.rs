@@ -366,7 +366,7 @@ fn the_arabic_save_question_has_no_english() {
     h.state_mut().session.execute("file.properties", &json!({"title": "Quarterly Plan"})).unwrap();
     h.state_mut().run("app.dialog", json!({"id": "close"})).unwrap();
     h.run_steps(5);
-    use egui_kittest::kittest::Queryable as _;
+    use egui_kittest::kittest::{NodeT as _, Queryable as _};
     let question = h
         .query_all_by_label_contains("حفظ التغييرات")
         .find_map(|node| node.accesskit_node().label().map(|label| label.to_string()))
