@@ -93,7 +93,9 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 }
             };
             let output = Gallery::new(tl!("Animations"), &items, selected.as_ref())
-                .tiles(13, 4)
+                // Eleven tiles fit a 1440 px window beside Advanced Animation and Timing in English and Arabic; thirteen
+                // pushed the gallery down to its four-tile level and left the strip half empty (M3).
+                .tiles(11, 4)
                 // Wide enough that the longest one-word effect name ("Appear", "Bounce", "Swivel") stands whole on its
                 // line: the caption wraps between words, never inside one (M8).
                 .aspect(ThumbAspect::new(2, 1))

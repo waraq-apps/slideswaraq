@@ -40,7 +40,7 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         cmd!("arrange.group", "Group", ["Arrange"], Some("Cmd+G"), "{ids?}", has_two, group),
         cmd!("arrange.ungroup", "Ungroup", ["Arrange"], Some("Cmd+Shift+G"), "{ids?}", has_selection, ungroup),
-        cmd!("arrange.regroup", "Regroup", ["Arrange"], Some("Cmd+Shift+J"), "{}", has_doc, regroup),
+        cmd!("arrange.regroup", "Regroup", ["Arrange"], Some("Cmd+Shift+J"), "{}", can_regroup, regroup),
         cmd!(
             "arrange.align",
             "Align",
@@ -340,6 +340,15 @@ pub fn child_to_parent(group: &Xfrm, ch: &Xfrm, c: &Xfrm) -> Xfrm {
         rot = -rot + 2.0 * group.rot;
     }
     Xfrm { x: center.x - w / 2.0, y: center.y - h / 2.0, w, h, rot: ((rot % 360.0) + 360.0) % 360.0, flip_h: fh, flip_v: fv }
+}
+
+/// Regroup needs an earlier Ungroup to undo and its objects (two or more) still selected.
+fn can_regroup(s: &Session) -> std::result::Result<(), String> {
+    has_doc(s)?;
+    match s.active() {
+        Some(d) if d.selection.shapes.len() >= 2 && d.history.undo.iter().any(|e| e.label == "Ungroup") => Ok(()),
+        _ => Err("nothing to regroup".into()),
+    }
 }
 
 fn ungroup(s: &mut Session, p: &Value) -> Result<Value> {

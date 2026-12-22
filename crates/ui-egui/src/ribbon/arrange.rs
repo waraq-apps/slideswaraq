@@ -22,17 +22,27 @@ const ROTATE: [(&str, &str, Icon); 4] = [
     ("Flip Horizontal", "arrange.flipHorizontal", Icon::FlipH),
 ];
 
-fn command_rows(ui: &mut Ui, rows: &[(&'static str, &'static str, Icon)]) {
+/// Ungroup is offered only while a group is among the selected objects, as in PowerPoint: one plain shape leaves it
+/// unavailable. (The command itself also takes a group's id without a selection, for automation.)
+pub(crate) fn ungroup_offered(app: &SlideApp) -> bool {
+    app.session
+        .active()
+        .is_some_and(|st| st.selected_shapes().iter().any(|shape| matches!(shape.kind, slideswaraq_model::ShapeKind::Group { .. })))
+}
+
+fn command_rows(app: &SlideApp, ui: &mut Ui, rows: &[(&'static str, &'static str, Icon)]) {
     for (label, id, icon) in rows {
-        MenuItem::command(*id).label(tl!(*label)).icon(icon.id()).show(ui);
+        let enabled = commands::resolve(ui.ctx(), CommandRef::new(*id)).enabled && (*id != "arrange.ungroup" || ungroup_offered(app));
+        MenuItem::command(*id).label(tl!(*label)).icon(icon.id()).enabled(enabled).show(ui);
     }
 }
 
-fn entries(ui: &Ui, rows: &[(&'static str, &'static str, Icon)]) -> Vec<Entry<CommandRef>> {
+fn entries(app: &SlideApp, ui: &Ui, rows: &[(&'static str, &'static str, Icon)]) -> Vec<Entry<CommandRef>> {
     rows.iter()
         .map(|(label, id, icon)| {
             let command = CommandRef::new(*id);
-            Entry::new(command.clone(), tl!(*label)).icon(icon.id()).enabled(commands::resolve(ui.ctx(), command).enabled)
+            let enabled = commands::resolve(ui.ctx(), command.clone()).enabled && (*id != "arrange.ungroup" || ungroup_offered(app));
+            Entry::new(command, tl!(*label)).icon(icon.id()).enabled(enabled)
         })
         .collect()
 }
@@ -50,11 +60,11 @@ pub fn arrange_menu(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
     }
     Divider::horizontal().show(ui);
     MenuItem::heading(tl!("Group Objects")).show(ui);
-    command_rows(ui, &GROUP);
+    command_rows(app, ui, &GROUP);
     Divider::horizontal().show(ui);
     MenuItem::heading(tl!("Position Objects")).show(ui);
     Menu::submenu_row(ui, tl!("Align"), |ui, cx| align_menu(app, ui, cx));
-    Menu::submenu_row(ui, tl!("Rotate"), |ui, _| command_rows(ui, &ROTATE));
+    Menu::submenu_row(ui, tl!("Rotate"), |ui, _| command_rows(app, ui, &ROTATE));
     MenuItem::command(CommandRef::with_params("view.pane", json!({"pane": "selection"}))).label(tl!("Selection Pane…")).show(ui);
 }
 
@@ -114,7 +124,7 @@ pub(crate) fn arrange_group(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 [("Send Backward", "arrange.sendBackward", Icon::SendBackward), ("Send to Back", "arrange.sendToBack", Icon::SendToBack)],
             ),
         ] {
-            let choices = entries(ui, &options);
+            let choices = entries(app, ui, &options);
             let out = SplitButton::command(id, SplitMenu::Entries(&choices))
                 .label(tl!(label))
                 .icon(icon.id())
@@ -146,7 +156,7 @@ pub(crate) fn arrange_group(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             for (id, label, icon, options) in
                 [("arrange.group", "Group", Icon::Group, GROUP.as_slice()), ("arrange.rotateRight", "Rotate", Icon::Rotate, ROTATE.as_slice())]
             {
-                let choices = entries(ui, options);
+                let choices = entries(app, ui, options);
                 let out = SplitButton::command(id, SplitMenu::Entries(&choices))
                     .label(tl!(label))
                     .icon(icon.id())

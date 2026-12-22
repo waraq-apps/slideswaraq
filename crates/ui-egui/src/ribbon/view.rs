@@ -5,8 +5,9 @@ use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
 use waraq::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu, ToggleButton};
 use waraq::ui::choice::{Checkbox, Segmented};
 use waraq::ui::contract::{Bind, BodyCx, Entry, Props as _, Show as _, ShowContainer as _, TooltipSpec};
-use waraq::ui::display::{Divider, Text};
-use waraq::ui::layout_components::Stack;
+use waraq::ui::display::{Divider, PictureSize, Text};
+use waraq::ui::list::ThumbSize;
+use waraq::ui::layout_components::{Row, Stack};
 use egui::Ui;
 use serde_json::json;
 
@@ -19,7 +20,7 @@ pub(crate) struct ZoomPick {
 
 /// Opens the presentation view and display groups.
 pub(crate) fn view(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
-    row.group(RibbonGroup::new("views", "Presentation Views", Icon::ViewNormal.id().into()), |ui| {
+    row.group(RibbonGroup::new("views", tl!("Presentation Views"), Icon::ViewNormal.id().into()), |ui| {
         for (icon, id) in [
             (Icon::ViewNormal, "view.normal"),
             (Icon::ViewOutline, "view.outline"),
@@ -30,14 +31,21 @@ pub(crate) fn view(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         }
         Button::command("view.reading").icon(Icon::ViewReading.id()).arrangement(Arrangement::Stacked).show(ui);
     });
-    row.group(RibbonGroup::new("masters", "Master Views", Icon::SlideMaster.id().into()), |ui| {
-        for (icon, id) in
-            [(Icon::SlideMaster, "view.slideMaster"), (Icon::HandoutMaster, "view.handoutMaster"), (Icon::NotesMaster, "view.notesMaster")]
-        {
-            ToggleButton::command(CommandRef::with_params(id, json!({"toggle": true}))).icon(icon.id()).arrangement(Arrangement::Stacked).show(ui);
+    row.group(RibbonGroup::new("masters", tl!("Master Views"), Icon::SlideMaster.id().into()), |ui| {
+        // Named here: the toggling command's own title reaches the button untranslated.
+        for (icon, id, label) in [
+            (Icon::SlideMaster, "view.slideMaster", "Slide Master"),
+            (Icon::HandoutMaster, "view.handoutMaster", "Handout Master"),
+            (Icon::NotesMaster, "view.notesMaster", "Notes Master"),
+        ] {
+            ToggleButton::command(CommandRef::with_params(id, json!({"toggle": true})))
+                .label(tl!(label))
+                .icon(icon.id())
+                .arrangement(Arrangement::Stacked)
+                .show(ui);
         }
     });
-    row.group(RibbonGroup::new("show", "Show", Icon::Gridlines.id().into()), |ui| {
+    row.group(RibbonGroup::new("show", tl!("Show"), Icon::Gridlines.id().into()), |ui| {
         Stack::new().show(ui, |ui, _| {
             Checkbox::new(Bind::given(app.ui.ruler)).command("view.ruler").label(tl!("Ruler")).show(ui);
             Checkbox::new(Bind::given(app.ui.gridlines)).command("view.gridlines").label(tl!("Gridlines")).show(ui);
@@ -50,7 +58,7 @@ pub(crate) fn view(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .show(ui);
         ToggleButton::command("view.notes").icon(Icon::Notes.id()).arrangement(Arrangement::Stacked).show(ui);
     });
-    row.group(RibbonGroup::new("zoom", "Zoom", Icon::ZoomGlass.id().into()), |ui| {
+    row.group(RibbonGroup::new("zoom", tl!("Zoom"), Icon::ZoomGlass.id().into()), |ui| {
         let mut entries: Vec<Entry<Option<u16>>> =
             [400, 200, 150, 100, 75, 66, 50, 33].into_iter().map(|pct| Entry::new(Some(pct), format!("{pct}%"))).collect();
         entries.push(Entry::new(None, tl!("Fit")));
@@ -76,7 +84,7 @@ pub(crate) fn view(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("window", "Window", Icon::NewWindow.id().into()), |ui| {
+    row.group(RibbonGroup::new("window", tl!("Window"), Icon::NewWindow.id().into()), |ui| {
         ToggleButton::command("view.newWindow")
             .icon(Icon::NewWindow.id())
             .arrangement(Arrangement::Stacked)
@@ -84,7 +92,7 @@ pub(crate) fn view(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .tooltip(TooltipSpec::new(tl!("Open another window on this presentation")))
             .show(ui);
     });
-    row.group(RibbonGroup::new("appearance", "Appearance", Icon::Palette.id().into()), |ui| {
+    row.group(RibbonGroup::new("appearance", tl!("Appearance"), Icon::Palette.id().into()), |ui| {
         ToggleButton::command("view.grayscale").icon(Icon::Grayscale.id()).arrangement(Arrangement::Stacked).show(ui);
         let dark = app.ui.brightness == state::Brightness::Dark;
         ToggleButton::new(crate::i18n::t_flat("Dark Mode"), Bind::given(dark))
@@ -112,17 +120,35 @@ pub(super) fn zoom_menu(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
     let items: Vec<String> = if app.insert_zoom.kind == 1 {
         doc.sections.iter().map(|s| s.name.clone()).collect()
     } else {
-        doc.slides.iter().enumerate().map(|(i, s)| format!("{}. {}", i + 1, s.title().lines().next().unwrap_or("").trim())).collect()
+        doc.slides
+            .iter()
+            .enumerate()
+            .map(|(i, s)| match s.title().lines().next().map(str::trim).filter(|t| !t.is_empty()) {
+                Some(title) => format!("{}. {title}", i + 1),
+                None => crate::i18n::fmt(tl!("Slide {number}"), &[("number", &(i + 1).to_string())]),
+            })
+            .collect()
     };
     if items.is_empty() {
         Text::new(if app.insert_zoom.kind == 1 { "The presentation has no sections. Add one with Home › Section." } else { "No slides." }).show(ui);
     }
+    // Slide and summary zooms show each slide's thumbnail beside its box, so an untitled slide is still recognisable.
+    let thumbs = crate::thumb_source::thumbnails(ui.ctx());
+    let pictures = crate::thumb_source::DeckThumbs::new(doc.clone(), app.ui.grayscale);
     egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
         Stack::new().show(ui, |ui, _| {
             for (i, label) in items.iter().enumerate() {
                 let was = app.insert_zoom.picked.contains(&i);
                 let mut on = was;
-                Checkbox::new(Bind::bound(&mut on)).label(label.clone()).show(ui);
+                if app.insert_zoom.kind == 1 {
+                    Checkbox::new(Bind::bound(&mut on)).label(label.clone()).show(ui);
+                } else {
+                    Row::new().show(ui, |ui, _| {
+                        Checkbox::new(Bind::bound(&mut on)).label(label.clone()).show(ui);
+                        let key = crate::thumb_source::ThumbKey::Slide(doc.slides[i].id);
+                        let _ = crate::thumb_source::picture(label.clone(), key, &thumbs, &pictures).extent(PictureSize::Thumb(ThumbSize::Small)).show(ui);
+                    });
+                }
                 if on != was {
                     if on {
                         app.insert_zoom.picked.push(i);

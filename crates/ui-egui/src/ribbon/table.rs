@@ -30,7 +30,7 @@ pub(crate) fn table_design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             _ => None,
         })
     });
-    row.group(RibbonGroup::new("table.options", "Table Style Options", Icon::Borders.id().into()), |ui| {
+    row.group(RibbonGroup::new("table.options", tl!("Table Style Options"), Icon::Borders.id().into()), |ui| {
         let flags = table.as_ref().map(|t| [t.first_row, t.first_col, t.last_row, t.last_col, t.band_row, t.band_col]).unwrap_or_default();
         let options = [
             ("Header Row", "headerRow", flags[0]),
@@ -52,7 +52,7 @@ pub(crate) fn table_design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             }
         });
     });
-    row.group(RibbonGroup::new("table.styles", "Table Styles", Icon::QuickStyles.id().into()), |ui| {
+    row.group(RibbonGroup::new("table.styles", tl!("Table Styles"), Icon::QuickStyles.id().into()), |ui| {
         let styles = slideswaraq_model::table::table_styles();
         let sc = app.color_scheme();
         let current = table.as_ref().map(|t| t.style.clone()).unwrap_or_default();
@@ -95,7 +95,7 @@ pub(crate) fn table_design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
     if let Some(pick) = take_color_answer(app, shading_key) {
         apply_shading(app, pick);
     }
-    row.group(RibbonGroup::new("table.shading", "Shading", Icon::Shading.id().into()), |ui| {
+    row.group(RibbonGroup::new("table.shading", tl!("Shading"), Icon::Shading.id().into()), |ui| {
         let accent = app.color_scheme().get(slideswaraq_color::SchemeSlot::Accent1);
         let accent = Color32::from_rgb(accent.r, accent.g, accent.b);
         // A small swatch split on the group's top row, as the font colour's.
@@ -118,7 +118,7 @@ pub(crate) fn table_design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
     if let Some(Some(color)) = take_color_answer(app, pen_key) {
         app.table_pen["color"] = cref_param(&color);
     }
-    row.group(RibbonGroup::new("table.borders", "Borders", Icon::Borders.id().into()), |ui| {
+    row.group(RibbonGroup::new("table.borders", tl!("Borders"), Icon::Borders.id().into()), |ui| {
         let opener = Button::new(tl!("Borders"))
             .icon(Icon::Borders.id())
             .arrangement(Arrangement::Stacked)
@@ -175,7 +175,7 @@ pub(crate) fn table_design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             });
         });
     });
-    row.group(RibbonGroup::new("table.draw", "Draw Borders", Icon::Pencil.id().into()), |ui| {
+    row.group(RibbonGroup::new("table.draw", tl!("Draw Borders"), Icon::Pencil.id().into()), |ui| {
         for (icon, label, kind) in draw_borders() {
             ToggleButton::command(states::tool_ref(&kind, true)).icon(icon.id()).label(tl!(label)).arrangement(Arrangement::Stacked).show(ui);
         }
@@ -242,7 +242,7 @@ fn paint_table_style(cx: &ContentPainterCx<'_>, r: Rect, id: &str, sc: &slideswa
 
 /// Opens table row, column, merge, distribution and cell alignment controls.
 pub(crate) fn table_layout(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
-    row.group(RibbonGroup::new("table.rows", "Rows & Columns", Icon::InsertAbove.id().into()), |ui| {
+    row.group(RibbonGroup::new("table.rows", tl!("Rows & Columns"), Icon::InsertAbove.id().into()), |ui| {
         let opener = Button::new(tl!("Delete"))
             .icon(Icon::DeleteTable.id())
             .arrangement(Arrangement::Stacked)
@@ -265,18 +265,18 @@ pub(crate) fn table_layout(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             Button::command(id).icon(icon.id()).label(tl!(label)).arrangement(Arrangement::Stacked).show(ui);
         }
     });
-    row.group(RibbonGroup::new("table.merge", "Merge", Icon::MergeCells.id().into()), |ui| {
+    row.group(RibbonGroup::new("table.merge", tl!("Merge"), Icon::MergeCells.id().into()), |ui| {
         for (icon, label, id) in [(Icon::MergeCells, "Merge\nCells", "table.merge"), (Icon::SplitCells, "Split\nCells", "table.split")] {
             Button::command(id).icon(icon.id()).label(tl!(label)).arrangement(Arrangement::Stacked).show(ui);
         }
     });
-    row.group(RibbonGroup::new("table.distribute", "Cell Size", Icon::DistributeV.id().into()), |ui| {
+    row.group(RibbonGroup::new("table.distribute", tl!("Cell Size"), Icon::DistributeV.id().into()), |ui| {
         Stack::new().show(ui, |ui, _| {
             Button::command("table.distributeRows").icon(Icon::DistributeV.id()).label(tl!("Distribute Rows")).show(ui);
             Button::command("table.distributeColumns").icon(Icon::DistributeH.id()).label(tl!("Distribute Columns")).show(ui);
         });
     });
-    row.group(RibbonGroup::new("table.alignment", "Alignment", Icon::AlignLeft.id().into()), |ui| {
+    row.group(RibbonGroup::new("table.alignment", tl!("Alignment"), Icon::AlignLeft.id().into()), |ui| {
         Stack::new().show(ui, |ui, _| {
             Row::new().show(ui, |ui, _| {
                 for (icon, label, id) in [

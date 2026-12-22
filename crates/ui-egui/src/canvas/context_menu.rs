@@ -456,7 +456,11 @@ fn shape_items(app: &mut SlideApp, ui: &mut Ui, rows: &mut Rows) {
     ] {
         rows.submenu(ui, Some(icon), tl!(label), |rows, ui| {
             for (label, id, icon) in items {
-                rows.command(ui, Some(icon), tl!(label), id);
+                if id == "arrange.ungroup" && !crate::ribbon::arrange::ungroup_offered(app) {
+                    rows.row(ui, Some(icon), tl!(label), false);
+                } else {
+                    rows.command(ui, Some(icon), tl!(label), id);
+                }
             }
         });
     }

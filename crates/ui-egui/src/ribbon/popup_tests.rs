@@ -80,3 +80,27 @@ fn add_animation_shows_effect_names_as_written() {
     h.run_steps(4);
     assert!(h.query_by_label("Grow & Turn").is_some(), "the ampersand of an effect name is taken as a mnemonic marker");
 }
+
+/// Home ▸ Section lists every row even with no section yet: the rows that need one stand disabled, not hidden.
+#[test]
+fn section_menu_keeps_its_disabled_rows() {
+    let mut h = picture_format(WIDTH);
+    h.state_mut().ui.tab = "Home".into();
+    h.run_steps(4);
+    let button = h
+        .query_all_by_role_and_label(Role::Button, "Section")
+        .find(|node| node.accesskit_node().has_popup().is_some())
+        .expect("the Section menu button")
+        .rect();
+    h.event(egui::Event::PointerMoved(button.center()));
+    h.step();
+    for pressed in [true, false] {
+        h.event(egui::Event::PointerButton { pos: button.center(), button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE });
+        h.step();
+    }
+    h.run_steps(5);
+    let rows: Vec<String> = h.query_all_by_role(Role::MenuItem).filter_map(|node| node.accesskit_node().label()).collect();
+    for row in ["Add Section", "Rename Section…", "Remove Section", "Remove All Sections", "Collapse All", "Expand All"] {
+        assert!(rows.iter().any(|r| r == row), "{row} is in the Section menu: {rows:?}");
+    }
+}

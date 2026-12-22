@@ -561,7 +561,7 @@ fn section_menu(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
     }
     let remove = CommandRef::with_params("section.remove", json!({"index": current.unwrap_or(0)}));
     MenuItem::command(remove).icon(Icon::RemoveSection.id()).label(Word::plain(tl!("Remove Section"))).enabled(current.is_some()).show(ui);
-    MenuItem::command("section.removeAll").label(Word::plain(tl!("Remove All Sections"))).show(ui);
+    MenuItem::command("section.removeAll").icon(Icon::RemoveSection.id()).label(Word::plain(tl!("Remove All Sections"))).show(ui);
     Divider::horizontal().show(ui);
     if MenuItem::new(tl!("Collapse All")).icon(Icon::CollapseAll.id()).enabled(!keys.is_empty()).show(ui).ran {
         app.sorter.collapsed.extend(keys.iter().copied());

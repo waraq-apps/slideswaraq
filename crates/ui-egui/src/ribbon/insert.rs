@@ -21,8 +21,8 @@ use std::sync::OnceLock;
 
 fn photo_album_button(app: &mut SlideApp, ui: &mut Ui) {
     let entries = [
-        Entry::new("insert.photoAlbum", tl!("New Photo Album…")).enabled(commands::resolve(ui.ctx(), "insert.photoAlbum").enabled),
-        Entry::new("insert.photoAlbumEdit", tl!("Edit Photo Album…")).enabled(commands::resolve(ui.ctx(), "insert.photoAlbumEdit").enabled),
+        Entry::new("insert.photoAlbum", tl!("New Photo Album…")).icon(Icon::PhotoAlbum.id()).enabled(commands::resolve(ui.ctx(), "insert.photoAlbum").enabled),
+        Entry::new("insert.photoAlbumEdit", tl!("Edit Photo Album…")).icon(Icon::Pencil.id()).enabled(commands::resolve(ui.ctx(), "insert.photoAlbumEdit").enabled),
     ];
     let picked = SplitButton::command("insert.photoAlbum", SplitMenu::Entries(&entries))
         .label(tl!("Photo Album"))
@@ -78,7 +78,7 @@ pub(crate) fn insert(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .tooltip(TooltipSpec::new(tl!("Screenshot")).disabled_text(tl!("Screenshot (not available yet)")))
             .show(ui);
     });
-    row.group(RibbonGroup::new("illustrations", "Illustrations", Icon::Shapes.id().into()), |ui| {
+    row.group(RibbonGroup::new("illustrations", tl!("Illustrations"), Icon::Shapes.id().into()), |ui| {
         let shapes = Button::new(tl!("Shapes"))
             .icon(Icon::Shapes.id())
             .arrangement(Arrangement::Stacked)
@@ -326,12 +326,12 @@ pub(super) fn chart_gallery(
         let start = tiles.len();
         tiles.extend(part.iter().flatten().map(|kind| (format!("{kind:?}"), *kind)));
         let label = if i == 0 { tl!("Charts") } else { tl!("More Chart Types") };
-        groups.push(TileGroup::new(label, start, tiles.len() - start, label));
+        groups.push(TileGroup::new(label.to_string(), start, tiles.len() - start, label));
     }
     let current = current.map(|kind| format!("{kind:?}"));
     let selection = waraq::behavior::Selection::new(current.clone().into_iter().collect(), current.clone(), current);
     let source = waraq::behavior::keyed(&tiles, |(key, _)| key.clone()).with_text(|(_, kind)| tl!(kind.label()).into());
-    let out = TileGrid::new(tl!("Chart types"))
+    let out = TileGrid::<String>::new(tl!("Chart types"))
         .id_salt(id_salt)
         .natural_height(true)
         .card_columns(5)

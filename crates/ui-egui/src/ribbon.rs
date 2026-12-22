@@ -14,7 +14,7 @@ use crate::SlideApp;
 use crate::icons::Icon;
 
 mod animations;
-mod arrange;
+pub(crate) mod arrange;
 mod chart;
 mod design;
 pub(crate) mod diagram_thumbs;
