@@ -1,6 +1,6 @@
 # Reads the PDFs the shipped exe printed (press-print.ps1) and leaves a picture of every page for a
 # person to look at. Fails when a print has the wrong page count or size, when the three prints of
-# one session differ, or when the paper carries text that is not on the slides (a date, a file path,
+# the session(s) differ, or when the paper carries text that is not on the slides (a date, a file path,
 # a page header or footer).
 #
 # Usage: python look-printed.py <folder with printed-*.pdf> <expected pages>
@@ -16,8 +16,8 @@ folder = pathlib.Path(sys.argv[1])
 expected = int(sys.argv[2])
 prints = sorted(folder.glob("printed-*.pdf"))
 problems = []
-if len(prints) != 3:
-    problems.append(f"{len(prints)} prints, expected 3")
+if len(prints) != 4:
+    problems.append(f"{len(prints)} prints, expected 4")
 
 # What may be on paper: the slides' own words, the chart's labels and numbers.
 allowed = set(

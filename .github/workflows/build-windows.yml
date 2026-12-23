@@ -398,17 +398,29 @@ jobs:
           Expand-Archive $zip.FullName -DestinationPath app
           $exe = Get-ChildItem app -Recurse -Filter SlidesWaraq.exe | Select-Object -First 1
           "SLIDES_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
-      - name: File printer and the test presentation
+      - name: File printer and the test presentations
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           ./ci/print-check/setup-file-printer.ps1
           python -m pip install --quiet python-pptx pypdf pypdfium2 numpy pillow
-          python ci/print-check/make-deck.py "$env:RUNNER_TEMP\print-deck.pptx"
-      - name: Press Print in the exe
+          python ci/print-check/make-deck.py "$env:RUNNER_TEMP\\print-deck.pptx"
+          python ci/print-check/make-deck.py "$env:RUNNER_TEMP\\print-heavy.pptx" --heavy
+      - name: Press Print in the exe (English keyboard)
         shell: powershell
-        run: ./ci/print-check/press-print.ps1 -Exe $env:SLIDES_EXE -Deck "$env:RUNNER_TEMP\print-deck.pptx" -Pictures "$env:RUNNER_TEMP\exe-print"
+        run: ./ci/print-check/press-print.ps1 -Part english -Exe $env:SLIDES_EXE -Deck "$env:RUNNER_TEMP\\print-deck.pptx" -Pictures "$env:RUNNER_TEMP\\exe-print"
+      - name: Ctrl+P in the exe (Arabic keyboard from the start)
+        if: always()
+        shell: powershell
+        run: ./ci/print-check/press-print.ps1 -Part arabic -Exe $env:SLIDES_EXE -Deck "$env:RUNNER_TEMP\\print-deck.pptx" -Pictures "$env:RUNNER_TEMP\\exe-print"
+      - name: Cancel printing in the exe
+        if: always()
+        shell: powershell
+        run: |
+          Remove-Item $env:WARAQ_CI_PRINT_FILE -Force -ErrorAction SilentlyContinue
+          ./ci/print-check/press-print.ps1 -Part cancel -Exe $env:SLIDES_EXE -Deck "$env:RUNNER_TEMP\\print-heavy.pptx" -Pictures "$env:RUNNER_TEMP\\exe-print"
       - name: Look at what came out
+        if: always()
         shell: pwsh
         run: python ci/print-check/look-printed.py "$env:RUNNER_TEMP\exe-print" 3
       - uses: actions/upload-artifact@v4

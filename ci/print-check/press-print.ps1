@@ -2,14 +2,18 @@
 # Taken from SheetsWaraq's ci/print-check/press-print.ps1 (d0a8f022) and fitted to Slides.
 #
 # Drives the SHIPPED exe the way a person does, with no switch in the exe:
-#   1. starts it with a presentation, sizes the window, switches the interface to Arabic;
-#   2. if the licence card asks, opens read-only (printing is allowed there);
-#   3. File > Print > presses the page's Print button                -> printed-1-button.pdf;
-#   4. back to the slide, Ctrl+P by the PHYSICAL keys on the English keyboard, Print again
-#                                                                    -> printed-2-ctrlp-english.pdf;
-#   5. Arabic keyboard (0401), Ctrl+P by the physical keys, Print a third time in the same session
-#                                                                    -> printed-3-ctrlp-arabic.pdf;
-#   6. saves a picture of every step (and of narrow windows) for the design gate.
+# starts it with a presentation, sizes the window, switches the interface to Arabic, opens read-only if
+# the licence card asks (printing is allowed there), then one part:
+#   -Part english: File > Print > the page's Print button          -> printed-1-button.pdf;
+#                  back to the slide, Ctrl+P (physical keys), Print -> printed-2-ctrlp-english.pdf;
+#   -Part arabic:  the Arabic keyboard (0401) is the default input language before the program starts
+#                  (as an Arabic user has it); Ctrl+P, Print        -> printed-3-ctrlp-arabic.pdf;
+#                  back to the slide, Ctrl+P again, Print           -> printed-4-ctrlp-arabic-again.pdf;
+#   -Part cancel:  a heavy presentation; Print, then the page's «Cancel printing» while the job runs,
+#                  with a picture of the button and of what the program says after.
+# Ctrl+P counts as opening Print only when the program's own log shows the P key AND the Back entry
+# is there (the accessibility tree can lag a frame behind the screen).
+# Saves a picture of every step for the design gate.
 #
 # The printer is setup-file-printer.ps1's file printer, made the default first. Names come from the
 # accessibility tree (AccessKit -> UI Automation), in either language.
@@ -17,6 +21,7 @@ param(
     [Parameter(Mandatory)] [string] $Exe,
     [Parameter(Mandatory)] [string] $Deck,
     [Parameter(Mandatory)] [string] $Pictures,
+    [Parameter(Mandatory)] [ValidateSet('english', 'arabic', 'cancel')] [string] $Part,
     [string] $Printer = $env:WARAQ_CI_PRINTER,
     [string] $PrintFile = $env:WARAQ_CI_PRINT_FILE
 )
@@ -40,6 +45,7 @@ public static class WaraqNative {
     [DllImport("user32.dll")] public static extern IntPtr GetKeyboardLayout(uint thread);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint action, uint param, ref IntPtr value, uint flags);
 }
 "@
 [WaraqNative]::SetProcessDPIAware() | Out-Null
@@ -68,9 +74,9 @@ function Save-Picture([string] $Name) {
     $bmp = New-Object System.Drawing.Bitmap $w, $h
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.CopyFromScreen($r.Left, $r.Top, 0, 0, $bmp.Size)
-    $bmp.Save((Join-Path $Pictures "$Name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+    $bmp.Save((Join-Path $Pictures "$Part-$Name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
     $g.Dispose(); $bmp.Dispose()
-    Write-Output "picture: $Name.png"
+    Write-Output "picture: $Part-$Name.png"
 }
 
 # A name as a person reads it: no Arabic diacritics, no access-key marks, trimmed.
@@ -111,7 +117,7 @@ function Save-Seen {
         $script:rootInfo = @(("root: {0} '{1}' class '{2}' framework '{3}' pid {4}" -f $c.ControlType.ProgrammaticName, $c.Name, $c.ClassName, $c.FrameworkId, $c.ProcessId))
     } catch { $script:rootInfo = @("root: $_") }
     $lines = @($script:lastSeen | ForEach-Object { $b = $_.Current.BoundingRectangle; "{0}`t{1}`t{2:0},{3:0} {4:0}x{5:0}" -f $_.Current.ControlType.ProgrammaticName, $_.Current.Name, $b.X, $b.Y, $b.Width, $b.Height })
-    [System.IO.File]::WriteAllLines((Join-Path $Pictures 'exe-uia-names.txt'), [string[]] (@("$($lines.Count) named elements") + $script:rootInfo + $lines), (New-Object System.Text.UTF8Encoding $false))
+    [System.IO.File]::WriteAllLines((Join-Path $Pictures "$Part-exe-uia-names.txt"), [string[]] (@("$($lines.Count) named elements") + $script:rootInfo + $lines), (New-Object System.Text.UTF8Encoding $false))
 }
 
 function Find-One([string[]] $Names, [int] $Seconds = 30) {
@@ -177,9 +183,10 @@ function Keys-Seen {
     @(Get-Content $f.FullName -Encoding UTF8 | Select-String -SimpleMatch 'physical Code(KeyP)').Count
 }
 
-# Whether File is open (Ctrl+P opens it on its Print page): its Back entry is there.
-function Print-Page-Open {
-    @(Find-All @('رجوع', 'Back')).Count -gt 0
+# Whether Ctrl+P opened File on its Print page: the P key is in the program's log AND the Back
+# entry is there.
+function Print-Page-Open([int] $KeysBefore) {
+    (Keys-Seen) -gt $KeysBefore -and @(Find-All @('رجوع', 'Back')).Count -gt 0
 }
 
 # Escape to the slide and a click in the empty space beside it, so the canvas has the keyboard.
@@ -198,17 +205,18 @@ function Back-To-Slide {
 function Try-CtrlP([string] $Tag) {
     [WaraqNative]::SetForegroundWindow($script:hwnd) | Out-Null
     $fg = [WaraqNative]::GetForegroundWindow()
-    Write-Output ("{0} keyboard: the foreground window is {1}" -f $Tag, $(if ($fg -eq $script:hwnd) { 'the program' } else { "another window (0x{0:X})" -f $fg.ToInt64() }))
+    Write-Host ("{0} keyboard: the foreground window is {1}" -f $Tag, $(if ($fg -eq $script:hwnd) { 'the program' } else { "another window (0x{0:X})" -f $fg.ToInt64() }))
+    $before = Keys-Seen
     Press-Scan 0x1D; Press-Scan 0x19; Start-Sleep -Milliseconds 80; Press-Scan 0x19 -Up; Press-Scan 0x1D -Up
     Start-Sleep -Seconds 3
     Save-Picture "exe-ctrlp-$Tag" | Out-Host
-    if (Print-Page-Open) { return 'scan codes' }
+    if (Print-Page-Open $before) { Write-Host "${Tag}: P presses in the log $before -> $(Keys-Seen)"; return 'scan codes' }
     [WaraqNative]::keybd_event(0x11, 0x1D, 0, [UIntPtr]::Zero); [WaraqNative]::keybd_event(0x50, 0x19, 0, [UIntPtr]::Zero)
     Start-Sleep -Milliseconds 80
     [WaraqNative]::keybd_event(0x50, 0x19, 2, [UIntPtr]::Zero); [WaraqNative]::keybd_event(0x11, 0x1D, 2, [UIntPtr]::Zero)
     Start-Sleep -Seconds 3
     Save-Picture "exe-ctrlp-$Tag-vk" | Out-Host
-    if (Print-Page-Open) { return 'virtual keys' }
+    if (Print-Page-Open $before) { Write-Host "${Tag}: P presses in the log $before -> $(Keys-Seen)"; return 'virtual keys' }
     $null
 }
 
@@ -230,6 +238,12 @@ $script:rootInfo = @()
 $script:navPrint = $null
 
 $env:RUST_LOG = 'info,egui_winit=trace'
+if ($Part -eq 'arabic') {
+    # SPI_SETDEFAULTINPUTLANG: the default input language for new threads. Switching a running
+    # window's layout left the runner delivering no key at all (SheetsWaraq, bcf6fef3).
+    $hklArabic = [WaraqNative]::LoadKeyboardLayout('00000401', 1)
+    if (-not [WaraqNative]::SystemParametersInfo(0x005A, 0, [ref] $hklArabic, 2)) { throw 'could not make the Arabic keyboard the default' }
+}
 $proc = Start-Process -FilePath $Exe -ArgumentList "`"$Deck`"" -PassThru
 # The program's visible top-level window (not winit's hidden event-target window).
 function App-Window {
@@ -273,43 +287,73 @@ try {
     [WaraqNative]::MoveWindow($script:hwnd, 0, 0, $W, $H, $true) | Out-Null
     Start-Sleep -Seconds 2
 
-    # 1. File > Print > Print.
-    Click (Find-One @('ملف', 'File'))
-    Save-Picture 'exe-file-home'
-    $entry = Find-One @('طباعة', 'Print')
-    $script:navPrint = $entry.Current.BoundingRectangle
-    Click $entry
-    Print-Now 'printed-1-button.pdf' 'exe-1-button'
-
-    # 2. Back to the slide; Ctrl+P on the English keyboard; Print again.
-    Back-To-Slide
-    $english = Try-CtrlP 'english'
-    if (-not $english) { throw 'Ctrl+P on the English keyboard did not open Print' }
-    Write-Output "Ctrl+P on the English keyboard ($english) opened Print"
-    Print-Now 'printed-2-ctrlp-english.pdf' 'exe-2-ctrlp-english'
-
-    # 3. The Arabic keyboard; Ctrl+P by the physical keys; Print a third time in the same session.
-    Back-To-Slide
-    $hkl = [WaraqNative]::LoadKeyboardLayout('00000401', 1)
-    [WaraqNative]::PostMessage($script:hwnd, 0x0050, [IntPtr]::Zero, $hkl) | Out-Null   # WM_INPUTLANGCHANGEREQUEST
-    Start-Sleep -Seconds 2
-    $thread = [WaraqNative]::GetWindowThreadProcessId($script:hwnd, [IntPtr]::Zero)
-    $layout = ([WaraqNative]::GetKeyboardLayout($thread).ToInt64() -band 0xFFFF)
-    Write-Output ("keyboard layout of the window: 0x{0:X4}" -f $layout)
-    if ($layout -ne 0x0401) { throw ("the window's keyboard is 0x{0:X4}, not Arabic (0x0401)" -f $layout) }
-    Back-To-Slide
-    $keysBefore = Keys-Seen
-    $arabic = Try-CtrlP 'arabic'
-    if (-not $arabic) {
-        $keysAfter = Keys-Seen
-        Write-Output "P presses in the program's log: $keysBefore before the Arabic try, $keysAfter after"
-        $verdict = if ($keysAfter -le $keysBefore) { 'the script: no key press reached the program after the switch to the Arabic keyboard' }
-            else { "the program: the keys reached it, and Ctrl+P opens Print on the English keyboard ($english) but not on the Arabic one" }
-        throw "Ctrl+P on the Arabic keyboard did not open Print; the fault is in $verdict"
+    if ($Part -eq 'english') {
+        # File > Print > Print.
+        Click (Find-One @('ملف', 'File'))
+        Save-Picture 'exe-file-home'
+        $entry = Find-One @('طباعة', 'Print')
+        $script:navPrint = $entry.Current.BoundingRectangle
+        Click $entry
+        Print-Now 'printed-1-button.pdf' 'exe-1-button'
+        # Back to the slide; Ctrl+P on the English keyboard; Print again in the same session.
+        Back-To-Slide
+        $english = Try-CtrlP 'english'
+        if (-not $english) { throw "Ctrl+P on the English keyboard did not open Print (P presses in the log: $(Keys-Seen))" }
+        Write-Output "Ctrl+P on the English keyboard ($english) opened Print"
+        Print-Now 'printed-2-ctrlp-english.pdf' 'exe-2-ctrlp-english'
+        Write-Output 'press-print english: two prints in one session'
+    } elseif ($Part -eq 'arabic') {
+        $thread = [WaraqNative]::GetWindowThreadProcessId($script:hwnd, [IntPtr]::Zero)
+        $layout = ([WaraqNative]::GetKeyboardLayout($thread).ToInt64() -band 0xFFFF)
+        Write-Output ("keyboard layout of the window: 0x{0:X4}" -f $layout)
+        if ($layout -ne 0x0401) { throw ("the window's keyboard is 0x{0:X4}, not Arabic (0x0401): the fault is in the script" -f $layout) }
+        foreach ($round in @(@('printed-3-ctrlp-arabic.pdf', 'exe-3-ctrlp-arabic'), @('printed-4-ctrlp-arabic-again.pdf', 'exe-4-ctrlp-arabic-again'))) {
+            Back-To-Slide
+            $keysBefore = Keys-Seen
+            $arabic = Try-CtrlP 'arabic'
+            if (-not $arabic) {
+                $keysAfter = Keys-Seen
+                Write-Output "P presses in the program's log: $keysBefore before, $keysAfter after"
+                $verdict = if ($keysAfter -le $keysBefore) { 'the script: no key press reached the program' } else { 'the program: the P key reached it on the Arabic keyboard and Print did not open' }
+                throw "Ctrl+P on the Arabic keyboard did not open Print; the fault is in $verdict"
+            }
+            Write-Output "Ctrl+P on the Arabic keyboard ($arabic) opened Print"
+            Print-Now $round[0] $round[1]
+        }
+        Write-Output 'press-print arabic: Ctrl+P on the Arabic keyboard opened Print twice, two prints in one session'
+    } else {
+        Click (Find-One @('ملف', 'File'))
+        $entry = Find-One @('طباعة', 'Print')
+        $script:navPrint = $entry.Current.BoundingRectangle
+        Click $entry
+        Start-Sleep -Seconds 2
+        Save-Picture 'exe-cancel-page'
+        Click (Find-Print-Button 20)
+        # The Cancel button exists only while the job runs: look for it at once, without the
+        # pointer jiggle's pause where possible.
+        $found = $null
+        $deadline = (Get-Date).AddSeconds(90)
+        while (-not $found -and (Get-Date) -lt $deadline) {
+            $found = @(Find-All @('إلغاء الطباعة', 'Cancel printing'))[0]
+            if (-not $found -and (Test-Path $PrintFile) -and (Get-Item $PrintFile).Length -gt 0) { break }
+        }
+        if ($found) {
+            Save-Picture 'exe-cancel-shown'
+            Click $found
+            Write-Output 'cancel: the Cancel printing button was shown while the job ran, and was pressed'
+            Start-Sleep -Seconds 1
+            Save-Picture 'exe-cancel-after'
+            Start-Sleep -Seconds 4
+            Save-Picture 'exe-cancel-after-5s'
+            $said = @(All-Named | ForEach-Object { Plain $_.Current.Name } | Where-Object { $_ -match 'أُلغيت|ألغيت|cancelled|قائمة انتظار|print queue' })
+            Write-Output "cancel: the program says: $($said -join ' | ')"
+            Start-Sleep -Seconds 20
+            if ((Test-Path $PrintFile) -and (Get-Item $PrintFile).Length -gt 0) { Write-Output "cancel: the file printer still wrote $((Get-Item $PrintFile).Length) bytes" } else { Write-Output 'cancel: nothing reached the file printer' }
+        } else {
+            Save-Picture 'exe-cancel-missed'
+            Write-Output 'cancel: the job finished before the Cancel printing button could be seen'
+        }
     }
-    Write-Output "Ctrl+P on the Arabic keyboard ($arabic) opened Print"
-    Print-Now 'printed-3-ctrlp-arabic.pdf' 'exe-3-ctrlp-arabic'
-    Write-Output 'press-print: three prints from the shipped exe in one session'
 } catch {
     Save-Picture 'exe-failed'
     Save-Seen
@@ -319,7 +363,7 @@ try {
     Start-Sleep -Seconds 1
     $log = Log-File
     if ($log) {
-        Copy-Item $log.FullName (Join-Path $Pictures 'exe-slideswaraq.log')
+        Copy-Item $log.FullName (Join-Path $Pictures "$Part-exe-slideswaraq.log")
         Write-Output "program log: $($log.FullName)"
     } else { Write-Output 'program log: not found' }
 }

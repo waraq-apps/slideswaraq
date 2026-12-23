@@ -2,7 +2,9 @@
 # picture, a chart, and slide 4 hidden (it must not print). Written on the runner with python-pptx,
 # so no binary file lives in the repository.
 #
-# Usage: python make-deck.py <out.pptx>
+# Usage: python make-deck.py <out.pptx> [--heavy]
+# --heavy: 60 slides, each a large photo-like picture, so a print job runs long enough to cancel.
+import os
 import sys
 
 from PIL import Image, ImageDraw
@@ -12,6 +14,7 @@ from pptx.enum.chart import XL_CHART_TYPE
 from pptx.util import Inches, Pt
 
 out = sys.argv[1]
+heavy = "--heavy" in sys.argv[2:]
 prs = Presentation()
 prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
 blank = prs.slide_layouts[6]
@@ -49,5 +52,13 @@ s4 = prs.slides.add_slide(blank)
 text(s4, "HIDDEN SLIDE: must not print", 1, 3, 11, 1, 40)
 s4._element.set("show", "0")
 
+if heavy:
+    noise = out + ".noise.png"
+    Image.frombytes("RGB", (2400, 1350), os.urandom(2400 * 1350 * 3)).save(noise)
+    for n in range(60):
+        s = prs.slides.add_slide(blank)
+        s.shapes.add_picture(noise, 0, 0, prs.slide_width, prs.slide_height)
+        text(s, f"شريحة ثقيلة {n + 1}", 1, 0.5, 8, 1, 32)
+
 prs.save(out)
-print(f"deck: {out} (4 slides, slide 4 hidden)")
+print(f"deck: {out} ({len(prs.slides)} slides, slide 4 hidden)")
