@@ -18,11 +18,11 @@ pub(super) fn tools() -> [(Icon, &'static str, ToolKind); 2] {
 /// The Pens group's toggles.
 pub(super) fn pens() -> [(Icon, &'static str, ToolKind); 5] {
     [
-        (Icon::Pen, "Black Pen", "pen", slideswaraq_color::Rgba::rgb(20, 20, 20), 1.5),
-        (Icon::Pen, "Red Pen", "pen", slideswaraq_color::Rgba::rgb(0xD8, 0x3F, 0x3F), 1.5),
-        (Icon::Pen, "Blue Pen", "pen", slideswaraq_color::Rgba::rgb(0x2E, 0x6F, 0xD8), 1.5),
+        (Icon::PenNib, "Black Pen", "pen", slideswaraq_color::Rgba::rgb(20, 20, 20), 1.5),
+        (Icon::PenNib, "Red Pen", "pen", slideswaraq_color::Rgba::rgb(0xD8, 0x3F, 0x3F), 1.5),
+        (Icon::PenNib, "Blue Pen", "pen", slideswaraq_color::Rgba::rgb(0x2E, 0x6F, 0xD8), 1.5),
         (Icon::Pencil, "Pencil", "pen", slideswaraq_color::Rgba::rgb(90, 90, 90), 1.0),
-        (Icon::HighlighterPen, "Highlighter", "highlighter", slideswaraq_color::Rgba::rgb(255, 230, 0), 10.0),
+        (Icon::HighlighterPenNib, "Highlighter", "highlighter", slideswaraq_color::Rgba::rgb(255, 230, 0), 10.0),
     ]
     .map(|(icon, label, mode, color, width)| (icon, label, ToolKind::Ink { mode: mode.into(), color, width }))
 }
@@ -36,7 +36,7 @@ pub(crate) fn draw(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
     });
     row.group(RibbonGroup::new("pens", tl!("Pens"), Icon::Pen.id().into()), |ui| {
         for (icon, label, kind) in pens() {
-            // One shared pen icon per kind; the bar under it shows the ink colour, as the font colour button does.
+            // The nib icons carry no ink of their own; the bar under each shows its ink colour, as font colour does.
             let ToolKind::Ink { color, .. } = &kind else { continue };
             let mark = IconMark::weighted_bar(DataColor::new(crate::theme::to_color32(*color)), 3.0);
             ToggleButton::command(states::tool_ref(&kind, false))

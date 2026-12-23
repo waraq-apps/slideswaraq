@@ -141,6 +141,8 @@ icons! {
     Pen => "pen" => "pen",
     Pencil => "pencil" => "pencil",
     HighlighterPen => "highlighter-pen" => "highlighter_pen",
+    PenNib => "pen-nib" => "pen_nib",
+    HighlighterPenNib => "highlighter-pen-nib" => "highlighter_pen_nib",
     Eraser => "eraser" => "eraser",
     LassoSelect => "lasso-select" => "lasso",
     InkToShape => "ink-to-shape" => "ink_to_shape",
