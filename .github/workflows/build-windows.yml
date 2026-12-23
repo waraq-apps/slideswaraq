@@ -315,6 +315,39 @@ jobs:
           path: ${{ steps.pack.outputs.zip }}
           if-no-files-found: error
           retention-days: 3
+      # Design gate rule 14: File › Print's own Print button on the real Windows spooler, to a printer whose port is a
+      # file, then the shared check of what came out (ci/print-check, from SheetsWaraq, unchanged). Built with the same
+      # font bundle as the release, so Arabic prints with the program's own faces. After the package is kept.
+      - name: Release print check (file printer)
+        shell: pwsh
+        env:
+          SLIDESWARAQ_BUILD_CHANNEL: stable
+          SLIDESWARAQ_BUILD_SHA: ${{ github.sha }}
+          WARAQ_I18N_REQUIRED: "1"
+          WARAQ_FONTS_REQUIRED: "1"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:WARAQ_I18N_DIR = "$env:GITHUB_WORKSPACE\waraq-i18n"
+          $env:WARAQ_FONTS_DIR = "$env:GITHUB_WORKSPACE\waraq-fonts"
+          ./ci/print-check/setup-file-printer.ps1
+          $env:WARAQ_PRINT_MANIFEST = Join-Path $env:RUNNER_TEMP 'print-manifest.json'
+          $proof = Join-Path $env:RUNNER_TEMP 'print-check'
+          New-Item -ItemType Directory -Force $proof | Out-Null
+          cargo test --release -p slideswaraq-ui-egui --target x86_64-pc-windows-msvc --lib -- --ignored --exact backstage::tests::release_print_check_on_the_system_spooler --nocapture
+          if ($LASTEXITCODE -ne 0) { throw "the print check's printing failed" }
+          # Keep the PDFs first, so a failed check still leaves its evidence.
+          Copy-Item $env:WARAQ_PRINT_MANIFEST $proof
+          (Get-Content $env:WARAQ_PRINT_MANIFEST -Raw | ConvertFrom-Json).entries | ForEach-Object { Copy-Item $_.file $proof }
+          python -m pip install --quiet pypdf pypdfium2 numpy scipy pillow
+          python ci/print-check/check-pdf.py $env:WARAQ_PRINT_MANIFEST --pictures $proof --self-test ci/print-check/fixtures
+          if ($LASTEXITCODE -ne 0) { throw "print check failed" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: print-check
+          path: ${{ runner.temp }}/print-check
+          if-no-files-found: ignore
+          retention-days: 7
       # How this egui lays out and places the caret in Arabic (the suite's shared check). After the
       # package is kept, so a finding does not lose the build.
       - uses: actions/checkout@v4

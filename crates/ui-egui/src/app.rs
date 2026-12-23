@@ -211,7 +211,7 @@ impl SlideApp {
             backstage: None,
             pending_urls: Vec::new(),
             #[cfg(not(target_arch = "wasm32"))]
-            print_previews: Default::default(),
+            printing: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             updates_rt: Default::default(),
             selpane: Default::default(),
@@ -234,12 +234,6 @@ impl SlideApp {
             app.notify(format!("{}: {}", error.section, error.message));
         }
         Ok(app)
-    }
-
-    /// Removes temporary PDFs created for printing.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn cleanup_print_previews(&mut self) {
-        self.print_previews.cleanup();
     }
 
     /// Holds the close request until dirty presentations have passed the closing guard.
@@ -280,7 +274,7 @@ impl SlideApp {
         #[cfg(not(target_arch = "wasm32"))]
         {
             self.start_pending_update();
-            self.cleanup_print_previews();
+            crate::printing::finish_pending_jobs();
         }
     }
 
@@ -574,6 +568,8 @@ impl SlideApp {
         if let waraq::settings::SaveStatus::Failed(error) = saved.status {
             self.set_status(format!("Could not save settings: {error}"));
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.poll_printing(&ctx);
         self.notices.clone().show(ui);
         for url in std::mem::take(&mut self.pending_urls) {
             ctx.open_url(egui::OpenUrl::new_tab(url));

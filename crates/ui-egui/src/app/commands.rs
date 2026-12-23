@@ -287,12 +287,7 @@ impl SlideApp {
                 return Ok(json!({"page": page.id()}));
             }
             "app.closePresentation" => self.close_presentation(),
-            "app.print" => {
-                if self.session.active().is_none() {
-                    return Err("nothing to print: no presentation is open".into());
-                }
-                return Ok(json!({"printed": self.print_pdf(p.clone())}));
-            }
+            "app.print" => return self.print_pdf(p.clone()),
             "app.about" => self.open_dialog("about", p.clone()),
             "app.checkUpdates" => {
                 // Nightly is updated by Waraq Hub; its stable updater must stay idle.

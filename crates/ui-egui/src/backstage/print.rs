@@ -94,15 +94,38 @@ pub(super) fn print(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &
         let mut range_changed = false;
         Stack::new().wrap_width(WrapWidth::Column).show(ui, |ui, _| {
             let good_range = slides.as_ref().is_ok_and(|slides| !slides.is_empty());
-            let detail = if app.host.files().can_pick() {
-                "SlidesWaraq prints through a PDF: it opens in your PDF viewer, where you choose the printer."
-            } else {
-                "SlidesWaraq prints through a PDF: it downloads, ready to print from your browser or PDF viewer."
-            };
-            if task_row(ui, Icon::Print, "Print", "Print", detail, good_range)
+            #[cfg(not(target_arch = "wasm32"))]
+            let native = !app.host.files().browser_saves();
+            #[cfg(target_arch = "wasm32")]
+            let native = false;
+            if native {
+                // The printer, copies, collation, two-sided and grayscale: the shared controls every Waraq program shows.
+                #[cfg(not(target_arch = "wasm32"))]
+                app.printing.show(ui);
+                #[cfg(not(target_arch = "wasm32"))]
+                let can_send = app.printing.ready();
+                #[cfg(target_arch = "wasm32")]
+                let can_send = false;
+                if task_row(ui, Icon::Print, "Print", "Print", "Sends these pages to the chosen printer.", good_range && can_send)
+                    && let Ok(slides) = &slides
+                {
+                    let _ = app.print_pdf(print_params(bs, slides));
+                }
+            } else if task_row(
+                ui,
+                Icon::Print,
+                "Print",
+                "Print",
+                "The PDF downloads, ready to print from your browser.",
+                good_range,
+            ) && let Ok(slides) = &slides
+            {
+                let _ = app.print_pdf(print_params(bs, slides));
+            }
+            if task_row(ui, Icon::File, "Save as PDF", "Save as PDF", "Writes these same pages to a PDF file.", good_range)
                 && let Ok(slides) = &slides
             {
-                app.print_pdf(print_params(bs, slides));
+                app.print_to_pdf_file(print_params(bs, slides));
             }
             Text::new(tl!("Settings")).role(TypeRole::Heading).show(ui);
             FieldGroup::new(tl!("Settings")).show(ui, |ui, _| {

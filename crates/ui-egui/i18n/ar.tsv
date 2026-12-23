@@ -753,3 +753,28 @@ Pen	Highlighter	مظلل
 	Dark Red	أحمر داكن
 	Light Green	أخضر فاتح
 Icon	X	علامة ×
+	Print settings	إعدادات الطباعة
+	Select a printer	اختر طابعة
+	Printer default	إعداد الطابعة
+	Two-sided	الطباعة على الوجهين
+	One-sided	على وجه واحد
+	Long edge	قلب على الحافة الطويلة
+	Short edge	قلب على الحافة القصيرة
+	Print in grayscale	طباعة بتدرج رمادي
+	(default)	(الافتراضية)
+	Search printers	بحث في الطابعات
+	No printers match.	لا توجد طابعة مطابقة.
+	Finding printers…	جارٍ البحث عن الطابعات…
+	No printer is installed. Add a printer in the system settings, or use Save as PDF.	لا توجد طابعة مثبّتة. أضف طابعة من إعدادات النظام، أو استعمل «حفظ بصيغة PDF».
+	Couldn't get the list of printers. Press Refresh to try again.	تعذّر جلب قائمة الطابعات. اضغط «تحديث» للمحاولة مجدداً.
+	Sending to the printer…	جارٍ الإرسال إلى الطابعة…
+	Sent to the printer.	أُرسلت إلى الطابعة.
+	The printer did not accept the job: {error}	لم تقبل الطابعة المهمة: {error}
+	Printing stopped before the printer accepted the job.	توقفت الطباعة قبل أن تقبل الطابعة المهمة.
+	A print job is already being sent. Wait for it to finish.	مهمة طباعة قيد الإرسال. انتظر حتى تنتهي.
+	Still finding printers. Try again in a moment.	ما زال البحث عن الطابعات جارياً. حاول بعد لحظة.
+	Choose a printer from the list before printing.	اختر طابعة من القائمة قبل الطباعة.
+	Sends these pages to the chosen printer.	يرسل هذه الصفحات إلى الطابعة المختارة.
+	The PDF downloads, ready to print from your browser.	يُنزَّل ملف PDF جاهزاً للطباعة من المتصفح.
+	Writes these same pages to a PDF file.	يكتب هذه الصفحات نفسها في ملف PDF.
+	nothing to print: no presentation is open	لا شيء للطباعة: لا يوجد عرض مفتوح

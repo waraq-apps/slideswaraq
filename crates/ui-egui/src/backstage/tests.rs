@@ -629,6 +629,8 @@ fn a_file_that_cant_be_opened_says_why() {
 #[test]
 fn print_previews_pages_and_prints_a_pdf() {
     let mut h = new_app();
+    let (printing, jobs) = crate::printing::fake::spooler(&["Office"], |n| Ok(format!("job {n}")));
+    h.state_mut().printing = printing;
     for _ in 0..3 {
         h.state_mut().run("slide.new", json!({})).unwrap();
     }
@@ -673,27 +675,101 @@ fn print_previews_pages_and_prints_a_pdf() {
     assert!(!page_button(&h, "Print").accesskit_node().is_disabled());
     page_button(&h, "Print").click();
     h.step();
-    let url = h
-        .output()
-        .platform_output
-        .commands
-        .iter()
-        .find_map(|command| match command {
-            egui::OutputCommand::OpenUrl(open) => Some(open.url.as_str()),
-            _ => None,
-        })
-        .expect("Print emits an OpenUrl command");
-    let path = url.strip_prefix("file://").expect("the print viewer opens a local PDF");
-    #[cfg(windows)]
-    let path = path.strip_prefix('/').unwrap_or(path);
-    let printed = Path::new(path);
-    assert!(printed.starts_with(std::env::temp_dir()));
-    assert!(std::fs::read(printed).unwrap().starts_with(b"%PDF"));
+    assert!(
+        !h.output().platform_output.commands.iter().any(|command| matches!(command, egui::OutputCommand::OpenUrl(_))),
+        "Print sends to the printer; it opens nothing in another program"
+    );
+    h.run_steps(4);
+    let jobs = jobs.lock().unwrap();
+    assert_eq!(jobs.len(), 1, "one job went to the spooler");
+    assert!(jobs[0].0.starts_with(b"%PDF"));
+    assert_eq!(pdf_pages(&jobs[0].0), 2, "slides 1-2, the hidden one included as the page asks: two pages");
+}
+
+/// The pages of a PDF in memory.
+fn pdf_pages(bytes: &[u8]) -> usize {
+    hayro_syntax::Pdf::new(bytes.to_vec()).expect("a readable PDF").pages().len()
+}
+
+/// Opens File › Print with Ctrl+P and waits for the printer list.
+fn open_print(h: &mut Harness<'_, SlideApp>) {
+    h.key_press_modifiers(Modifiers::COMMAND, Key::P);
+    h.run_steps(8);
+    assert_eq!(page(h), Some(Page::Print));
+}
+
+/// Presses Print and lets the spooler answer.
+fn press_print(h: &mut Harness<'_, SlideApp>) {
+    page_button(h, "Print").click();
+    h.run_steps(4);
+}
+
+/// A failed job says so, plainly and at once; nothing claims it was sent; the next job still goes.
+#[test]
+fn a_refused_print_says_why_and_the_next_one_still_prints() {
+    let mut h = new_app();
+    let (printing, jobs) = crate::printing::fake::spooler(&["Office"], |n| if n == 1 { Err("The printer is offline.".into()) } else { Ok(format!("job {n}")) });
+    h.state_mut().printing = printing;
+    open_print(&mut h);
+    press_print(&mut h);
+    assert!(h.query_all_by_label_contains("The printer is offline.").next().is_some(), "the spooler's reason is shown");
+    assert!(h.state().fresh_status().is_none_or(|status| !status.contains("Sent to the printer")), "no success line for a refused job");
+    assert_eq!(h.state().printing.accepted, 0);
+    press_print(&mut h);
+    assert_eq!(jobs.lock().unwrap().len(), 2, "the second press sent a second job");
+    assert_eq!(h.state().printing.accepted, 1);
+    assert_eq!(h.state().fresh_status(), Some("Sent to the printer."));
+}
+
+/// No printer installed: the page says so and Print is off; nothing opens instead.
+#[test]
+fn with_no_printer_print_is_off_and_the_page_says_so() {
+    let mut h = new_app();
+    let (printing, jobs) = crate::printing::fake::spooler(&[], |_| Ok(String::new()));
+    h.state_mut().printing = printing;
+    open_print(&mut h);
+    assert!(page_button(&h, "Print").accesskit_node().is_disabled());
+    assert!(h.query_all_by_label_contains("No printer is installed").next().is_some());
+    assert!(!page_button(&h, "Save as PDF").accesskit_node().is_disabled(), "Save as PDF stays");
+    let refused = h.state_mut().run("app.print", json!({})).unwrap_err();
+    assert!(refused.contains("No printer is installed"), "{refused}");
+    assert!(jobs.lock().unwrap().is_empty());
+}
+
+/// Ctrl+P opens Print with an Arabic keyboard layout too: egui reports the key at P's place, and
+/// the shortcut follows the physical key, so the Arabic letter on it does not matter.
+#[test]
+fn ctrl_p_opens_print_with_an_arabic_layout() {
+    let mut h = new_app();
+    let (printing, _) = crate::printing::fake::spooler(&["Office"], |n| Ok(format!("job {n}")));
+    h.state_mut().printing = printing;
+    h.run_steps(2);
+    for pressed in [true, false] {
+        h.event(egui::Event::Key { key: Key::P, physical_key: Some(Key::P), pressed, repeat: false, modifiers: Modifiers::COMMAND });
+    }
+    h.run_steps(8);
+    assert_eq!(page(&h), Some(Page::Print), "Ctrl + the key that types ح on an Arabic layout");
+}
+
+/// The settings travel with the job: the copies, two-sided and grayscale chosen on the page.
+#[test]
+fn the_print_job_carries_the_chosen_copies() {
+    let mut h = new_app();
+    let (printing, jobs) = crate::printing::fake::spooler(&["Office", "Upstairs"], |n| Ok(format!("job {n}")));
+    h.state_mut().printing = printing;
+    open_print(&mut h);
+    h.state_mut().printing.state.settings.copies = 3;
+    h.state_mut().printing.state.settings.grayscale = true;
+    press_print(&mut h);
+    let jobs = jobs.lock().unwrap();
+    assert_eq!(jobs.len(), 1);
+    let job = crate::printing::job(&jobs[0].1);
+    assert_eq!((job.copies, job.grayscale, job.printer.as_deref()), (3, true, Some("Office")), "the default printer, three copies, in grey");
 }
 
 /// Design gate rule 14, the basics every release proves: a .pptx opens, an edit and its undo land, Save writes it,
-/// it reopens with the edit, Export writes a PDF, and File › Print hands the viewer a PDF with one page per slide.
-/// Print goes through that PDF: the system's PDF viewer owns the printer, so this proves the print file, not a spool.
+/// it reopens with the edit, Export writes a PDF, and File › Print sends the printer one page per slide, twice in one
+/// session. The spooler here is a stand-in; the Windows build's print check sends the same jobs to a real one.
 #[test]
 fn release_basics_open_edit_save_reopen_undo_export_and_print() {
     let pages = |path: &Path| hayro_syntax::Pdf::new(std::fs::read(path).unwrap()).expect("a readable PDF").pages().len();
@@ -707,6 +783,8 @@ fn release_basics_open_edit_save_reopen_undo_export_and_print() {
     let source = source.to_string_lossy().to_string();
 
     let mut h = new_app();
+    let (printing, jobs) = crate::printing::fake::spooler(&["Office"], |n| Ok(format!("job {n}")));
+    h.state_mut().printing = printing;
     let slides = |h: &Harness<'_, SlideApp>| h.state().session.active().map_or(0, |d| d.doc.slides.len());
     h.state_mut().session.execute("file.open", &json!({"path": source})).unwrap();
     h.run_steps(2);
@@ -727,25 +805,15 @@ fn release_basics_open_edit_save_reopen_undo_export_and_print() {
     assert_eq!(pages(&exported), 4, "export: one page per slide");
 
     h.run_steps(2);
-    h.key_press_modifiers(Modifiers::COMMAND, Key::P);
-    h.run_steps(8);
-    assert_eq!(page(&h), Some(Page::Print));
-    page_button(&h, "Print").click();
-    h.step();
-    let url = h
-        .output()
-        .platform_output
-        .commands
-        .iter()
-        .find_map(|command| match command {
-            egui::OutputCommand::OpenUrl(open) => Some(open.url.clone()),
-            _ => None,
-        })
-        .expect("Print hands the viewer its PDF");
-    let path = url.strip_prefix("file://").expect("a local print file").to_string();
-    #[cfg(windows)]
-    let path = path.strip_prefix('/').unwrap_or(&path).to_string();
-    assert_eq!(pages(Path::new(&path)), 4, "print: one page per slide");
+    open_print(&mut h);
+    press_print(&mut h);
+    press_print(&mut h);
+    let jobs = jobs.lock().unwrap();
+    assert_eq!(jobs.len(), 2, "a second print in the same session goes as the first did");
+    for (pdf, _) in jobs.iter() {
+        assert_eq!(pdf_pages(pdf), 4, "print: one page per slide");
+    }
+    assert_eq!(h.state().printing.accepted, 2);
 }
 
 #[test]
@@ -778,4 +846,213 @@ fn print_slides_follow_the_settings() {
     assert!((w - 841.89).abs() < 0.01 && (h - 595.28).abs() < 0.01);
     bs.print_layout = "slides";
     assert_eq!(print_page_size(&bs, &doc), (doc.slide_size.width as f32, doc.slide_size.height as f32), "slides print slide-shaped");
+}
+
+/// Design gate rule 14 on the Windows build machine: File › Print's own Print button, on the real system spooler, to
+/// the "Microsoft Print To PDF" printer whose port is a file (ci/print-check/setup-file-printer.ps1 names it in
+/// `WARAQ_CI_PRINTER` and its file in `WARAQ_CI_PRINT_FILE`). Each case is pressed on the Print page and the file the
+/// printer wrote is kept beside the job as sent; `WARAQ_PRINT_MANIFEST` lists them for ci/print-check/check-pdf.py,
+/// which checks page count, paper and orientation, no blank page, Arabic as text in the job and the printed pages'
+/// likeness to it. Every case is printed in one session, so the second and later prints are proven as well.
+///
+/// It proves the program's print path and the spooler; not the exe's window, a physical printer's driver, or a
+/// network queue.
+#[test]
+#[ignore = "the release print check; run by the Windows build job with a file printer"]
+fn release_print_check_on_the_system_spooler() {
+    assert!(
+        slideswaraq_fonts::WARAQ_FONTS.iter().any(|font| font.scripts.contains(&"Arab") || font.family.contains("Arabic")),
+        "built without the Arabic faces: set WARAQ_FONTS_DIR (and WARAQ_FONTS_REQUIRED=1) as the release build does"
+    );
+    let printer = std::env::var("WARAQ_CI_PRINTER").expect("WARAQ_CI_PRINTER: run ci/print-check/setup-file-printer.ps1 first");
+    let out = std::env::var("WARAQ_CI_PRINT_FILE").expect("WARAQ_CI_PRINT_FILE");
+    let dir = temp_dir("print-check");
+
+    // An Arabic deck: right-to-left text on every slide, a chart, a picture, and one hidden slide.
+    let mut deck = Session::with_new();
+    while deck.doc().unwrap().doc.slides.len() < 5 {
+        deck.execute("slide.new", &json!({})).unwrap();
+    }
+    for i in 0..5 {
+        deck.execute("slide.go", &json!({"index": i})).unwrap();
+        let text = format!("عروض ورق: مرحباً بالعالم، الشريحة {}\nالطباعة بالعربية متصلة الحروف", i + 1);
+        deck.execute("insert.textBox", &json!({"rect": [60.0, 60.0, 840.0, 160.0], "text": text})).unwrap();
+    }
+    deck.execute("slide.go", &json!({"index": 1})).unwrap();
+    deck.execute(
+        "insert.chart",
+        &json!({"type": "column", "rect": [120.0, 240.0, 600.0, 260.0], "categories": ["الربع الأول", "الربع الثاني", "الربع الثالث"], "series": [{"name": "المبيعات", "values": [3.0, 5.0, 4.0]}]}),
+    )
+    .unwrap();
+    let png = deck.execute("file.render", &json!({"slide": 0, "scale": 0.5})).unwrap()["png"].as_str().unwrap().to_string();
+    deck.execute("slide.go", &json!({"index": 2})).unwrap();
+    deck.execute("insert.picture", &json!({"data": png, "name": "picture.png", "rect": [200.0, 240.0, 480.0, 270.0]})).unwrap();
+    deck.execute("slide.hide", &json!({"index": 3})).unwrap();
+    let arabic = dir.join("arabic.pptx");
+    std::fs::write(&arabic, slideswaraq_engine::cmd::file::save_bytes(&deck.doc().unwrap().doc, "pptx").unwrap()).unwrap();
+    let size = deck.doc().unwrap().doc.slide_size;
+    let slide = [size.width, size.height];
+    // One slide, and a hundred.
+    let one = dir.join("one.pptx");
+    let mut single = Session::with_new();
+    single.execute("insert.textBox", &json!({"rect": [60.0, 60.0, 840.0, 160.0], "text": "شريحة واحدة"})).unwrap();
+    std::fs::write(&one, slideswaraq_engine::cmd::file::save_bytes(&single.doc().unwrap().doc, "pptx").unwrap()).unwrap();
+    let hundred = dir.join("hundred.pptx");
+    let mut many = Session::with_new();
+    while many.doc().unwrap().doc.slides.len() < 100 {
+        many.execute("slide.new", &json!({})).unwrap();
+    }
+    for i in 0..100 {
+        many.execute("slide.go", &json!({"index": i})).unwrap();
+        many.execute("insert.textBox", &json!({"rect": [60.0, 60.0, 840.0, 160.0], "text": format!("الشريحة رقم {}", i + 1)})).unwrap();
+    }
+    std::fs::write(&hundred, slideswaraq_engine::cmd::file::save_bytes(&many.doc().unwrap().doc, "pptx").unwrap()).unwrap();
+
+    let mut h = new_app();
+    h.state_mut().printing = crate::printing::Printing::system();
+    let a4 = |landscape: bool| {
+        let (w, h) = slideswaraq_engine::cmd::file::paper_size("a4", landscape).unwrap();
+        [w, h]
+    };
+    struct Case {
+        label: &'static str,
+        file: PathBuf,
+        scope: PrintScope,
+        range: &'static str,
+        layout: &'static str,
+        hidden: bool,
+        landscape: bool,
+        pages: usize,
+        size: Option<[f64; 2]>,
+    }
+    let case = |label, file: &PathBuf, scope, range, layout, hidden, landscape, pages, size| Case {
+        label,
+        file: file.clone(),
+        scope,
+        range,
+        layout,
+        hidden,
+        landscape,
+        pages,
+        size,
+    };
+    let cases = [
+        case("all slides, hidden left out", &arabic, PrintScope::All, "", "slides", false, false, 4, Some(slide)),
+        case("all slides, hidden printed", &arabic, PrintScope::All, "", "slides", true, false, 5, Some(slide)),
+        case("range 2-3", &arabic, PrintScope::Custom, "2-3", "slides", false, false, 2, Some(slide)),
+        case("current slide", &arabic, PrintScope::Current, "", "slides", false, false, 1, Some(slide)),
+        case("notes pages, A4 portrait", &arabic, PrintScope::All, "", "notes", false, false, 4, Some(a4(false))),
+        case("handouts, 6 per page, A4 landscape", &arabic, PrintScope::All, "", "h6", false, true, 1, Some(a4(true))),
+        case("a one-slide deck", &one, PrintScope::All, "", "slides", false, false, 1, Some(slide)),
+        case("a hundred-slide deck", &hundred, PrintScope::All, "", "slides", false, false, 100, Some(slide)),
+    ];
+
+    let mut manifest = Vec::new();
+    let exported = dir.join("export.pdf");
+    let mut opened = None;
+    for (n, case) in cases.iter().enumerate() {
+        if opened.as_ref() != Some(&case.file) {
+            h.state_mut().backstage = None;
+            h.state_mut().session.execute("file.open", &json!({"path": case.file.to_string_lossy()})).unwrap();
+            h.run_steps(2);
+            opened = Some(case.file.clone());
+            if n == 0 {
+                h.state_mut().run("file.export", json!({"path": exported.to_string_lossy(), "format": "pdf"})).unwrap();
+                manifest.push(json!({"label": "export (the program's own PDF)", "file": exported.to_string_lossy(), "pages": 4, "page_size": slide, "arabic": true}));
+            }
+            open_print(&mut h);
+            let printer_listed = (0..300).any(|_| {
+                h.run_steps(1);
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                h.state().printing.state.printers.iter().any(|p| p.name == printer)
+            });
+            assert!(printer_listed, "the spooler lists {printer}: {:?}", h.state().printing.state.printers);
+            h.state_mut().printing.state.settings.destination = crate::printing::Destination::Printer(printer.clone());
+        }
+        let current = 1.min(h.state().session.active().unwrap().doc.slides.len() - 1);
+        h.state_mut().run("slide.go", json!({"index": current})).unwrap();
+        {
+            let bs = h.state_mut().backstage.as_mut().expect("the Print page is open");
+            bs.print_scope = case.scope;
+            bs.print_range = case.range.into();
+            bs.print_layout = case.layout;
+            bs.print_hidden = case.hidden;
+            bs.print_paper = "a4";
+            bs.print_landscape = case.landscape;
+        }
+        h.run_steps(2);
+        let _ = std::fs::remove_file(&out);
+        let before = h.state().printing.accepted;
+        page_button(&h, "Print").click();
+        let answered = (0..1800).any(|_| {
+            h.run_steps(1);
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            h.state().printing.accepted > before || h.state().printing.state.message.as_ref().is_some_and(|m| matches!(m, crate::printing::Feedback::Failed(_) | crate::printing::Feedback::WorkerStopped))
+        });
+        assert!(answered, "{}: the spooler gave no answer in 3 minutes", case.label);
+        assert_eq!(h.state().printing.accepted, before + 1, "{}: the spooler accepted the job ({:?})", case.label, h.state().printing.state.message);
+        let sent = h.state().printing.last_sent.clone().expect("the job as sent");
+        assert_eq!(pdf_pages(&sent), case.pages, "{}: the pages laid out", case.label);
+        let printed = wait_for_finished_pdf(Path::new(&out), case.label);
+        println!("PRINT: {}: sent {} pages, {} came back from {printer}", case.label, case.pages, pdf_pages(&printed));
+        let source = dir.join(format!("sent-{n}.pdf"));
+        std::fs::write(&source, &sent).unwrap();
+        let kept = dir.join(format!("printed-{n}.pdf"));
+        std::fs::write(&kept, &printed).unwrap();
+        let arabic_text = true;
+        let mut sent_entry = json!({"label": format!("{} (sent)", case.label), "file": source.to_string_lossy(), "pages": case.pages, "arabic": arabic_text});
+        let mut printed_entry = json!({"label": case.label, "file": kept.to_string_lossy(), "pages": case.pages, "arabic": arabic_text, "source": source.to_string_lossy()});
+        if let Some(size) = case.size {
+            sent_entry["page_size"] = json!(size);
+            printed_entry["page_size"] = json!(size);
+        }
+        manifest.push(sent_entry);
+        manifest.push(printed_entry);
+    }
+
+    // Copies: the job asks the driver for two; what a file printer makes of that is reported, not assumed.
+    h.state_mut().printing.state.settings.copies = 2;
+    {
+        let bs = h.state_mut().backstage.as_mut().unwrap();
+        bs.print_scope = PrintScope::Current;
+    }
+    h.run_steps(2);
+    let _ = std::fs::remove_file(&out);
+    let before = h.state().printing.accepted;
+    page_button(&h, "Print").click();
+    let answered = (0..1800).any(|_| {
+        h.run_steps(1);
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        h.state().printing.accepted > before
+    });
+    assert!(answered, "two copies: the spooler accepted the job ({:?})", h.state().printing.state.message);
+    let printed = wait_for_finished_pdf(Path::new(&out), "two copies");
+    println!("PRINT: two copies of one page asked; the file printer wrote {} pages", pdf_pages(&printed));
+
+    if let Ok(path) = std::env::var("WARAQ_PRINT_MANIFEST") {
+        std::fs::write(&path, serde_json::to_string_pretty(&json!({"entries": manifest})).unwrap()).unwrap();
+        println!("PRINT: manifest written to {path}");
+    }
+}
+
+/// The PDF a file printer finished writing at `out`: its size has settled and it ends with `%%EOF`.
+fn wait_for_finished_pdf(out: &Path, label: &str) -> Vec<u8> {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(300);
+    let mut last = 0;
+    loop {
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        let len = std::fs::metadata(out).map(|m| m.len()).unwrap_or(0);
+        if len > 0
+            && len == last
+            && let Ok(file) = std::fs::read(out)
+        {
+            let end = file.iter().rposition(|b| !b.is_ascii_whitespace()).map_or(0, |i| i + 1);
+            if file[..end].ends_with(b"%%EOF") {
+                assert!(file.starts_with(b"%PDF-"), "{label}: the printer's file is a PDF");
+                return file;
+            }
+        }
+        last = len;
+        assert!(std::time::Instant::now() < deadline, "{label}: the printer wrote no finished file at {} in 5 minutes ({len} bytes)", out.display());
+    }
 }

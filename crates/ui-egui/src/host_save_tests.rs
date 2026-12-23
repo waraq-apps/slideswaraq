@@ -116,7 +116,7 @@ fn host_exports_and_print_are_copies() {
     app.open_from_host(Some("deck.pptx"), &pptx(1));
     edit(app);
     assert!(app.export_as("pdf", json!({})));
-    assert!(app.print_pdf(json!({})));
+    assert_eq!(app.print_pdf(json!({})).unwrap()["printing"], true, "on the web Print downloads the PDF");
     assert_eq!(calls(&got), [("deck.pdf".to_string(), false), ("deck.pdf".to_string(), false)]);
     assert!(app.session.active().unwrap().is_dirty());
     assert_eq!(path(app).as_deref(), Some("deck.pptx"));

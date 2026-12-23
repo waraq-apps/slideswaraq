@@ -35,7 +35,7 @@ web-time = { workspace = true }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # Agents in the open window (`src/agents.rs`): the Waraq Hub's switch, the link host with its control
 # server and the Agents page of Preferences (`automation-agents`), and the default agent folder (`control-agents`).
-waraq = { workspace = true, features = ["update", "automation-agents", "control-agents"] }
+waraq = { workspace = true, features = ["update", "automation-agents", "control-agents", "print"] }
 waraq-update = { workspace = true }
 # Help > Check for Updates asks waraqapps.com through it (waraq-libs crates/update-notice), with the Hub's identity.
 waraq-update-notice = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.11-update-notice", default-features = false }

@@ -262,50 +262,41 @@ impl SlideApp {
         self.submit_save(uid, None, files, &suggested, false, instance)
     }
 
-    /// File › Print: SlidesWaraq prints through a PDF. On the desktop the PDF (with the Print page's
-    /// layout, slides and options) is written to the temporary folder and opened in the system's
-    /// PDF viewer, which has the printers; on the web it downloads.
-    pub fn print_pdf(&mut self, params: Value) -> bool {
-        if self.session.active().is_none() {
-            return false;
-        }
+    /// File › Print. On the desktop the Print page's pages (layout, slides and options) go to the
+    /// chosen printer through the system spooler; the outcome is said once the spooler accepted or
+    /// refused the job. On the web the PDF downloads, ready to print from the browser.
+    pub fn print_pdf(&mut self, params: Value) -> Result<Value, String> {
+        let Some(doc) = self.session.active().map(|d| d.doc.clone()) else {
+            return Err("nothing to print: no presentation is open".into());
+        };
         let params = if params.is_object() { params } else { json!({}) };
         #[cfg(not(target_arch = "wasm32"))]
         if !self.host.files().browser_saves() {
-            return self.print_preview(params);
+            let pdf = slideswaraq_engine::cmd::file::pdf_bytes(&doc, &params).map_err(|e| e.to_string())?;
+            let bytes = pdf.len();
+            if let Err(reason) = self.printing.send(pdf) {
+                let shown = crate::i18n::t(&reason).to_string();
+                self.notify(shown.clone());
+                return Err(reason);
+            }
+            return Ok(json!({"printing": true, "bytes": bytes, "pending": true}));
         }
+        let _ = doc;
+        Ok(json!({"printing": self.export_as("pdf", params), "pending": false}))
+    }
+
+    /// File › Print › Save as PDF: the Print page's pages written to a PDF file the user picks.
+    pub fn print_to_pdf_file(&mut self, params: Value) -> bool {
         self.export_as("pdf", params)
     }
 
-    /// Writes the print PDF to a private temporary file and opens it in the system's PDF viewer.
+    /// Announces a print job's outcome once the spooler has answered: sent, or why not.
     #[cfg(not(target_arch = "wasm32"))]
-    fn print_preview(&mut self, mut params: Value) -> bool {
-        let Some(title) = self.session.active().map(|d| d.title()) else {
-            return false;
-        };
-        let title: String = title.chars().map(|c| if c.is_alphanumeric() || matches!(c, ' ' | '-') { c } else { '_' }).collect();
-        let preview_path = match self.print_previews.create("slideswaraq-print", &format!("{title} (print).pdf")) {
-            Ok(path) => path,
-            Err(e) => {
-                self.set_status(format!("Couldn't create a private print preview: {e}"));
-                return false;
-            }
-        };
-        let path = preview_path.to_string_lossy().to_string();
-        if let Some(o) = params.as_object_mut() {
-            o.insert("path".into(), json!(path));
-            o.insert("format".into(), json!("pdf"));
-        }
-        match self.run("file.export", params) {
-            Ok(_) => {
-                self.open_url(&format!("file:///{}", path.replace('\\', "/").trim_start_matches('/')));
-                self.set_status("Opened the presentation as a PDF to print");
-                true
-            }
-            Err(_) => {
-                self.print_previews.discard(&preview_path);
-                false
-            }
+    pub(crate) fn poll_printing(&mut self, ctx: &egui::Context) {
+        match self.printing.poll(ctx) {
+            Some(Ok(line)) => self.set_status(line),
+            Some(Err(reason)) => self.notify(reason),
+            None => {}
         }
     }
 

@@ -44,6 +44,8 @@ pub mod platform;
 pub mod presenter;
 /// Presenter content shared with the browser popup.
 pub mod presenter_view;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod printing;
 pub mod ribbon;
 pub mod settings;
 pub mod show;
@@ -252,8 +254,9 @@ pub struct SlideApp {
     before_quit: Option<Box<dyn FnOnce() -> bool>>,
     /// The title bar's update control: what it shows, and whether it was pressed.
     update_control: UpdateControl,
+    /// File › Print: the printer controls and the jobs sent to the system spooler.
     #[cfg(not(target_arch = "wasm32"))]
-    print_previews: waraq::platform::temp::TempFiles,
+    pub printing: printing::Printing,
     #[cfg(not(target_arch = "wasm32"))]
     updates_rt: updates_ui::Runtime,
     /// Selection pane: folded groups and the Shift-run anchor.
