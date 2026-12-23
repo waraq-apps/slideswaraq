@@ -342,7 +342,7 @@ pub(super) fn style_grid(
         let label = styles.iter().find(|(key, _)| key == id).map(|(_, label)| label.clone()).unwrap_or_default();
         let id = id.clone();
         let paint = &paint;
-        Tile::new(label).thumb(aspect, move |cx, rect| paint(cx, rect, &id))
+        Tile::new(crate::i18n::tc("Picture style", &label).to_string()).thumb(aspect, move |cx, rect| paint(cx, rect, &id))
     });
     let mut picked = None;
     for event in out.response.events {

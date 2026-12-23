@@ -72,7 +72,7 @@ pub(crate) fn transitions(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             let mut more = |ui: &mut Ui, cx: &mut BodyCx<'_>| {
                 if let Some(i) = grid_pick(
                     ui,
-                    TileGrid::new("Transitions").groups(&groups).card_columns(8).thumb_size(ThumbSize::Large),
+                    TileGrid::new(tl!("Transitions")).groups(&groups).card_columns(8).thumb_size(ThumbSize::Large),
                     all.len(),
                     more_selected,
                     |i| {
@@ -128,7 +128,7 @@ pub(crate) fn transitions(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
 fn sound(app: &mut SlideApp, ui: &mut Ui, cur: Option<&slideswaraq_model::Transition>) {
     let stop = cur.is_some_and(|t| t.stop_sound);
     let has_sound = cur.is_some_and(|t| t.sound.is_some());
-    let name = cur
+    let name = cur
         .and_then(|t| t.sound)
         .and_then(|m| app.session.active().and_then(|d| d.doc.media(m).map(|item| item.name.trim_end_matches(".wav").to_string())))
         .unwrap_or_else(|| if stop { tl!("[Stop Previous Sound]").into() } else { tl!("[No Sound]").into() });

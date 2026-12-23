@@ -18,6 +18,7 @@ LATIN = re.compile(r"[A-Za-z]")
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     gate = pathlib.Path(sys.argv[1])

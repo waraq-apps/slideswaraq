@@ -110,7 +110,7 @@ pub(crate) fn smartart_gallery(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<
     }
     let source = waraq::behavior::keyed(&layouts, |(kind, _)| *kind).with_text(|(_, label)| (*label).into());
     let selected = layouts.iter().find(|(kind, _)| *kind == current).map(|(kind, _)| waraq::behavior::Selection::single(*kind)).unwrap_or_default();
-    let out = TileGrid::new("Diagram layouts")
+    let out = TileGrid::new(tl!("Diagram layouts"))
         .id_salt(cmd)
         .card_columns(4)
         .aspect(DIAGRAM_TILE_ASPECT)
@@ -131,7 +131,7 @@ pub(crate) fn smartart_gallery(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<
             item.tip(move |ui| {
                 preview.show(ui);
             });
-            Tile::new(label).picture(ThumbAspect::new(96, 60), Picture::rendered("", pictures.key(kind, false), &thumbs, &pictures).checker(false))
+            Tile::new(crate::i18n::tc("Diagram", label).to_string()).picture(ThumbAspect::new(96, 60), Picture::rendered("", pictures.key(kind, false), &thumbs, &pictures).checker(false))
         });
     if let Some(kind) = activated(&out.response.events) {
         let mut args = extra;
@@ -182,7 +182,7 @@ pub fn shapes_gallery(ui: &mut Ui, cx: &mut BodyCx<'_>) -> Option<&'static str> 
                 tiles.push((*name, *label, IconSpec::glyph(glyph)));
             }
         }
-        groups.push(TileGroup::new(cat.label(), start, tiles.len() - start, cat.label()));
+        groups.push(TileGroup::new(cat.label(), start, tiles.len() - start, crate::i18n::tc("Shape", cat.label())));
     }
     let source = waraq::behavior::keyed(&tiles, |(name, _, _)| *name).with_text(|(_, label, _)| (*label).into());
     let out = TileGrid::new(tl!("Shapes"))
@@ -195,7 +195,7 @@ pub fn shapes_gallery(ui: &mut Ui, cx: &mut BodyCx<'_>) -> Option<&'static str> 
         .slow_click_rename(false)
         .max_rows(16)
         .show_items(ui, &source, &mut |name, _| match tiles.iter().find(|(key, _, _)| key == name) {
-            Some((_, label, icon)) => Tile::new(*label).icon(icon.clone()),
+            Some((_, label, icon)) => Tile::new(crate::i18n::tc("Shape", label).to_string()).icon(icon.clone()),
             None => Tile::new(*name),
         });
     let picked = activated(&out.response.events);
@@ -448,7 +448,7 @@ pub(super) fn quick_styles(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>)
         .show_items(ui, &source, &mut |index, _| {
             let row = index / slots.len();
             let c = theme::to_color32(sc.get(slots[index % slots.len()]));
-            Tile::new(format!("Quick Style {}", index + 1)).thumb(ThumbAspect::new(40, 26), move |cx, rect| {
+            Tile::new(crate::i18n::fmt(tl!("Quick Style {n}"), &[("n", &(index + 1).to_string())])).thumb(ThumbAspect::new(40, 26), move |cx, rect| {
                 let (fill, stroke, text) = match row {
                     0 => (Color32::WHITE, c, Color32::BLACK),
                     2 => (c.gamma_multiply(0.35).to_opaque().lerp_to_gamma(Color32::WHITE, 0.6), Color32::TRANSPARENT, c),
@@ -494,7 +494,7 @@ pub(crate) fn layout_gallery(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_
     let thumbs = thumb_source::thumbnails(ui.ctx());
     let pictures = DeckThumbs::new(doc.clone(), app.ui.grayscale);
     let source = waraq::behavior::keyed(layouts, |layout| layout.id).with_text(|layout| layout.name.as_str().into());
-    let out = TileGrid::new("Slide layouts")
+    let out = TileGrid::new(tl!("Slide layouts"))
         .id_salt(cmd)
         .natural_height(true)
         .card_columns(4)
@@ -505,7 +505,8 @@ pub(crate) fn layout_gallery(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_
         .slow_click_rename(false)
         .show_items(ui, &source, &mut |_, item| {
             let name = &layouts[item.at].name;
-            Tile::new(name.clone()).picture(
+            // A built-in layout's English name in the interface language; a name the deck gave it stays as written.
+            Tile::new(crate::i18n::tc("Layout", name).to_string()).picture(
                 ThumbAspect::new(96, 54),
                 thumb_source::picture(name.clone(), ThumbKey::Layout { master: 0, layout: Some(item.at) }, &thumbs, &pictures),
             )

@@ -2,6 +2,8 @@ use super::{Icon, SlideApp, states};
 use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
 use waraq::ui::buttons::{Arrangement, Button, ToggleButton};
 use waraq::ui::contract::{Props as _, Show as _, TooltipSpec};
+use waraq::ui::primitives::{IconMark, IconSpec};
+use waraq::ui::style::DataColor;
 use slideswaraq_engine::ToolKind;
 use serde_json::json;
 
@@ -34,7 +36,15 @@ pub(crate) fn draw(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
     });
     row.group(RibbonGroup::new("pens", tl!("Pens"), Icon::Pen.id().into()), |ui| {
         for (icon, label, kind) in pens() {
-            ToggleButton::command(states::tool_ref(&kind, false)).label(tl!(label)).icon(icon.id()).arrangement(Arrangement::Stacked).show(ui);
+            // One shared pen icon per kind; the bar under it shows the ink colour, as the font colour button does.
+            let ToolKind::Ink { color, .. } = &kind else { continue };
+            let mark = IconMark::weighted_bar(DataColor::new(crate::theme::to_color32(*color)), 3.0);
+            ToggleButton::command(states::tool_ref(&kind, false))
+                // Pen names under their own context, so each stays one line and the group lines up with its neighbours.
+                .label(crate::i18n::tc("Pen", label))
+                .icon(IconSpec::from(icon.id()).with_mark(mark))
+                .arrangement(Arrangement::Stacked)
+                .show(ui);
         }
     });
     row.group(RibbonGroup::new("convert", tl!("Convert"), Icon::InkToShape.id().into()), |ui| {

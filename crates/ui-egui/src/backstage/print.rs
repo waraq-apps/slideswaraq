@@ -339,7 +339,7 @@ pub(super) fn export(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: 
                 Text::new(format!("• {}", tl!("Opens on any device with a PDF viewer"))).show(ui);
                 Text::new(format!("• {}", tl!("The presentation keeps its own file"))).show(ui);
                 Checkbox::new(Bind::bound(&mut bs.pdf_hidden)).label(tl!("Include hidden slides")).show(ui);
-                if Button::new("Create PDF").icon(Icon::File.id()).arrangement(Arrangement::Stacked).show(ui).clicked() {
+                if Button::new(tl!("Create PDF")).icon(Icon::File.id()).arrangement(Arrangement::Stacked).show(ui).clicked() {
                     app.export_as("pdf", json!({"includeHidden": bs.pdf_hidden}));
                 }
             }
@@ -360,7 +360,7 @@ pub(super) fn export(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: 
                 Field::new(tl!("Slides per page")).show(ui, |ui, _| {
                     Select::new(tl!("Slides per page"), Bind::bound(&mut bs.handouts_per_page), &entries).show(ui);
                 });
-                if Button::new("Create Handouts").icon(Icon::Notes.id()).arrangement(Arrangement::Stacked).show(ui).clicked() {
+                if Button::new(tl!("Create Handouts")).icon(Icon::Notes.id()).arrangement(Arrangement::Stacked).show(ui).clicked() {
                     app.export_as("pdf", json!({"layout": "handouts", "perPage": bs.handouts_per_page}));
                 }
             }
@@ -376,7 +376,7 @@ pub(super) fn export(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: 
                         .tooltip(tl!("Leave the slide background out: only what is on the slide is drawn"))
                         .show(ui);
                 }
-                if Button::new("Save As")
+                if Button::new(tl!("Save As"))
                     .icon(Icon::SaveAs.id())
                     .arrangement(Arrangement::Stacked)
                     .enabled(types.iter().any(|entry| entry.0 == bs.file_type))

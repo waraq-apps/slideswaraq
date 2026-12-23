@@ -142,7 +142,7 @@ pub(crate) fn shape_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             SplitButton::<String>::command(
                 command,
                 SplitMenu::Body(Box::new(|ui, cx| {
-                    if let Some(pick) = color_menu(app, ui, cx, "ribbon.shapeFormat.shapeFill", Some("No Fill")) {
+                    if let Some(pick) = color_menu(app, ui, cx, "ribbon.shapeFormat.shapeFill", Some(tl!("No Fill"))) {
                         apply_fill(app, pick);
                     }
                     MenuItem::command(CommandRef::with_params("view.pane", json!({"pane": "format", "tab": "fill"})))
@@ -198,7 +198,7 @@ pub(crate) fn shape_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 .popup(PopupKind::Menu)
                 .show(ui);
             Menu::new(tl!("Text Outline")).opened_by(&response.response, Trigger::Click).show(ui, |ui, cx| {
-                if let Some(pick) = color_menu(app, ui, cx, "ribbon.shapeFormat.textOutline", Some("No Outline")) {
+                if let Some(pick) = color_menu(app, ui, cx, "ribbon.shapeFormat.textOutline", Some(tl!("No Outline"))) {
                     apply_text_color(app, "format.textOutline", pick);
                 }
             });
@@ -218,9 +218,9 @@ pub(crate) fn shape_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                     .chain(slideswaraq_geom::warp::CATALOG.iter().filter(|p| !slideswaraq_geom::warp::is_follow(p.id)).map(|p| (p.id, p.label)))
                     .collect();
                 MenuItem::heading(tl!("Follow Path")).show(ui);
-                warp_grid(app, ui, cx, "Follow Path transforms", &follow, false);
+                warp_grid(app, ui, cx, tl!("Follow Path transforms"), &follow, false);
                 MenuItem::heading(tl!("Warp")).show(ui);
-                warp_grid(app, ui, cx, "Warp transforms", &warp, true);
+                warp_grid(app, ui, cx, tl!("Warp transforms"), &warp, true);
             });
         });
     });
@@ -266,7 +266,7 @@ fn warp_grid(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>, label: &str, 
     let output = grid.show_items(ui, &source, &mut |id, _| {
         let name = presets.iter().find(|(key, _)| key == id).map_or(*id, |(_, name)| *name);
         let preset = (*id != "none").then_some(*id);
-        Tile::new(name).thumb(ThumbAspect::new(34, 28), move |cx, rect| {
+        Tile::new(crate::i18n::tc("Warp", name).to_string()).thumb(ThumbAspect::new(34, 28), move |cx, rect| {
             paint_warp_icon(&cx.painter, rect.shrink(4.0), preset, cx.ink());
         })
     });

@@ -380,3 +380,375 @@ Chart sample	Fri	الجمعة
 Chart sample	High	الأعلى
 Chart sample	Low	الأدنى
 Chart sample	Close	الإغلاق
+# Names the Arabic menus showed in English in the 0.20.13 gate: shapes, diagram layouts, icons, layouts, text warps, recolours, themes.
+	Vertical Bullet List	قائمة نقطية رأسية
+	Basic Block List	قائمة كتل أساسية
+	Horizontal Bullet List	قائمة نقطية أفقية
+	Basic Chevron Process	عملية أساسية بأسهم شيفرون
+	Vertical Process	عملية رأسية
+	Step Up Process	عملية متدرجة لأعلى
+	Block Cycle	دورة كتل
+	Basic Radial	شعاعي أساسي
+	Basic Pyramid	هرم أساسي
+	Inverted Pyramid	هرم مقلوب
+	Basic Matrix	مصفوفة أساسية
+	Titled Matrix	مصفوفة بعنوان
+	Vertical Picture List	قائمة صور رأسية
+	Picture Caption List	قائمة صور مع تسميات توضيحية
+	Picture Accent Process	عملية صور مميزة
+	Horizontal Picture List	قائمة صور أفقية
+	Basic Timeline	مخطط زمني أساسي
+	Basic Venn	مخطط فن أساسي
+	Basic Target	هدف أساسي
+	Text Cycle	دورة نصية
+	Continuous Cycle	دورة مستمرة
+	Horizontal Hierarchy	تسلسل هرمي أفقي
+	Grid Matrix	مصفوفة شبكية
+	Gear	ترس
+	Segmented Cycle	دورة مقسمة
+	Multidirectional Cycle	دورة متعددة الاتجاهات
+	Organization Chart	مخطط هيكلي
+	Half Circle Organization Chart	مخطط هيكلي نصف دائري
+	Cycle Matrix	مصفوفة دورية
+	Segmented Pyramid	هرم مقسم
+	Basic Pie	دائري أساسي
+	Name and Title Organization Chart	مخطط هيكلي بالاسم والمسمى الوظيفي
+	Vertical Box List	قائمة مربعات رأسية
+	Trapezoid List	قائمة شبه منحرف
+	Table List	قائمة جدولية
+	Accent Process	عملية مميزة
+	Continuous Block Process	عملية كتل مستمرة
+	Basic Bending Process	عملية أساسية منحنية
+	Linear Venn	مخطط فن خطي
+	Stacked Venn	مخطط فن متراكب
+	Nested Target	هدف متداخل
+	Alert	تنبيه
+	Arrow down	سهم لأسفل
+	Arrow left	سهم لليسار
+	Arrow right	سهم لليمين
+	Arrow up	سهم لأعلى
+	Attachment	مرفق
+	Award	جائزة
+	Bar chart	مخطط شريطي
+	Bell	جرس
+	Bolt	صاعقة
+	Bookmark	إشارة مرجعية
+	Briefcase	حقيبة
+	Building	مبنى
+	Calendar	تقويم
+	Check	علامة صح
+	Check circle	علامة صح في دائرة
+	Chevron	شيفرون
+	Clapperboard	لوح تصوير
+	Cloud	سحابة
+	Column chart	مخطط عمودي
+	Communication	تواصل
+	Compass	بوصلة
+	Flag	علم
+	Globe	كرة أرضية
+	Hourglass	ساعة رملية
+	Idea	فكرة
+	Key	مفتاح
+	Mail	بريد
+	Marks	علامات
+	Megaphone	مكبر صوت
+	Mention	إشارة
+	Message	رسالة
+	Minus	ناقص
+	Moon	قمر
+	Music	موسيقى
+	People	أشخاص
+	Phone	هاتف
+	Pie chart	مخطط دائري
+	Pin	دبوس
+	Places	أماكن
+	Presentation	عرض تقديمي
+	Sun	شمس
+	Thumbs up	إعجاب
+	Timer	مؤقت
+	Trend	اتجاه
+	Users	مستخدمون
+	Title Slide	شريحة عنوان
+	Title and Content	عنوان ومحتوى
+	Section Header	رأس المقطع
+	Two Content	محتوى مزدوج
+	Title Only	عنوان فقط
+	Blank	فارغ
+	Content with Caption	محتوى مع تسمية توضيحية
+	Picture with Caption	صورة مع تسمية توضيحية
+	Title and Vertical Text	عنوان ونص رأسي
+	Vertical Title and Text	عنوان ونص رأسيان
+	Rectangles	مستطيلات
+	Basic Shapes	أشكال أساسية
+	Block Arrows	أسهم كتلية
+	Equation Shapes	أشكال المعادلات
+	Flowchart	مخطط انسيابي
+	Stars and Banners	نجوم وشعارات
+	Callouts	وسائل الشرح
+	Action Buttons	أزرار الإجراءات
+	Freeform: Shape	شكل حر: شكل
+	Freeform: Scribble	شكل حر: خربشة
+	Follow Path transforms	تحويلات تتبع المسار
+	Warp transforms	تحويلات الالتواء
+	Zoom destinations	وجهات التكبير
+	Diagram layouts	تخطيطات الرسم التخطيطي
+	Slide layouts	تخطيطات الشرائح
+	Quick Style {n}	نمط سريع {n}
+	1 Column	عمود واحد
+	2 Columns	عمودان
+	3 Columns	ثلاثة أعمدة
+	Cell Margins	هوامش الخلية
+	Pen Weight	سمك القلم
+	Pen Style	نمط القلم
+	Pen Color	لون القلم
+	Text color 2 Dark	لون النص 2 داكن
+	Text color 2 Light	لون النص 2 فاتح
+	Accent color 1 Dark	لون التمييز 1 داكن
+	Accent color 1 Light	لون التمييز 1 فاتح
+	Accent color 2 Dark	لون التمييز 2 داكن
+	Accent color 2 Light	لون التمييز 2 فاتح
+	Accent color 3 Dark	لون التمييز 3 داكن
+	Accent color 3 Light	لون التمييز 3 فاتح
+	Accent color 4 Dark	لون التمييز 4 داكن
+	Accent color 4 Light	لون التمييز 4 فاتح
+	Accent color 5 Dark	لون التمييز 5 داكن
+	Accent color 5 Light	لون التمييز 5 فاتح
+	Accent color 6 Dark	لون التمييز 6 داكن
+	Accent color 6 Light	لون التمييز 6 فاتح
+	Sepia	بني داكن
+	Washout	باهت
+	Black and White: 25%	أبيض وأسود: 25%
+	Black and White: 50%	أبيض وأسود: 50%
+	Black and White: 75%	أبيض وأسود: 75%
+	Connector: Elbow	موصل: مرفقي
+	Connector: Curved	موصل: منحني
+	Connector: Elbow (one bend)	موصل: مرفقي (انحناءة واحدة)
+	Line: Rising	خط: صاعد
+	Rectangle: Rounded Corners	مستطيل: زوايا مستديرة
+	Rectangle: Single Corner Snipped	مستطيل: زاوية واحدة مقطوعة
+	Rectangle: Top Corners Snipped	مستطيل: زاويتان علويتان مقطوعتان
+	Rectangle: Diagonal Corners Snipped	مستطيل: زاويتان متقابلتان مقطوعتان
+	Rectangle: Top Corners One Rounded and One Snipped	مستطيل: زاويتان علويتان إحداهما مستديرة والأخرى مقطوعة
+	Rectangle: Single Corner Rounded	مستطيل: زاوية واحدة مستديرة
+	Rectangle: Top Corners Rounded	مستطيل: زاويتان علويتان مستديرتان
+	Rectangle: Diagonal Corners Rounded	مستطيل: زاويتان متقابلتان مستديرتان
+	Isosceles Triangle	مثلث متساوي الساقين
+	Trapezoid: Uneven Sides	شبه منحرف: أضلاع غير متساوية
+	Regular Pentagon	خماسي منتظم
+	Heptagon	سباعي
+	Decagon	عشاري
+	Dodecagon	اثنا عشري
+	Partial Circle	دائرة جزئية
+	Quarter Wedge	ربع إسفين
+	Chord	وتر
+	Corner Tabs: Triangles	ألسنة زوايا: مثلثات
+	Corner Tabs: Squares	ألسنة زوايا: مربعات
+	Corner Tabs: Quarter Circles	ألسنة زوايا: أرباع دوائر
+	Half Frame	نصف إطار
+	L-Shape	شكل L
+	Diagonal Stripe	شريط قطري
+	Plaque	لوحة
+	Cylinder	أسطوانة
+	Donut	حلقة
+	"Not Allowed" Symbol	رمز "غير مسموح"
+	Block Arc	قوس كتلي
+	Folded Corner	زاوية مطوية
+	Smiley Face	وجه مبتسم
+	Lightning Bolt	صاعقة برق
+	Gear: 6 Teeth	ترس: 6 أسنان
+	Gear: 9 Teeth	ترس: 9 أسنان
+	Double Bracket	قوس مزدوج
+	Double Brace	قوس معقوف مزدوج
+	Left Bracket	قوس أيسر
+	Right Bracket	قوس أيمن
+	Left Brace	قوس معقوف أيسر
+	Right Brace	قوس معقوف أيمن
+	Chart Marker: Cross Lines	علامة مخطط: خطوط متقاطعة
+	Chart Marker: Star Lines	علامة مخطط: خطوط نجمية
+	Chart Marker: Plus Lines	علامة مخطط: خطوط زائد
+	Arrow: Right	سهم: لليمين
+	Arrow: Left	سهم: لليسار
+	Arrow: Up	سهم: لأعلى
+	Arrow: Down	سهم: لأسفل
+	Arrow: Left-Right	سهم: لليسار واليمين
+	Arrow: Up-Down	سهم: لأعلى ولأسفل
+	Arrow: Quad	سهم: رباعي
+	Arrow: Left-Right-Up	سهم: لليسار واليمين ولأعلى
+	Arrow: Bent	سهم: منحنٍ
+	Arrow: U-Turn	سهم: استدارة
+	Arrow: Curved Right	سهم: منحنٍ لليمين
+	Arrow: Curved Left	سهم: منحنٍ لليسار
+	Arrow: Curved Up	سهم: منحنٍ لأعلى
+	Arrow: Curved Down	سهم: منحنٍ لأسفل
+	Arrow: Left-Up	سهم: لليسار ولأعلى
+	Arrow: Bent-Up	سهم: منحنٍ لأعلى بزاوية
+	Arrow: Striped Right	سهم: مخطط لليمين
+	Arrow: Notched Right	سهم: محزز لليمين
+	Arrow: Pentagon	سهم: خماسي
+	Arrow: Chevron	سهم: شيفرون
+	Arrow: Circular	سهم: دائري
+	Arrow: Circular Counter-clockwise	سهم: دائري عكس عقارب الساعة
+	Arrow: Circular Two-headed	سهم: دائري برأسين
+	Arrow: Swoosh	سهم: انسيابي
+	Callout: Right Arrow	وسيلة شرح: سهم لليمين
+	Callout: Down Arrow	وسيلة شرح: سهم لأسفل
+	Callout: Left Arrow	وسيلة شرح: سهم لليسار
+	Callout: Up Arrow	وسيلة شرح: سهم لأعلى
+	Callout: Left-Right Arrow	وسيلة شرح: سهم لليسار واليمين
+	Callout: Up-Down Arrow	وسيلة شرح: سهم لأعلى ولأسفل
+	Callout: Quad Arrow	وسيلة شرح: سهم رباعي
+	Plus Sign	علامة زائد
+	Minus Sign	علامة ناقص
+	Multiplication Sign	علامة ضرب
+	Division Sign	علامة قسمة
+	Equals	يساوي
+	Not Equal	لا يساوي
+	Flowchart: Process	مخطط انسيابي: عملية
+	Flowchart: Alternate Process	مخطط انسيابي: عملية بديلة
+	Flowchart: Decision	مخطط انسيابي: قرار
+	Flowchart: Data	مخطط انسيابي: بيانات
+	Flowchart: Predefined Process	مخطط انسيابي: عملية معرفة مسبقًا
+	Flowchart: Internal Storage	مخطط انسيابي: تخزين داخلي
+	Flowchart: Document	مخطط انسيابي: مستند
+	Flowchart: Multidocument	مخطط انسيابي: مستندات متعددة
+	Flowchart: Terminator	مخطط انسيابي: محطة طرفية
+	Flowchart: Preparation	مخطط انسيابي: تحضير
+	Flowchart: Manual Input	مخطط انسيابي: إدخال يدوي
+	Flowchart: Manual Operation	مخطط انسيابي: عملية يدوية
+	Flowchart: Connector	مخطط انسيابي: موصل
+	Flowchart: Off-page Connector	مخطط انسيابي: موصل خارج الصفحة
+	Flowchart: Card	مخطط انسيابي: بطاقة
+	Flowchart: Punched Tape	مخطط انسيابي: شريط مثقوب
+	Flowchart: Summing Junction	مخطط انسيابي: نقطة جمع
+	Flowchart: Or	مخطط انسيابي: أو
+	Flowchart: Collate	مخطط انسيابي: ترتيب
+	Flowchart: Sort	مخطط انسيابي: فرز
+	Flowchart: Extract	مخطط انسيابي: استخراج
+	Flowchart: Merge	مخطط انسيابي: دمج
+	Flowchart: Stored Data	مخطط انسيابي: بيانات مخزنة
+	Flowchart: Delay	مخطط انسيابي: تأخير
+	Flowchart: Sequential Access Storage	مخطط انسيابي: تخزين وصول تسلسلي
+	Flowchart: Magnetic Disk	مخطط انسيابي: قرص مغناطيسي
+	Flowchart: Direct Access Storage	مخطط انسيابي: تخزين وصول مباشر
+	Flowchart: Display	مخطط انسيابي: عرض
+	Flowchart: Offline Storage	مخطط انسيابي: تخزين غير متصل
+	Explosion: 8 Points	انفجار: 8 نقاط
+	Explosion: 14 Points	انفجار: 14 نقطة
+	Star: 4 Points	نجمة: 4 نقاط
+	Star: 5 Points	نجمة: 5 نقاط
+	Star: 6 Points	نجمة: 6 نقاط
+	Star: 7 Points	نجمة: 7 نقاط
+	Star: 8 Points	نجمة: 8 نقاط
+	Star: 10 Points	نجمة: 10 نقاط
+	Star: 12 Points	نجمة: 12 نقطة
+	Star: 16 Points	نجمة: 16 نقطة
+	Star: 24 Points	نجمة: 24 نقطة
+	Star: 32 Points	نجمة: 32 نقطة
+	Ribbon: Tilted Up	شريط: مائل لأعلى
+	Ribbon: Tilted Down	شريط: مائل لأسفل
+	Ribbon: Curved and Tilted Up	شريط: منحنٍ ومائل لأعلى
+	Ribbon: Curved and Tilted Down	شريط: منحنٍ ومائل لأسفل
+	Ribbon: Left-Right Fold	شريط: مطوي يسارًا ويمينًا
+	Scroll: Vertical	لفافة: رأسية
+	Scroll: Horizontal	لفافة: أفقية
+	Double Wave	موجة مزدوجة
+	Speech Bubble: Rectangle	فقاعة كلام: مستطيل
+	Speech Bubble: Rectangle with Corners Rounded	فقاعة كلام: مستطيل بزوايا مستديرة
+	Speech Bubble: Oval	فقاعة كلام: بيضاوي
+	Thought Bubble: Cloud	فقاعة تفكير: سحابة
+	Callout: Line	وسيلة شرح: خط
+	Callout: Bent Line	وسيلة شرح: خط منحنٍ
+	Callout: Double Bent Line	وسيلة شرح: خط منحنٍ مزدوج
+	Callout: Line with Accent Bar	وسيلة شرح: خط مع شريط تمييز
+	Callout: Bent Line with Accent Bar	وسيلة شرح: خط منحنٍ مع شريط تمييز
+	Callout: Double Bent Line with Accent Bar	وسيلة شرح: خط منحنٍ مزدوج مع شريط تمييز
+	Callout: Line with No Border	وسيلة شرح: خط بلا حد
+	Callout: Bent Line with No Border	وسيلة شرح: خط منحنٍ بلا حد
+	Callout: Double Bent Line with No Border	وسيلة شرح: خط منحنٍ مزدوج بلا حد
+	Callout: Line with Border and Accent Bar	وسيلة شرح: خط مع حد وشريط تمييز
+	Callout: Bent Line with Border and Accent Bar	وسيلة شرح: خط منحنٍ مع حد وشريط تمييز
+	Action Button: Go Back or Previous	زر إجراء: الرجوع أو السابق
+	Action Button: Go Forward or Next	زر إجراء: التقدم أو التالي
+	Action Button: Go to Beginning	زر إجراء: الانتقال إلى البداية
+	Action Button: Go to End	زر إجراء: الانتقال إلى النهاية
+	Action Button: Go Home	زر إجراء: الصفحة الرئيسية
+	Action Button: Get Information	زر إجراء: الحصول على معلومات
+	Action Button: Go Back	زر إجراء: الرجوع
+	Action Button: Video	زر إجراء: فيديو
+	Action Button: Document	زر إجراء: مستند
+	Action Button: Sound	زر إجراء: صوت
+	Action Button: Help	زر إجراء: تعليمات
+	Action Button: Custom	زر إجراء: مخصص
+	Ocean	محيط
+	Berry	توت
+	Geometric	هندسي
+	Editorial	تحريري
+	Humanist	إنساني
+	Friendly	ودود
+	Neutral	محايد
+	Office Compatible	متوافق مع الملفات الشائعة
+	Crisp	حاد
+	Lift	مرفوع
+	Plain	بسيط
+	Arch Up	قوس لأعلى
+	Arch Down	قوس لأسفل
+	Button	زر
+	Inverted Triangle	مثلث مقلوب
+	Inverted Chevron	شيفرون مقلوب
+	Ring Inside	حلقة داخلية
+	Ring Outside	حلقة خارجية
+	Arch Up Pour	قوس لأعلى ممتلئ
+	Arch Down Pour	قوس لأسفل ممتلئ
+	Circle Pour	دائرة ممتلئة
+	Button Pour	زر ممتلئ
+	Curve Up	منحنٍ لأعلى
+	Curve Down	منحنٍ لأسفل
+	Can Up	علبة لأعلى
+	Can Down	علبة لأسفل
+	Wave 1	موجة 1
+	Wave 2	موجة 2
+	Double Wave 1	موجة مزدوجة 1
+	Wave 4	موجة 4
+	Deflate	تفريغ
+	Inflate Bottom	انتفاخ سفلي
+	Deflate Bottom	تفريغ سفلي
+	Inflate Top	انتفاخ علوي
+	Deflate Top	تفريغ علوي
+	Deflate Inflate	تفريغ ثم انتفاخ
+	Deflate Inflate Deflate	تفريغ ثم انتفاخ ثم تفريغ
+	Fade Right	تلاشٍ لليمين
+	Fade Left	تلاشٍ لليسار
+	Fade Up	تلاشٍ لأعلى
+	Fade Down	تلاشٍ لأسفل
+	Slant Up	ميل لأعلى
+	Slant Down	ميل لأسفل
+	Cascade Up	تتالٍ لأعلى
+	Cascade Down	تتالٍ لأسفل
+Action button	back	الرجوع أو السابق
+Action button	forward	التقدم أو التالي
+Action button	beginning	البداية
+Action button	end	النهاية
+Action button	home	الصفحة الرئيسية
+Action button	information	معلومات
+Action button	return	العودة
+Action button	movie	فيديو
+Action button	document	مستند
+Action button	sound	صوت
+Action button	help	تعليمات
+Action button	custom	مخصص
+	Pens	الأقلام
+	More Colors…	ألوان إضافية…
+	Align text to the top of the cell	محاذاة النص إلى أعلى الخلية
+	Align text to the center of the cell	محاذاة النص إلى وسط الخلية
+	Align text to the bottom of the cell	محاذاة النص إلى أسفل الخلية
+	Decorative Text styles	أنماط النص الزخرفي
+	Sample deck: Northern Lights	الأضواء الشمالية
+Pen	Highlighter	قلم تمييز
+	Cycle	دورة
+	Matrix	مصفوفة
+	Process	عملية
+	Relationship	علاقة
+	Forest	غابة
+	Dark Blue	أزرق داكن
+	Dark Red	أحمر داكن
+	Light Green	أخضر فاتح

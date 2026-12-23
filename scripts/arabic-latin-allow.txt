@@ -8,3 +8,13 @@
 .*SlidesWaraq \(PPTX\).*
 # Numbers with units.
 [\d.,\s]*(pt|px|cm|mm|in|%)
+# Keyboard shortcuts.
+((Ctrl|Shift|Alt|Win)\+)+.+
+# Colour values.
+[#][0-9A-Fa-f]{6}
+# Numbering samples (Latin letters and Roman numerals are the formats themselves).
+(A\. B\. C\.|a\. b\. c\.|a\) b\) c\)|I\. II\. III\.|i\. ii\. iii\.)
+# The S-curve motion path names its shape with the letter S.
+منحنى S [٠-٩0-9]+
+# A font pair named by its two fonts.
+Times / Arial
