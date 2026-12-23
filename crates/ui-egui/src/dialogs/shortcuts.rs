@@ -78,7 +78,10 @@ impl StackDialog for ShortcutsDlg {
         let Some(keymap) = self.keymap.as_mut() else {
             return Some(DialogResult::Cancel);
         };
-        let options = Options::default();
+        // A moderate size, not the whole window's height: the table scrolls, the user can still resize.
+        let room = ui.ctx().content_rect().size();
+        let mut options = Options::default();
+        options.size = Some(egui::vec2(720.0_f32.min(room.x * 0.9), 560.0_f32.min(room.y * 0.85)));
         let shown = ShortcutsDialog::new(keymap).options(&options).show(ui, &mut self.state);
         match shown.outcome {
             Some(Outcome::Changed) => {

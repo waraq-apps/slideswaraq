@@ -127,23 +127,24 @@ pub(crate) fn table_design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .show(ui);
         Menu::new(tl!("Borders")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
             let pen = app.table_pen.clone();
-            for (label, which) in [
-                ("No Border", "none"),
-                ("All Borders", "all"),
-                ("Outside Borders", "outside"),
-                ("Inside Borders", "inside"),
-                ("Top Border", "top"),
-                ("Bottom Border", "bottom"),
-                ("Left Border", "left"),
-                ("Right Border", "right"),
-                ("Inside Horizontal Border", "insideH"),
-                ("Inside Vertical Border", "insideV"),
-                ("Diagonal Down Border", "diagDown"),
-                ("Diagonal Up Border", "diagUp"),
+            // Each border command shows its own drawing from the shared set.
+            for (label, which, icon) in [
+                ("No Border", "none", Icon::BorderNone),
+                ("All Borders", "all", Icon::BorderAll),
+                ("Outside Borders", "outside", Icon::BorderOutside),
+                ("Inside Borders", "inside", Icon::BorderInside),
+                ("Top Border", "top", Icon::BorderTop),
+                ("Bottom Border", "bottom", Icon::BorderBottom),
+                ("Left Border", "left", Icon::BorderLeft),
+                ("Right Border", "right", Icon::BorderRight),
+                ("Inside Horizontal Border", "insideH", Icon::BorderInsideH),
+                ("Inside Vertical Border", "insideV", Icon::BorderInsideV),
+                ("Diagonal Down Border", "diagDown", Icon::BorderDiagDown),
+                ("Diagonal Up Border", "diagUp", Icon::BorderDiagUp),
             ] {
                 let mut params = pen.clone();
                 params["which"] = json!(which);
-                if MenuItem::command(CommandRef::with_params("table.borders", params)).icon(Icon::Borders.id()).label(tl!(label)).show(ui).ran {
+                if MenuItem::command(CommandRef::with_params("table.borders", params)).icon(icon.id()).label(tl!(label)).show(ui).ran {
                     cx.request_close();
                 }
             }

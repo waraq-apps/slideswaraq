@@ -143,7 +143,11 @@ fn show_tiles(app: &mut SlideApp, ui: &mut Ui, label: &'static str, tiles: &[New
         let Some(tile) = tiles.get(item.at) else {
             return Tile::new("");
         };
-        let name = crate::i18n::t(&tile.label).to_string();
+        // A theme is named as the Design tab and the Colours menu name it.
+        let name = match &tile.key {
+            NewChoice::Theme(_) => crate::i18n::tc("Theme", &tile.label).to_string(),
+            _ => crate::i18n::t(&tile.label).to_string(),
+        };
         let slide = tile.deck.as_ref().and_then(|deck| deck.slides.first()).map(|slide| slide.id);
         let face = match (slide, pictures.get(item.at).and_then(Option::as_ref)) {
             (Some(slide), Some(picture)) => Tile::new(name.clone())

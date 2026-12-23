@@ -17,12 +17,19 @@ fn window(language: &str) -> Harness<'static, SlideApp> {
 
 /// The window in `language`, drawn light or dark (`None` leaves the default) at `scale` times the display's points.
 fn window_in(language: &str, dark: Option<bool>, scale: f32) -> Harness<'static, SlideApp> {
-    let mut session = Session::with_new();
-    session.execute("slide.layout", &json!({"layout": "blank"})).unwrap();
-    session
-        .execute("shape.insert", &json!({"preset": "rect", "rect": [80, 120, 800, 220], "text": "عروض ورق: مرحباً بالعالم ١٢٣ 2026\nSlidesWaraq (PPTX)"}))
-        .unwrap();
-    let mut h = harness_with(session, Services::default(), Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_pixels_per_point(scale).with_step_dt(1.0 / 60.0), |platform| {
+    window_sized(language, dark, scale, egui::vec2(1440.0, 900.0), true)
+}
+
+/// [`window_in`] at `size` points; `document` false opens no presentation (the start screen).
+fn window_sized(language: &str, dark: Option<bool>, scale: f32, size: egui::Vec2, document: bool) -> Harness<'static, SlideApp> {
+    let mut session = if document { Session::with_new() } else { Session::new() };
+    if document {
+        session.execute("slide.layout", &json!({"layout": "blank"})).unwrap();
+        session
+            .execute("shape.insert", &json!({"preset": "rect", "rect": [80, 120, 800, 220], "text": "عروض ورق: مرحباً بالعالم ١٢٣ 2026\nSlidesWaraq (PPTX)"}))
+            .unwrap();
+    }
+    let mut h = harness_with(session, Services::default(), Harness::builder().with_size(size).with_pixels_per_point(scale).with_step_dt(1.0 / 60.0), |platform| {
         platform.host = waraq::host::Host::builder(waraq::host::AppInfo { id: "slideswaraq", name: "SlidesWaraq", version: env!("CARGO_PKG_VERSION") })
             .files(Arc::new(waraq::host::ScriptedFiles::new()))
             .i18n(crate::i18n::host_i18n())
@@ -87,7 +94,7 @@ fn gate_screens() {
     let Some(dir) = std::env::var_os("SLIDESWARAQ_GATE_SCREENS").map(std::path::PathBuf::from) else { return };
     let _gpu = crate::gpu_lock::gpu_lock();
     std::fs::create_dir_all(&dir).unwrap();
-    let screens: [(&str, Option<(&str, serde_json::Value)>); 8] = [
+    let screens: [(&str, Option<(&str, serde_json::Value)>); 9] = [
         ("home", None),
         ("settings", Some(("app.preferences", json!({})))),
         ("account", Some(("app.backstage", json!({"page": "account"})))),
@@ -95,6 +102,8 @@ fn gate_screens() {
         ("save-prompt", Some(("app.dialog", json!({"id": "close"})))),
         ("info", Some(("app.backstage", json!({"page": "info"})))),
         ("new", Some(("app.backstage", json!({"page": "new"})))),
+        // File › Print: the printer list, Print and Save as PDF.
+        ("print", Some(("app.backstage", json!({"page": "print"})))),
         // The Keyboard Shortcuts editor: most of its words come from waraq-i18n (0.20.12 lost them).
         ("shortcuts", Some(("app.dialog", json!({"id": "shortcuts"})))),
     ];
@@ -133,6 +142,24 @@ fn gate_screens() {
                 h.render().unwrap().save(dir.join(format!("{combo}-settings-lower.png"))).unwrap();
             }
         }
+        // The start screen: the window with no presentation open.
+        let mut h = window_sized(language, Some(dark), scale, egui::vec2(1440.0, 900.0), false);
+        h.run_steps(5);
+        h.render().unwrap().save(dir.join(format!("{combo}-start.png"))).unwrap();
+        // The Comments pane open on two comments, one resolved.
+        let mut h = window_in(language, Some(dark), scale);
+        let comment = if language == "ar" { ["راجع الأرقام في هذه الشريحة", "تمت معالجته"] } else { ["Check the figures on this slide", "Resolved one"] };
+        for text in comment {
+            h.state_mut().run("comment.add", json!({"text": text})).unwrap();
+        }
+        h.state_mut().run("comment.resolve", json!({"index": 1, "resolved": true})).unwrap();
+        h.state_mut().run("view.pane", json!({"pane": "comments"})).unwrap();
+        h.run_steps(5);
+        h.render().unwrap().save(dir.join(format!("{combo}-comments.png"))).unwrap();
+        // A narrow window: the ribbon's groups fold and the panes share less room.
+        let mut h = window_sized(language, Some(dark), scale, egui::vec2(820.0, 700.0), true);
+        h.run_steps(5);
+        h.render().unwrap().save(dir.join(format!("{combo}-narrow.png"))).unwrap();
         // Every ribbon tab, the selected shape's contextual tabs included: every icon of the set at the ribbon's sizes.
         let probe = window_in(language, Some(dark), scale);
         let tabs = crate::ribbon::tab_ids(probe.state());
@@ -277,7 +304,12 @@ fn menu_screens(dir: &std::path::Path, combo: &str, language: &str, dark: bool, 
     let open = |language: &str, object: &Option<(&str, serde_json::Value)>| {
         let mut h = window_in(language, Some(dark), scale);
         if let Some((id, params)) = object {
-            h.state_mut().run(id, params.clone()).unwrap();
+            let mut params = params.clone();
+            // The diagram's own words in the picture's language: an Arabic window shows Arabic boxes.
+            if language == "ar" && *id == "insert.smartArt" {
+                params["items"] = json!(["تخطيط", "بناء", "إطلاق"]);
+            }
+            h.state_mut().run(id, params).unwrap();
             h.run_steps(3);
         }
         h
