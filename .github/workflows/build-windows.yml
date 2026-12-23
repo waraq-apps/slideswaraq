@@ -10,6 +10,10 @@ on:
         description: Publish a GitHub release
         type: boolean
         default: false
+      exe_print_run:
+        description: Only print from the shipped exe of this run's package (no build)
+        type: string
+        default: ''
 
 concurrency:
   group: build-windows-${{ github.ref }}
@@ -27,6 +31,7 @@ env:
 jobs:
   tests:
     name: Core tests
+    if: inputs.exe_print_run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -75,6 +80,7 @@ jobs:
   # Pictures of the Arabic interface (software Vulkan), reviewed before the release is uploaded.
   screens:
     name: Arabic screens
+    if: inputs.exe_print_run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -179,6 +185,7 @@ jobs:
 
   build:
     name: Windows x64 portable
+    if: inputs.exe_print_run == ''
     runs-on: windows-latest
     timeout-minutes: 150
     outputs:
@@ -359,6 +366,58 @@ jobs:
       - name: Arabic render check
         shell: bash
         run: bash .waraq-libs/tools/arabic-check/run.sh Cargo.toml
+
+  # The shipped exe, driven like a person (ci/print-check/press-print.ps1): File > Print > Print, then
+  # Ctrl+P on the English and the Arabic keyboard, three prints in one session, to the file printer.
+  # Runs on the package an earlier run kept, so nothing is built.
+  exe-print:
+    name: Print from the shipped exe
+    if: inputs.exe_print_run != ''
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: The package of the given run
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.exe_print_run }}
+          REPO: ${{ github.repository }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = gh api "repos/$env:REPO/actions/runs/$env:RUN/artifacts" --jq '.artifacts[].name' | Where-Object { $_ -like 'SlidesWaraq-*-windows-x64-portable' } | Select-Object -First 1
+          if (-not $name) { throw "run $env:RUN kept no portable package" }
+          gh run download $env:RUN -R $env:REPO -n $name -D pkg
+          $zip = Get-ChildItem pkg -Filter *.zip | Select-Object -First 1
+          Write-Output "package: $($zip.Name) $($zip.Length) bytes sha256 $((Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLower())"
+          Expand-Archive $zip.FullName -DestinationPath app
+          $exe = Get-ChildItem app -Recurse -Filter SlidesWaraq.exe | Select-Object -First 1
+          "SLIDES_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+      - name: File printer and the test presentation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./ci/print-check/setup-file-printer.ps1
+          python -m pip install --quiet python-pptx pypdf pypdfium2 numpy pillow
+          python ci/print-check/make-deck.py "$env:RUNNER_TEMP\print-deck.pptx"
+      - name: Press Print in the exe
+        shell: powershell
+        run: ./ci/print-check/press-print.ps1 -Exe $env:SLIDES_EXE -Deck "$env:RUNNER_TEMP\print-deck.pptx" -Pictures "$env:RUNNER_TEMP\exe-print"
+      - name: Look at what came out
+        shell: pwsh
+        run: python ci/print-check/look-printed.py "$env:RUNNER_TEMP\exe-print" 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exe-print
+          path: ${{ runner.temp }}/exe-print
+          if-no-files-found: ignore
+          retention-days: 7
 
   release:
     name: GitHub release
