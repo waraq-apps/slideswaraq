@@ -133,7 +133,9 @@ function Find-Print-Button([int] $Seconds = 30) {
             $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and
             -not ($nav -and [Math]::Abs($_.Current.BoundingRectangle.X - $nav.X) -lt 4 -and [Math]::Abs($_.Current.BoundingRectangle.Y - $nav.Y) -lt 4)
         })
-        if ($buttons.Count) { $buttons[0] } else { $null }
+        # The File menu's own Print entry is a wide row; the page's button is the small square one
+        # (after Ctrl+P no entry was clicked, so its rectangle is not known).
+        if ($buttons.Count) { $buttons | Sort-Object { $_.Current.BoundingRectangle.Width * $_.Current.BoundingRectangle.Height } | Select-Object -First 1 } else { $null }
     } $Seconds 'the Print page''s Print button'
 }
 

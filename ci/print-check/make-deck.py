@@ -1,5 +1,8 @@
-# The presentation press-print.ps1 opens in the shipped exe: four slides, Arabic and English text, a
-# picture, a chart, and slide 4 hidden (it must not print). Written on the runner with python-pptx,
+# The presentation press-print.ps1 opens in the shipped exe: five slides, Arabic and English text,
+# Arabic as an Arabic user writes it (slide 2: right-to-left paragraphs, runs tagged ar-SA, with
+# punctuation, brackets, a number and an English word), a picture, a chart, and slide 5 hidden (it
+# must not print). Slide 1's line has no language, as python-pptx writes it: it shows the way
+# PowerPoint shows such a run, which is not the order an Arabic reader expects. Written on the runner with python-pptx,
 # so no binary file lives in the repository.
 #
 # Usage: python make-deck.py <out.pptx> [--heavy]
@@ -32,6 +35,22 @@ s1 = prs.slides.add_slide(blank)
 text(s1, "عروض ورق: مرحباً بالعالم", 1, 1.5, 11, 1.5, 48)
 text(s1, "SlidesWaraq print check, slide 1", 1, 3.5, 11, 1, 28)
 
+sa = prs.slides.add_slide(blank)
+box = sa.shapes.add_textbox(Inches(1), Inches(1), Inches(11.3), Inches(5))
+lines = [
+    "عروض ورق: النسخة 2026 (تجريبية)، مع Waraq.",
+    "التاريخ 24/12/2026 - الصفحة 3 من «التقرير».",
+    "السؤال: هل الطباعة صحيحة؟ نعم، 100%!",
+]
+for n, line in enumerate(lines):
+    p = box.text_frame.paragraphs[0] if n == 0 else box.text_frame.add_paragraph()
+    p.text = line
+    p._p.get_or_add_pPr().set("rtl", "1")
+    p._p.get_or_add_pPr().set("algn", "r")
+    for r in p.runs:
+        r.font.size = Pt(36)
+        r._r.get_or_add_rPr().set("lang", "ar-SA")
+
 s2 = prs.slides.add_slide(blank)
 picture = out + ".png"
 img = Image.new("RGB", (800, 450), (40, 110, 200))
@@ -61,4 +80,4 @@ if heavy:
         text(s, f"شريحة ثقيلة {n + 1}", 1, 0.5, 8, 1, 32)
 
 prs.save(out)
-print(f"deck: {out} ({len(prs.slides)} slides, slide 4 hidden)")
+print(f"deck: {out} ({len(prs.slides)} slides, slide 5 hidden)")

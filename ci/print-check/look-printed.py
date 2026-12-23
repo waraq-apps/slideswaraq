@@ -1,29 +1,60 @@
 # Reads the PDFs the shipped exe printed (press-print.ps1) and leaves a picture of every page for a
-# person to look at. Fails when a print has the wrong page count or size, when the three prints of
-# the session(s) differ, or when the paper carries text that is not on the slides (a date, a file path,
-# a page header or footer).
+# person to look at. Fails when a print has the wrong page count, when the prints differ from each
+# other, when a page has ink in its outer margin (a date, a file path, a header or footer drawn off
+# the slide), or, with --slides, when a page does not show what the program exports for its slide.
 #
-# Usage: python look-printed.py <folder with printed-*.pdf> <expected pages>
+# --slides DIR: slide-NN.png from `SlidesWaraq-cli render FILE --all DIR`, the program's own picture
+# of each slide. Page k is compared with the k-th slide that is not hidden (--hidden N, 1-based, may
+# repeat); a side-by-side picture of every pair is kept.
+#
+# Usage: python look-printed.py <folder with printed-*.pdf> <pages> <prints> [--slides DIR] [--hidden N ...]
 import pathlib
-import re
 import sys
 
 import numpy as np
 import pypdfium2 as pdfium
+from PIL import Image
 from pypdf import PdfReader
 
 folder = pathlib.Path(sys.argv[1])
 expected = int(sys.argv[2])
+expected_prints = int(sys.argv[3])
+rest = sys.argv[4:]
+slides_dir = pathlib.Path(rest[rest.index("--slides") + 1]) if "--slides" in rest else None
+hidden = {int(rest[i + 1]) for i, a in enumerate(rest) if a == "--hidden"}
 prints = sorted(folder.glob("printed-*.pdf"))
 problems = []
-if len(prints) != 4:
-    problems.append(f"{len(prints)} prints, expected 4")
+if len(prints) != expected_prints:
+    problems.append(f"{len(prints)} prints, expected {expected_prints}")
 
-# What may be on paper: the slides' own words, the chart's labels and numbers.
-allowed = set(
-    "عروض ورق: مرحباً بالعالم SlidesWaraq print check, slide 1 صورة ودائرة صفراء مخطط أعمدة Q1 Q2 Q3 Q4 2026".split()
-) | {str(n) for n in range(0, 31)}
-stray = re.compile(r"(\d{1,4}[/\-.]\d{1,2}[/\-.]\d{1,4})|([A-Za-z]:\\)|(\.pptx)|(/tmp/|\\Temp\\|runner)", re.I)
+
+def slide_for_page(k):
+    n = 0
+    for i in range(1, 1000):
+        if i in hidden:
+            continue
+        n += 1
+        if n == k:
+            return i
+    return None
+
+
+def place(page, slide):
+    """The slide picture placed on the printed page the way print fits it: centred, as large as the
+    page allows less a margin. Returns (mean difference 0..255, box) for the best fit."""
+    pg = np.asarray(page.convert("L"), dtype=np.float32)
+    h, w = pg.shape
+    best = None
+    for fill in np.arange(0.80, 1.0001, 0.0025):
+        k = min(w * fill / slide.width, h * fill / slide.height)
+        tw, th = max(1, round(slide.width * k)), max(1, round(slide.height * k))
+        x0, y0 = (w - tw) // 2, (h - th) // 2
+        sl = np.asarray(slide.convert("L").resize((tw, th), Image.LANCZOS), dtype=np.float32)
+        d = float(np.abs(pg[y0 : y0 + th, x0 : x0 + tw] - sl).mean())
+        if best is None or d < best[0]:
+            best = (d, (x0, y0, tw, th))
+    return best
+
 
 first = None
 for pdf in prints:
@@ -33,28 +64,34 @@ for pdf in prints:
     print(f"{pdf.name}: {pages} pages, sizes {sorted(sizes)}")
     if pages != expected:
         problems.append(f"{pdf.name}: {pages} pages, expected {expected}")
-    for i, page in enumerate(reader.pages, 1):
-        words = (page.extract_text() or "").split()
-        if stray.search(" ".join(words)):
-            problems.append(f"{pdf.name} page {i}: text that is not on the slide: {' '.join(words)[:200]}")
-        unknown = [w for w in words if w not in allowed]
-        print(f"  page {i} text: {' '.join(words)[:160]!r}" + (f"  (not on the slides: {unknown[:8]})" if unknown else ""))
     doc = pdfium.PdfDocument(str(pdf))
     shots = []
     for i in range(len(doc)):
         img = doc[i].render(scale=100 / 72).to_pil().convert("RGB")
         img.save(folder / f"{pdf.stem}-page-{i + 1}.png")
         shots.append(np.asarray(img.convert("L").resize((400, 300)), dtype=np.float32))
-        # Ink in the outer margin band (5% of each side) that is not page background: a header,
-        # footer, date or path drawn outside the slide.
         a = np.asarray(img.convert("L"), dtype=np.float32)
         h, w = a.shape
-        bh, bw = max(1, h // 20), max(1, w // 20)
-        bands = {"top": a[:bh], "bottom": a[-bh:], "left": a[:, :bw], "right": a[:, -bw:]}
-        for side, band in bands.items():
-            dark = float((band < 200).mean())
-            if dark > 0.002:
-                print(f"  page {i + 1}: {dark:.3%} ink in the {side} margin")
+        bh, bw = max(1, h // 25), max(1, w // 25)
+        for side, band in {"top": a[:bh], "bottom": a[-bh:], "left": a[:, :bw], "right": a[:, -bw:]}.items():
+            dark = float((band < 160).mean())
+            if dark > 0.001:
+                problems.append(f"{pdf.name} page {i + 1}: ink in the {side} margin ({dark:.2%})")
+        if slides_dir:
+            n = slide_for_page(i + 1)
+            sp = slides_dir / f"slide-{n:02}.png"
+            if not sp.exists():
+                problems.append(f"{pdf.name} page {i + 1}: no exported picture {sp.name}")
+                continue
+            slide = Image.open(sp).convert("RGB")
+            d, (x0, y0, tw, th) = place(img, slide)
+            print(f"  page {i + 1} vs slide {n}: mean difference {d:.1f} (slide at {x0},{y0} {tw}x{th})")
+            pair = Image.new("RGB", (tw * 2 + 20, th), "white")
+            pair.paste(img.crop((x0, y0, x0 + tw, y0 + th)), (0, 0))
+            pair.paste(slide.resize((tw, th), Image.LANCZOS), (tw + 20, 0))
+            pair.save(folder / f"{pdf.stem}-page-{i + 1}-vs-slide-{n}.png")
+            if d > 6.0:
+                problems.append(f"{pdf.name} page {i + 1} differs from its slide {n} as exported (mean {d:.1f})")
     if first is None:
         first = (pdf.name, shots)
     elif len(shots) == len(first[1]):
@@ -66,4 +103,7 @@ for pdf in prints:
 if problems:
     print("PROBLEMS:\n  " + "\n  ".join(problems))
     sys.exit(1)
-print(f"look-printed: {len(prints)} prints, {expected} pages each, the same in every print, nothing off the slides")
+print(
+    f"look-printed: {len(prints)} prints, {expected} pages each, the same in every print, nothing in the margins"
+    + (", every page as its slide is exported" if slides_dir else "")
+)
