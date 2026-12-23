@@ -108,7 +108,7 @@ pub(crate) fn smartart_gallery(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<
             groups.push(TileGroup::new(title, start, layouts.len() - start, crate::i18n::t(title)));
         }
     }
-    let source = waraq::behavior::keyed(&layouts, |(kind, _)| *kind).with_text(|(_, label)| (*label).into());
+    let source = waraq::behavior::keyed(&layouts, |(kind, _)| *kind).with_text(|(_, label)| crate::i18n::tc("Diagram", label).into());
     let selected = layouts.iter().find(|(kind, _)| *kind == current).map(|(kind, _)| waraq::behavior::Selection::single(*kind)).unwrap_or_default();
     let out = TileGrid::new(tl!("Diagram layouts"))
         .id_salt(cmd)
@@ -184,7 +184,7 @@ pub fn shapes_gallery(ui: &mut Ui, cx: &mut BodyCx<'_>) -> Option<&'static str> 
         }
         groups.push(TileGroup::new(cat.label(), start, tiles.len() - start, crate::i18n::tc("Shape", cat.label())));
     }
-    let source = waraq::behavior::keyed(&tiles, |(name, _, _)| *name).with_text(|(_, label, _)| (*label).into());
+    let source = waraq::behavior::keyed(&tiles, |(name, _, _)| *name).with_text(|(_, label, _)| crate::i18n::tc("Shape", label).into());
     let out = TileGrid::new(tl!("Shapes"))
         .card_columns(12)
         .content_cells()
@@ -493,7 +493,7 @@ pub(crate) fn layout_gallery(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_
     let layouts = &master.layouts;
     let thumbs = thumb_source::thumbnails(ui.ctx());
     let pictures = DeckThumbs::new(doc.clone(), app.ui.grayscale);
-    let source = waraq::behavior::keyed(layouts, |layout| layout.id).with_text(|layout| layout.name.as_str().into());
+    let source = waraq::behavior::keyed(layouts, |layout| layout.id).with_text(|layout| crate::i18n::tc("Layout", &layout.name).to_string().into());
     let out = TileGrid::new(tl!("Slide layouts"))
         .id_salt(cmd)
         .natural_height(true)

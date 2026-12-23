@@ -691,6 +691,63 @@ fn print_previews_pages_and_prints_a_pdf() {
     assert!(std::fs::read(printed).unwrap().starts_with(b"%PDF"));
 }
 
+/// Design gate rule 14, the basics every release proves: a .pptx opens, an edit and its undo land, Save writes it,
+/// it reopens with the edit, Export writes a PDF, and File › Print hands the viewer a PDF with one page per slide.
+/// Print goes through that PDF: the system's PDF viewer owns the printer, so this proves the print file, not a spool.
+#[test]
+fn release_basics_open_edit_save_reopen_undo_export_and_print() {
+    let pages = |path: &Path| hayro_syntax::Pdf::new(std::fs::read(path).unwrap()).expect("a readable PDF").pages().len();
+    let dir = temp_dir("basics");
+    let source = dir.join("basics.pptx");
+    let mut made = Session::with_new();
+    while made.doc().unwrap().doc.slides.len() < 3 {
+        made.execute("slide.new", &json!({})).unwrap();
+    }
+    std::fs::write(&source, slideswaraq_engine::cmd::file::save_bytes(&made.doc().unwrap().doc, "pptx").unwrap()).unwrap();
+    let source = source.to_string_lossy().to_string();
+
+    let mut h = new_app();
+    let slides = |h: &Harness<'_, SlideApp>| h.state().session.active().map_or(0, |d| d.doc.slides.len());
+    h.state_mut().session.execute("file.open", &json!({"path": source})).unwrap();
+    h.run_steps(2);
+    assert_eq!(slides(&h), 3, "open");
+    h.state_mut().run("slide.new", json!({})).unwrap();
+    assert_eq!(slides(&h), 4, "edit");
+    h.state_mut().run("edit.undo", json!({})).unwrap();
+    assert_eq!(slides(&h), 3, "undo");
+    h.state_mut().run("slide.new", json!({})).unwrap();
+    h.state_mut().session.execute("file.save", &json!({})).unwrap();
+    assert!(!h.state().session.active().unwrap().is_dirty(), "save");
+    let mut again = Session::new();
+    again.execute("file.open", &json!({"path": source})).unwrap();
+    assert_eq!(again.doc().unwrap().doc.slides.len(), 4, "reopen keeps the edit");
+
+    let exported = dir.join("basics.pdf");
+    h.state_mut().run("file.export", json!({"path": exported.to_string_lossy(), "format": "pdf"})).unwrap();
+    assert_eq!(pages(&exported), 4, "export: one page per slide");
+
+    h.run_steps(2);
+    h.key_press_modifiers(Modifiers::COMMAND, Key::P);
+    h.run_steps(8);
+    assert_eq!(page(&h), Some(Page::Print));
+    page_button(&h, "Print").click();
+    h.step();
+    let url = h
+        .output()
+        .platform_output
+        .commands
+        .iter()
+        .find_map(|command| match command {
+            egui::OutputCommand::OpenUrl(open) => Some(open.url.clone()),
+            _ => None,
+        })
+        .expect("Print hands the viewer its PDF");
+    let path = url.strip_prefix("file://").expect("a local print file").to_string();
+    #[cfg(windows)]
+    let path = path.strip_prefix('/').unwrap_or(&path).to_string();
+    assert_eq!(pages(Path::new(&path)), 4, "print: one page per slide");
+}
+
 #[test]
 fn print_slides_follow_the_settings() {
     let mut s = Session::with_new();

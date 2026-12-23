@@ -743,7 +743,7 @@ Action button	custom	مخصص
 	Align text to the bottom of the cell	محاذاة النص إلى أسفل الخلية
 	Decorative Text styles	أنماط النص الزخرفي
 	Sample deck: Northern Lights	الأضواء الشمالية
-Pen	Highlighter	قلم تمييز
+Pen	Highlighter	مظلل
 	Cycle	دورة
 	Matrix	مصفوفة
 	Process	عملية
@@ -752,3 +752,4 @@ Pen	Highlighter	قلم تمييز
 	Dark Blue	أزرق داكن
 	Dark Red	أحمر داكن
 	Light Green	أخضر فاتح
+Icon	X	علامة ×

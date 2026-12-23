@@ -48,6 +48,8 @@ skrifa = { workspace = true }
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 egui_kittest = { workspace = true, features = ["wgpu", "snapshot", "eframe"] }
 memory-stats = "1.2.0"
+# Reads the PDFs the release-basics test exports and prints, to count their pages.
+hayro-syntax = { version = "=0.7.2", default-features = false, features = ["std"] }
 
 [build-dependencies]
 serde_json = { workspace = true }

@@ -18,3 +18,7 @@
 منحنى S [٠-٩0-9]+
 # A font pair named by its two fonts.
 Times / Arial
+# A key cap shown as a shortcut.
+Delete
+# Shapes named by a Latin letter.
+شكل L
