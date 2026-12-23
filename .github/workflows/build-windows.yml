@@ -90,6 +90,8 @@ jobs:
           ref: ${{ steps.i18n.outputs.ref }}
           path: waraq-i18n
           persist-credentials: false
+      - name: No Arabic rows lost by the translations pin
+        run: python3 scripts/check-i18n-coverage.py waraq-i18n
       - uses: actions/checkout@v4
         with:
           repository: storytold/craft-fonts
