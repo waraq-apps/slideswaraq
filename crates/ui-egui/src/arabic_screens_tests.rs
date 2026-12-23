@@ -87,7 +87,7 @@ fn gate_screens() {
     let Some(dir) = std::env::var_os("SLIDESWARAQ_GATE_SCREENS").map(std::path::PathBuf::from) else { return };
     let _gpu = crate::gpu_lock::gpu_lock();
     std::fs::create_dir_all(&dir).unwrap();
-    let screens: [(&str, Option<(&str, serde_json::Value)>); 7] = [
+    let screens: [(&str, Option<(&str, serde_json::Value)>); 8] = [
         ("home", None),
         ("settings", Some(("app.preferences", json!({})))),
         ("account", Some(("app.backstage", json!({"page": "account"})))),
@@ -95,6 +95,8 @@ fn gate_screens() {
         ("save-prompt", Some(("app.dialog", json!({"id": "close"})))),
         ("info", Some(("app.backstage", json!({"page": "info"})))),
         ("new", Some(("app.backstage", json!({"page": "new"})))),
+        // The Keyboard Shortcuts editor: most of its words come from waraq-i18n (0.20.12 lost them).
+        ("shortcuts", Some(("app.dialog", json!({"id": "shortcuts"})))),
     ];
     for (language, dark, scale) in [
         ("ar", false, 1.0),
@@ -117,6 +119,19 @@ fn gate_screens() {
                 h.run_steps(5);
             }
             h.render().unwrap().save(dir.join(format!("{combo}-{name}.png"))).unwrap();
+            // The lower part of the Settings list, scrolled to its end.
+            if *name == "settings" {
+                h.hover_at(egui::pos2(720.0, 450.0));
+                h.event(egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Point,
+                    delta: egui::vec2(0.0, -40_000.0),
+                    modifiers: egui::Modifiers::NONE,
+                    phase: egui::TouchPhase::Move,
+                    source: egui::MouseWheelSource::Wheel,
+                });
+                h.run_steps(10);
+                h.render().unwrap().save(dir.join(format!("{combo}-settings-lower.png"))).unwrap();
+            }
         }
         // Every ribbon tab, the selected shape's contextual tabs included: every icon of the set at the ribbon's sizes.
         let probe = window_in(language, Some(dark), scale);
@@ -276,8 +291,23 @@ fn menu_screens(dir: &std::path::Path, combo: &str, language: &str, dark: bool, 
             .filter_map(|node| node.accesskit_node().label())
             .collect()
     };
+    // Every name and value the interface exposes: a menu's own words are what its opening adds.
+    let texts = |h: &Harness<'_, SlideApp>| -> std::collections::BTreeSet<String> {
+        h.query_all(egui_kittest::kittest::By::new().predicate(|_| true))
+            .flat_map(|node| {
+                let node = node.accesskit_node();
+                [node.label().map(|text| text.to_string()), node.value().map(|text| text.to_string())]
+            })
+            .flatten()
+            .map(|text| text.trim().to_string())
+            .filter(|text| !text.is_empty())
+            .collect()
+    };
     let mut done = std::collections::HashSet::new();
     let mut list = String::new();
+    // `<combo>-menu-text.txt`: one line per word a menu shows, `menu-<tab>-<nn>-<button><TAB>text`, for the Latin-text
+    // check of the Arabic menus (scripts/check-arabic-latin.py).
+    let mut words = String::new();
     for object in &objects {
         let probe = open("en", object);
         let tabs = crate::ribbon::tab_ids(probe.state());
@@ -315,6 +345,7 @@ fn menu_screens(dir: &std::path::Path, combo: &str, language: &str, dark: bool, 
                     nodes.get(n).map(|button| (button.accesskit_node().label().unwrap_or_default(), button.rect()))
                 };
                 let Some((label, bounds)) = found else { continue };
+                let before = texts(&h);
                 // The press goes where the arrow of a split button is (under a tall button's icon, at the end of a
                 // small one), so the menu opens rather than the button's own command running.
                 let rtl = language == "ar";
@@ -334,6 +365,9 @@ fn menu_screens(dir: &std::path::Path, combo: &str, language: &str, dark: bool, 
                 h.run_steps(5);
                 let slug = slug(name);
                 list.push_str(&format!("{n:02}\t{slug}\t{label}\n"));
+                for text in texts(&h).difference(&before) {
+                    words.push_str(&format!("menu-{tab_name}-{n:02}-{slug}\t{}\n", text.replace(['\n', '\t'], " ")));
+                }
                 h.render().unwrap().save(dir.join(format!("menu-{tab_name}-{n:02}-{slug}-{combo}.png"))).unwrap();
             }
         }
@@ -345,6 +379,7 @@ fn menu_screens(dir: &std::path::Path, combo: &str, language: &str, dark: bool, 
         h.state_mut().run("shape.editPoints", json!({"on": true})).unwrap();
         h.run_steps(3);
         let at = h.state().canvas_view.to_screen(slideswaraq_geom::Point::new(500.0, 440.0));
+        let before = texts(&h);
         h.event(egui::Event::PointerMoved(at));
         h.step();
         for pressed in [true, false] {
@@ -353,9 +388,13 @@ fn menu_screens(dir: &std::path::Path, combo: &str, language: &str, dark: bool, 
         }
         h.run_steps(5);
         list.push_str("[Edit Points]\n00\tsegment\tSegment\n");
+        for text in texts(&h).difference(&before) {
+            words.push_str(&format!("menu-edit-points-00-segment\t{}\n", text.replace(['\n', '\t'], " ")));
+        }
         h.render().unwrap().save(dir.join(format!("menu-edit-points-00-segment-{combo}.png"))).unwrap();
     }
     std::fs::write(dir.join(format!("{combo}-menus.txt")), list).unwrap();
+    std::fs::write(dir.join(format!("{combo}-menu-text.txt")), words).unwrap();
 }
 
 /// The Arabic save question is all Arabic: only the file name, isolated between FSI and PDI, may hold Latin letters

@@ -1,0 +1,10 @@
+# Latin text the Arabic menus may show: one regular expression per line, matched against the whole text.
+# File formats and their extensions.
+.*\(\*\.[a-z0-9]+(;\s*\*\.[a-z0-9]+)*\).*
+(PDF|PNG|JPEG|JPG|GIF|SVG|BMP|TIFF|XPS|HTML|CSV|RTF|ODP|PPTX|PPSX|POTX|MP4|MP3|WAV)
+# Font family names (the slide's fonts and the embedded set).
+(Inter|Carlito|Caladea|Liberation Sans|Liberation Serif|Liberation Mono|Lato|Merriweather|Poppins|Noto Sans Arabic|BIZ UDPGothic|LXGW WenKai Lite|Hack)( \(.*\))?
+# The sample deck's own text.
+.*SlidesWaraq \(PPTX\).*
+# Numbers with units.
+[\d.,\s]*(pt|px|cm|mm|in|%)

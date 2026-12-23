@@ -117,6 +117,8 @@ jobs:
           export SLIDESWARAQ_ARABIC_SCREENS="$GITHUB_WORKSPACE/arabic-screens"
           export SLIDESWARAQ_GATE_SCREENS="$GITHUB_WORKSPACE/gate-screens"
           cargo test -p slideswaraq-ui-egui arabic_screens -- --nocapture
+      - name: No English in the Arabic menus
+        run: python3 scripts/check-arabic-latin.py gate-screens --report
       # The update notice as the shared crate draws it (its own pictures test), for the design gate.
       - uses: actions/checkout@v4
         with:
