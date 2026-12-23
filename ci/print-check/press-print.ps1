@@ -241,8 +241,16 @@ $env:RUST_LOG = 'info,egui_winit=trace'
 if ($Part -eq 'arabic') {
     # SPI_SETDEFAULTINPUTLANG: the default input language for new threads. Switching a running
     # window's layout left the runner delivering no key at all (SheetsWaraq, bcf6fef3).
+    # SPI alone left new windows on 0409 on the runner: the Arabic keyboard must first be in the
+    # user's language list, and the default input method set the way Settings sets it.
+    $list = New-WinUserLanguageList 'ar-SA'
+    $list[0].InputMethodTips.Clear(); $list[0].InputMethodTips.Add('0401:00000401')
+    $list.Add('en-US')
+    Set-WinUserLanguageList $list -Force
+    Set-WinDefaultInputMethodOverride -InputTip '0401:00000401'
     $hklArabic = [WaraqNative]::LoadKeyboardLayout('00000401', 1)
     if (-not [WaraqNative]::SystemParametersInfo(0x005A, 0, [ref] $hklArabic, 2)) { throw 'could not make the Arabic keyboard the default' }
+    Write-Output "languages: $((Get-WinUserLanguageList | ForEach-Object { $_.LanguageTag + ' ' + ($_.InputMethodTips -join ',') }) -join '; '); default input: $((Get-WinDefaultInputMethodOverride).InputMethodTip)"
 }
 $proc = Start-Process -FilePath $Exe -ArgumentList "`"$Deck`"" -PassThru
 # The program's visible top-level window (not winit's hidden event-target window).
@@ -306,6 +314,12 @@ try {
         $thread = [WaraqNative]::GetWindowThreadProcessId($script:hwnd, [IntPtr]::Zero)
         $layout = ([WaraqNative]::GetKeyboardLayout($thread).ToInt64() -band 0xFFFF)
         Write-Output ("keyboard layout of the window: 0x{0:X4}" -f $layout)
+        if ($layout -ne 0x0401) {
+            [WaraqNative]::PostMessage($script:hwnd, 0x0050, [IntPtr]::Zero, $hklArabic) | Out-Null   # WM_INPUTLANGCHANGEREQUEST
+            Start-Sleep -Seconds 2
+            $layout = ([WaraqNative]::GetKeyboardLayout($thread).ToInt64() -band 0xFFFF)
+            Write-Output ("keyboard layout after asking the window: 0x{0:X4}" -f $layout)
+        }
         if ($layout -ne 0x0401) { throw ("the window's keyboard is 0x{0:X4}, not Arabic (0x0401): the fault is in the script" -f $layout) }
         foreach ($round in @(@('printed-3-ctrlp-arabic.pdf', 'exe-3-ctrlp-arabic'), @('printed-4-ctrlp-arabic-again.pdf', 'exe-4-ctrlp-arabic-again'))) {
             Back-To-Slide
