@@ -138,9 +138,9 @@ pub(super) fn print(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &
             Text::new(tl!("Settings")).role(TypeRole::Heading).show(ui);
             FieldGroup::new(tl!("Settings")).show(ui, |ui, _| {
                 let scopes = [
-                    Entry::new(PrintScope::All, "Print All Slides"),
-                    Entry::new(PrintScope::Current, "Print Current Slide"),
-                    Entry::new(PrintScope::Custom, "Custom Range"),
+                    Entry::new(PrintScope::All, tl!("Print All Slides")),
+                    Entry::new(PrintScope::Current, tl!("Print Current Slide")),
+                    Entry::new(PrintScope::Custom, tl!("Custom Range")),
                 ];
                 Field::new(tl!("Print range")).show(ui, |ui, _| {
                     range_changed |= Select::new(tl!("Print range"), Bind::bound(&mut bs.print_scope), &scopes).show(ui).value().is_some();
@@ -152,15 +152,15 @@ pub(super) fn print(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &
                         range_changed = true;
                     }
                 });
-                let layouts: Vec<_> = LAYOUTS.iter().map(|(id, label)| Entry::new(*id, *label)).collect();
+                let layouts: Vec<_> = LAYOUTS.iter().map(|(id, label)| Entry::new(*id, tl!(label))).collect();
                 Field::new(tl!("Print layout")).show(ui, |ui, _| {
                     Select::new(tl!("Print layout"), Bind::bound(&mut bs.print_layout), &layouts).show(ui);
                 });
-                let paper: Vec<_> = slideswaraq_engine::cmd::file::PAPERS.iter().map(|(id, label, _)| Entry::new(*id, *label)).collect();
+                let paper: Vec<_> = slideswaraq_engine::cmd::file::PAPERS.iter().map(|(id, label, _)| Entry::new(*id, tl!(label))).collect();
                 Field::new(tl!("Paper size")).show(ui, |ui, _| {
                     Select::new(tl!("Paper size"), Bind::bound(&mut bs.print_paper), &paper).enabled(bs.print_layout != "slides").show(ui);
                 });
-                let orientations = [Entry::new(false, "Portrait Orientation"), Entry::new(true, "Landscape Orientation")];
+                let orientations = [Entry::new(false, tl!("Portrait Orientation")), Entry::new(true, tl!("Landscape Orientation"))];
                 Field::new(tl!("Orientation")).show(ui, |ui, _| {
                     Select::new(tl!("Orientation"), Bind::bound(&mut bs.print_landscape), &orientations)
                         .enabled(bs.print_layout != "slides")
@@ -169,7 +169,7 @@ pub(super) fn print(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &
             });
             range_changed |= Checkbox::new(Bind::bound(&mut bs.print_hidden)).label(tl!("Print Hidden Slides")).show(ui).value().is_some();
             Checkbox::new(Bind::bound(&mut bs.print_frame)).label(tl!("Frame Slides")).show(ui);
-            if Link::new("Edit Header & Footer").show(ui).clicked() {
+            if Link::new(tl!("Edit Header & Footer")).show(ui).clicked() {
                 let _ = app.run("app.dialog", json!({"id": "headerFooter"}));
             }
         });

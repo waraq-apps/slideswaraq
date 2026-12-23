@@ -788,3 +788,21 @@ Icon	X	علامة ×
 	No printer is chosen and the system has no default printer. Choose a printer from the list.	لم تُختر طابعة ولا توجد طابعة افتراضية في النظام. اختر طابعة من القائمة.
 	The printer {name} is not available. Press Refresh to update the list.	الطابعة {name} غير متاحة. اضغط «تحديث» لتحديث القائمة.
 	The print spooler reported: {error}	أفاد نظام الطباعة: {error}
+	Print All Slides	طباعة كل الشرائح
+	Print Current Slide	طباعة الشريحة الحالية
+	Custom Range	نطاق مخصص
+	Full Page Slides	شرائح بحجم الصفحة
+	Notes Pages	صفحات الملاحظات
+	Handouts (1 slide per page)	نشرات (شريحة واحدة في الصفحة)
+	Handouts (2 slides per page)	نشرات (شريحتان في الصفحة)
+	Handouts (3 slides per page)	نشرات (3 شرائح في الصفحة)
+	Handouts (4 slides per page)	نشرات (4 شرائح في الصفحة)
+	Handouts (6 slides per page)	نشرات (6 شرائح في الصفحة)
+	Handouts (9 slides per page)	نشرات (9 شرائح في الصفحة)
+	Letter (8.5 × 11 in)	Letter (8.5 × 11 بوصة)
+	A4 (210 × 297 mm)	A4 (210 × 297 مم)
+	Legal (8.5 × 14 in)	Legal (8.5 × 14 بوصة)
+	A3 (297 × 420 mm)	A3 (297 × 420 مم)
+	Portrait Orientation	اتجاه عمودي
+	Landscape Orientation	اتجاه أفقي
+	Edit Header & Footer	تحرير الرأس والتذييل
