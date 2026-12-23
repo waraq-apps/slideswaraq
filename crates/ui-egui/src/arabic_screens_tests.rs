@@ -433,3 +433,25 @@ fn the_arabic_save_question_has_no_english() {
     assert!(isolated.iter().any(|part| *part == name), "the file name {name:?} is isolated: {question:?}");
     assert!(question.trim_end().ends_with('؟'), "an Arabic question mark ends it: {question:?}");
 }
+
+/// A semibold Arabic run is set heavier than a regular one with the real fonts and stack (the menu heading «دخول»
+/// drew at regular weight in the 0.20.12 gate). Prints both chains, for tracing which face draws the glyphs.
+#[test]
+fn arabic_semibold_is_set_heavier() {
+    if std::env::var_os("WARAQ_FONTS_DIR").is_none() {
+        return;
+    }
+    let mut h = window("ar");
+    h.run_steps(3);
+    let semibold = egui::FontFamily::Name("semibold".into());
+    let chains = h.ctx.fonts(|fonts| {
+        let families = &fonts.definitions().families;
+        [egui::FontFamily::Proportional, semibold.clone()].map(|family| format!("{family:?}: {:?}", families.get(&family)))
+    });
+    let width = |h: &Harness<'_, SlideApp>, family: egui::FontFamily| {
+        h.ctx.fonts_mut(|fonts| fonts.layout_no_wrap("دخول المقطع".into(), egui::FontId::new(14.0, family), egui::Color32::WHITE).size().x)
+    };
+    let (regular, heavy) = (width(&h, egui::FontFamily::Proportional), width(&h, semibold));
+    println!("arabic semibold: regular {regular} semibold {heavy}\n{}\n{}", chains[0], chains[1]);
+    assert!((heavy - regular).abs() > 0.1, "semibold Arabic is set at the regular weight ({regular} = {heavy})\n{}\n{}", chains[0], chains[1]);
+}

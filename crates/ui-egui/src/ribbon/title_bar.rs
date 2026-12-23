@@ -42,7 +42,7 @@ pub fn title_bar(app: &mut SlideApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
             update_clicked = waraq_save_prompt::controls::update_icon(ui, lang, shown).clicked();
             ToggleButton::command(CommandRef::with_params("view.pane", json!({"pane": "comments", "toggle": true})))
                 .label(tl!("Comments"))
-                .icon(Icon::CommentsBubble.id())
+                .icon(Icon::Comment.id())
                 .icon_only()
                 .show(ui);
             let arabic = crate::i18n::Lang::from_pref(&app_language).code() == "ar";
