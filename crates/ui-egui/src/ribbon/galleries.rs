@@ -506,9 +506,11 @@ pub(crate) fn layout_gallery(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_
         .show_items(ui, &source, &mut |_, item| {
             let name = &layouts[item.at].name;
             // A built-in layout's English name in the interface language; a name the deck gave it stays as written.
-            Tile::new(crate::i18n::tc("Layout", name).to_string()).picture(
+            // The picture carries the same name, for screen readers.
+            let shown = crate::i18n::tc("Layout", name).to_string();
+            Tile::new(shown.clone()).picture(
                 ThumbAspect::new(96, 54),
-                thumb_source::picture(name.clone(), ThumbKey::Layout { master: 0, layout: Some(item.at) }, &thumbs, &pictures),
+                thumb_source::picture(shown, ThumbKey::Layout { master: 0, layout: Some(item.at) }, &thumbs, &pictures),
             )
         });
     if let Some(layout) = activated(&out.response.events) {
