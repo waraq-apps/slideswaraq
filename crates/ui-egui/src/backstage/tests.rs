@@ -721,6 +721,23 @@ fn a_refused_print_says_why_and_the_next_one_still_prints() {
     assert_eq!(h.state().fresh_status(), Some("Sent to the printer."));
 }
 
+/// A job stopped before it reached the spooler is reported as cancelled, never as sent, and Cancel
+/// with nothing running does nothing.
+#[test]
+fn a_cancelled_print_says_nothing_was_sent() {
+    let mut h = new_app();
+    let (printing, _) = crate::printing::fake::spooler(&["Office"], |_| {
+        Err("the print job was cancelled before anything was sent to the printer".into())
+    });
+    h.state_mut().printing = printing;
+    assert_eq!(h.state_mut().printing.cancel(), Err(String::new()), "nothing is running");
+    open_print(&mut h);
+    press_print(&mut h);
+    assert!(h.query_all_by_label_contains("Printing was cancelled. Nothing was sent to the printer.").next().is_some());
+    assert!(h.state().fresh_status().is_none_or(|status| !status.contains("Sent to the printer")));
+    assert_eq!(h.state().printing.accepted, 0);
+}
+
 /// No printer installed: the page says so and Print is off; nothing opens instead.
 #[test]
 fn with_no_printer_print_is_off_and_the_page_says_so() {
@@ -876,17 +893,19 @@ fn release_print_check_on_the_system_spooler() {
     for i in 0..5 {
         deck.execute("slide.go", &json!({"index": i})).unwrap();
         let text = format!("عروض ورق: مرحباً بالعالم، الشريحة {}\nالطباعة بالعربية متصلة الحروف", i + 1);
-        deck.execute("insert.textBox", &json!({"rect": [60.0, 60.0, 840.0, 160.0], "text": text})).unwrap();
+        deck.execute("insert.textBox", &json!({"rect": [60.0, 40.0, 840.0, 200.0], "text": text})).unwrap();
+        // Large enough to stay readable as a handout thumbnail, six to a page.
+        deck.execute("format.size", &json!({"size": 40})).unwrap();
     }
     deck.execute("slide.go", &json!({"index": 1})).unwrap();
     deck.execute(
         "insert.chart",
-        &json!({"type": "column", "rect": [120.0, 240.0, 600.0, 260.0], "categories": ["الربع الأول", "الربع الثاني", "الربع الثالث"], "series": [{"name": "المبيعات", "values": [3.0, 5.0, 4.0]}]}),
+        &json!({"type": "column", "rect": [120.0, 260.0, 600.0, 260.0], "categories": ["الربع الأول", "الربع الثاني", "الربع الثالث"], "series": [{"name": "المبيعات", "values": [3.0, 5.0, 4.0]}]}),
     )
     .unwrap();
     let png = deck.execute("file.render", &json!({"slide": 0, "scale": 0.5})).unwrap()["png"].as_str().unwrap().to_string();
     deck.execute("slide.go", &json!({"index": 2})).unwrap();
-    deck.execute("insert.picture", &json!({"data": png, "name": "picture.png", "rect": [200.0, 240.0, 480.0, 270.0]})).unwrap();
+    deck.execute("insert.picture", &json!({"data": png, "name": "picture.png", "rect": [200.0, 260.0, 480.0, 260.0]})).unwrap();
     deck.execute("slide.hide", &json!({"index": 3})).unwrap();
     let arabic = dir.join("arabic.pptx");
     std::fs::write(&arabic, slideswaraq_engine::cmd::file::save_bytes(&deck.doc().unwrap().doc, "pptx").unwrap()).unwrap();
@@ -895,7 +914,8 @@ fn release_print_check_on_the_system_spooler() {
     // One slide, and a hundred.
     let one = dir.join("one.pptx");
     let mut single = Session::with_new();
-    single.execute("insert.textBox", &json!({"rect": [60.0, 60.0, 840.0, 160.0], "text": "شريحة واحدة"})).unwrap();
+    single.execute("insert.textBox", &json!({"rect": [60.0, 60.0, 840.0, 200.0], "text": "شريحة واحدة فقط في هذا العرض\nالطباعة بالعربية متصلة الحروف"})).unwrap();
+    single.execute("format.size", &json!({"size": 40})).unwrap();
     std::fs::write(&one, slideswaraq_engine::cmd::file::save_bytes(&single.doc().unwrap().doc, "pptx").unwrap()).unwrap();
     let hundred = dir.join("hundred.pptx");
     let mut many = Session::with_new();
@@ -904,7 +924,8 @@ fn release_print_check_on_the_system_spooler() {
     }
     for i in 0..100 {
         many.execute("slide.go", &json!({"index": i})).unwrap();
-        many.execute("insert.textBox", &json!({"rect": [60.0, 60.0, 840.0, 160.0], "text": format!("الشريحة رقم {}", i + 1)})).unwrap();
+        many.execute("insert.textBox", &json!({"rect": [60.0, 60.0, 840.0, 200.0], "text": format!("الشريحة رقم {} من مئة\nالطباعة بالعربية متصلة الحروف", i + 1)})).unwrap();
+        many.execute("format.size", &json!({"size": 40})).unwrap();
     }
     std::fs::write(&hundred, slideswaraq_engine::cmd::file::save_bytes(&many.doc().unwrap().doc, "pptx").unwrap()).unwrap();
 
@@ -1004,7 +1025,10 @@ fn release_print_check_on_the_system_spooler() {
         let mut printed_entry = json!({"label": case.label, "file": kept.to_string_lossy(), "pages": case.pages, "arabic": arabic_text, "source": source.to_string_lossy()});
         if let Some(size) = case.size {
             sent_entry["page_size"] = json!(size);
-            printed_entry["page_size"] = json!(size);
+            // Paper pages (notes, handouts) print on that paper. A slide-sized page is fitted by the
+            // driver to the printer's own paper, turned to the slide's orientation: on the build
+            // machine that is Letter (its default), landscape for these landscape slides.
+            printed_entry["page_size"] = if case.layout == "slides" { json!(LETTER_LANDSCAPE) } else { json!(size) };
         }
         manifest.push(sent_entry);
         manifest.push(printed_entry);
@@ -1034,6 +1058,9 @@ fn release_print_check_on_the_system_spooler() {
         println!("PRINT: manifest written to {path}");
     }
 }
+
+/// US Letter, landscape, in points: the build machine's default paper.
+const LETTER_LANDSCAPE: [f64; 2] = [792.0, 612.0];
 
 /// The PDF a file printer finished writing at `out`: its size has settled and it ends with `%%EOF`.
 fn wait_for_finished_pdf(out: &Path, label: &str) -> Vec<u8> {

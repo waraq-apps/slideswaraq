@@ -768,7 +768,7 @@ Icon	X	علامة ×
 	No printer is installed. Add a printer in the system settings, or use Save as PDF.	لا توجد طابعة مثبّتة. أضف طابعة من إعدادات النظام، أو استعمل «حفظ بصيغة PDF».
 	Couldn't get the list of printers. Press Refresh to try again.	تعذّر جلب قائمة الطابعات. اضغط «تحديث» للمحاولة مجدداً.
 	Sending to the printer…	جارٍ الإرسال إلى الطابعة…
-	Sent to the printer.	أُرسلت إلى الطابعة.
+	Sent to the printer.	أُرسل إلى الطابعة.
 	The printer did not accept the job: {error}	لم تقبل الطابعة المهمة: {error}
 	Printing stopped before the printer accepted the job.	توقفت الطباعة قبل أن تقبل الطابعة المهمة.
 	A print job is already being sent. Wait for it to finish.	مهمة طباعة قيد الإرسال. انتظر حتى تنتهي.
@@ -778,3 +778,13 @@ Icon	X	علامة ×
 	The PDF downloads, ready to print from your browser.	يُنزَّل ملف PDF جاهزاً للطباعة من المتصفح.
 	Writes these same pages to a PDF file.	يكتب هذه الصفحات نفسها في ملف PDF.
 	nothing to print: no presentation is open	لا شيء للطباعة: لا يوجد عرض مفتوح
+	Cancel printing	إلغاء الطباعة
+	Stops this job before it reaches the printer.	يوقف هذه المهمة قبل أن تصل إلى الطابعة.
+	Printing was cancelled. Nothing was sent to the printer.	أُلغيت الطباعة. لم يُرسل شيء إلى الطابعة.
+	The job had already reached the print queue. Cancel it from the printer's queue in the system settings.	وصلت المهمة إلى قائمة انتظار الطابعة. ألغِها من قائمة الطابعة في إعدادات النظام.
+	The printer is offline. The job waits in its queue until the printer is back.	الطابعة غير متصلة. تنتظر المهمة في قائمة الطابعة حتى تعود.
+	The printer is paused. The job waits in its queue until it is resumed.	الطابعة متوقفة مؤقتاً. تنتظر المهمة في قائمة الطابعة حتى تُستأنف.
+	The printer reports a fault. The job waits in its queue until it is cleared.	الطابعة تُبلغ عن عطل. تنتظر المهمة في قائمة الطابعة حتى يُعالَج.
+	No printer is chosen and the system has no default printer. Choose a printer from the list.	لم تُختر طابعة ولا توجد طابعة افتراضية في النظام. اختر طابعة من القائمة.
+	The printer {name} is not available. Press Refresh to update the list.	الطابعة {name} غير متاحة. اضغط «تحديث» لتحديث القائمة.
+	The print spooler reported: {error}	أفاد نظام الطباعة: {error}

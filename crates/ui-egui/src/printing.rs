@@ -16,6 +16,10 @@ pub struct Printing {
     seen: Option<Feedback>,
     /// Jobs the spooler accepted in this session.
     pub accepted: usize,
+    /// The running job's cancel token, put there by the submit worker.
+    cancel: CancelSlot,
+    /// Cancel was pressed and stopped the running job before it reached the spooler.
+    cancelled: bool,
     /// The last PDF handed to the spooler, as sent (tests compare it with what the printer made).
     #[cfg(test)]
     pub last_sent: Option<Vec<u8>>,
@@ -38,7 +42,10 @@ impl Default for Printing {
 impl Printing {
     /// The system's printers and spooler.
     pub fn system() -> Self {
-        Self::with_backend(discover(), submit())
+        let cancel = CancelSlot::default();
+        let mut printing = Self::with_backend(discover(), submit(cancel.clone()));
+        printing.cancel = cancel;
+        printing
     }
 
     /// Printing through `discover` and `submit` (tests stand in for the spooler with these).
@@ -49,6 +56,8 @@ impl Printing {
             submit,
             seen: None,
             accepted: 0,
+            cancel: CancelSlot::default(),
+            cancelled: false,
             #[cfg(test)]
             last_sent: None,
         }
@@ -111,6 +120,22 @@ impl Printing {
         Ok(())
     }
 
+    /// Stops the running job. `Ok`: it will not be sent (the page then says so); `Err` with the
+    /// reason when nothing is running or the job had already reached the system's print queue.
+    pub fn cancel(&mut self) -> Result<(), String> {
+        if !self.state.busy() {
+            return Err(String::new());
+        }
+        let token = self.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+        match token {
+            Some(token) if token.cancel() => {
+                self.cancelled = true;
+                Ok(())
+            }
+            _ => Err("The job had already reached the print queue. Cancel it from the printer's queue in the system settings.".into()),
+        }
+    }
+
     /// Reads finished workers; returns an outcome the first time it is known: `Ok` with the line to
     /// show when the spooler accepted the job, `Err` with the reason when it did not.
     pub fn poll(&mut self, ctx: &egui::Context) -> Option<Result<String, String>> {
@@ -124,6 +149,9 @@ impl Printing {
                 self.accepted += 1;
                 Some(Ok(feedback(self.state.message.as_ref()?)))
             }
+            Feedback::Failed(_) if std::mem::take(&mut self.cancelled) => {
+                Some(Err(crate::i18n::t("Printing was cancelled. Nothing was sent to the printer.").to_string()))
+            }
             message @ (Feedback::Failed(_) | Feedback::WorkerStopped | Feedback::DiscoveryFailed) => Some(Err(feedback(message))),
             _ => None,
         }
@@ -132,14 +160,22 @@ impl Printing {
 
 /// The line the Print page shows for `message`, in the interface language.
 pub fn feedback(message: &Feedback) -> String {
-    use crate::i18n::{fmt, t};
+    use crate::i18n::t;
     match message {
         Feedback::FindingPrinters => t("Finding printers…").to_string(),
         Feedback::NoPrinters => t("No printer is installed. Add a printer in the system settings, or use Save as PDF.").to_string(),
         Feedback::DiscoveryFailed => t("Couldn't get the list of printers. Press Refresh to try again.").to_string(),
         Feedback::Submitting => t("Sending to the printer…").to_string(),
-        Feedback::Submitted(_) => t("Sent to the printer.").to_string(),
-        Feedback::Failed(error) => fmt(t("The printer did not accept the job: {error}"), &[("error", error.trim())]),
+        // The worker adds the printer's state when it is not ready: the job then waits in its queue.
+        Feedback::Submitted(receipt) => match receipt.strip_prefix(NOTE) {
+            Some(note) => format!("{} {note}", t("Sent to the printer.")),
+            None => t("Sent to the printer.").to_string(),
+        },
+        Feedback::Failed(error) if error.contains("cancelled before anything was sent") => {
+            t("Printing was cancelled. Nothing was sent to the printer.").to_string()
+        }
+        // The system worker sends the whole line, already in the interface language (see `failure`).
+        Feedback::Failed(error) => error.trim().to_string(),
         Feedback::WorkerStopped => t("Printing stopped before the printer accepted the job.").to_string(),
         _ => String::new(),
     }
@@ -194,13 +230,28 @@ pub fn job(settings: &Settings) -> waraq::print::Job {
     }
 }
 
-/// Job submission: `waraq_print::submit` on a named worker thread; the receiver gets the spooler's
-/// receipt once it accepted the job, or its reason for refusing it.
-pub fn submit() -> Submit {
-    Box::new(|bytes, settings: Settings| {
+/// Where the submit worker leaves the running job's cancel token for [`Printing::cancel`].
+pub type CancelSlot = std::sync::Arc<std::sync::Mutex<Option<waraq::print::Cancel>>>;
+
+/// Job submission: `waraq_print::submit_cancellable` on a named worker thread, its cancel token in
+/// `slot`; the receiver gets the spooler's receipt once it accepted the job, or its reason for
+/// refusing it (a cancelled job is refused before anything is sent).
+pub fn submit(slot: CancelSlot) -> Submit {
+    Box::new(move |bytes, settings: Settings| {
         let (sender, receiver) = std::sync::mpsc::channel();
+        // The worker words its outcome in the language the page is drawn in now.
+        let lang = crate::i18n::current();
+        let cancel = waraq::print::Cancel::new();
+        *slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(cancel.clone());
         let worker = std::thread::Builder::new().name("print-submit".into()).spawn(move || {
-            let _ = sender.send(waraq::print::submit(&bytes, &job(&settings)).map_err(|error| error.to_string()));
+            let job = job(&settings);
+            // Windows takes a job for a printer that is off or paused and holds it in the queue: say so.
+            let note = job.printer.as_deref().and_then(|name| status_note(lang, waraq::print::printer_status(name)));
+            let result = waraq::print::submit_cancellable(&bytes, &job, &mut |_, _| {}, &cancel);
+            let _ = sender.send(match result {
+                Ok(receipt) => Ok(note.map_or(receipt, |note| format!("{NOTE}{note}"))),
+                Err(error) => Err(failure(lang, &error)),
+            });
         });
         if let Ok(worker) = worker {
             let mut jobs = JOBS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -209,6 +260,38 @@ pub fn submit() -> Submit {
         }
         receiver
     })
+}
+
+/// Marks a receipt that carries the printer's state for the page.
+const NOTE: &str = "\u{1}note:";
+
+/// What to add to "Sent to the printer." for a printer that is not ready; nothing when it is ready
+/// or its state is not known.
+fn status_note(lang: crate::i18n::Lang, status: waraq::print::PrinterStatus) -> Option<String> {
+    use crate::i18n::tr;
+    match status {
+        waraq::print::PrinterStatus::Offline => {
+            Some(tr(lang, "The printer is offline. The job waits in its queue until the printer is back.").to_string())
+        }
+        waraq::print::PrinterStatus::Paused => Some(tr(lang, "The printer is paused. The job waits in its queue until it is resumed.").to_string()),
+        waraq::print::PrinterStatus::Error => {
+            Some(tr(lang, "The printer reports a fault. The job waits in its queue until it is cleared.").to_string())
+        }
+        _ => None,
+    }
+}
+
+/// Why a job was not sent, in `lang`, from the spooler's typed answer.
+fn failure(lang: crate::i18n::Lang, error: &waraq::print::Error) -> String {
+    use crate::i18n::{fmt, tr};
+    use waraq::print::Error;
+    match error {
+        Error::Cancelled => tr(lang, "Printing was cancelled. Nothing was sent to the printer.").to_string(),
+        Error::NoPrinter => tr(lang, "No printer is chosen and the system has no default printer. Choose a printer from the list.").to_string(),
+        Error::PrinterNotFound(name) => fmt(tr(lang, "The printer {name} is not available. Press Refresh to update the list."), &[("name", name.as_str())]),
+        Error::Refused(reason) => fmt(tr(lang, "The printer did not accept the job: {error}"), &[("error", reason.trim())]),
+        other => fmt(tr(lang, "The print spooler reported: {error}"), &[("error", other.to_string().trim())]),
+    }
 }
 
 /// A stand-in spooler for tests: named printers (the first is the default) and an answer for each

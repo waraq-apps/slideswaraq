@@ -49,6 +49,7 @@ TOLERANCE = 3.0  # points
 THRESHOLD = 0.75  # text-ink score a printed page must reach against the page sent
 # Measured on real Windows spooler output (Microsoft Print To PDF, Dec 2026): right pages 0.88-0.99;
 # Arabic as boxes 0.00-0.18; Arabic with unjoined letters 0.00-0.36; synthetic damage up to 0.61.
+RULE = 80  # px: the shortest straight run taken for a rule, not a letter
 DPI = 150  # drawing resolution for comparing and for the gate pictures
 SIZE = (1400, 1400)  # comparing size after cropping to ink (aspect kept by padding)
 
@@ -67,13 +68,24 @@ def draw(path):
 
 
 def text_ink(img):
-    """Dark pixels, without rows or columns that are mostly ink (rules, borders, fills)."""
-    m = np.asarray(img) < 140
+    """Marked pixels (any mark darker than light grey: small grey chart labels are text too), without
+    rows or columns that are mostly ink (rules, borders, fills)."""
+    m = np.asarray(img) < 200
     rows = m.mean(axis=1) > 0.5
     cols = m.mean(axis=0) > 0.5
     m = m.copy()
     m[rows, :] = False
     m[:, cols] = False
+    # Shorter rules too: a slide frame on a notes page or a chart axis is a line, not text, and a
+    # driver may draw it a shade lighter (below the ink level) than the page sent. A straight run of
+    # RULE px (over 13 mm at DPI) is a rule; no letter has one.
+    lines = ndimage.binary_opening(m, structure=np.ones((1, RULE))) | ndimage.binary_opening(m, structure=np.ones((RULE, 1)))
+    m &= ~ndimage.binary_dilation(lines, iterations=1)
+    # What is left of a rule's ends or a frame's corners: specks of a few pixels, smaller than any
+    # letter's dot, that would move the ink's crop.
+    labels, _ = ndimage.label(m, structure=np.ones((3, 3)))
+    sizes = np.bincount(labels.ravel())
+    m &= sizes[labels] > 3
     return m
 
 
@@ -92,6 +104,20 @@ def normalise(m):
     return out
 
 
+def same_scale(printed, sent):
+    """The printed page's ink brought to the size of the sent page's ink. A driver that fits a page
+    to other paper (a 960 x 540 pt slide on Letter, say) prints the same marks smaller or larger;
+    comparing them at one scale measures the marks, not the paper."""
+    ys, xs = np.nonzero(printed)
+    crop = printed[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
+    sy, sx = np.nonzero(sent)
+    h, w = sy.max() - sy.min() + 1, sx.max() - sx.min() + 1
+    if crop.shape == (h, w):
+        return crop
+    img = Image.fromarray((crop * 255).astype(np.uint8)).resize((int(w), int(h)), Image.BILINEAR)
+    return np.asarray(img) > 100
+
+
 GRID = 40  # tiles per side for the local comparison
 PERCENTILE = 10  # the score is this low percentile of the inked tiles' scores
 
@@ -100,9 +126,9 @@ def score(sent, printed):
     """Text-ink likeness of two pages: F1 of ink within 1 px, tile by tile over a GRID x GRID
     grid, and the PERCENTILE-th lowest of the tiles that have ink in either page. A whole-page
     figure would hide a damaged word among many good ones; the low percentile does not."""
-    a, b = normalise(sent), normalise(printed)
-    if not a.any() or not b.any():
+    if not sent.any() or not printed.any():
         return 0.0
+    a, b = normalise(sent), normalise(same_scale(printed, sent))
     da = ndimage.binary_dilation(a, iterations=1)
     db = ndimage.binary_dilation(b, iterations=1)
     th, tw = a.shape[0] // GRID, a.shape[1] // GRID

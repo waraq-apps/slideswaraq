@@ -111,6 +111,14 @@ pub(super) fn print(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &
                 {
                     let _ = app.print_pdf(print_params(bs, slides));
                 }
+                #[cfg(not(target_arch = "wasm32"))]
+                if app.printing.state.busy()
+                    && task_row(ui, Icon::Close, "Cancel printing", "Cancel printing", "Stops this job before it reaches the printer.", true)
+                    && let Err(reason) = app.printing.cancel()
+                    && !reason.is_empty()
+                {
+                    app.notify(crate::i18n::t(&reason).to_string());
+                }
             } else if task_row(
                 ui,
                 Icon::Print,
