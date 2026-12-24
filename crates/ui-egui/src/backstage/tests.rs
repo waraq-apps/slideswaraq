@@ -173,8 +173,8 @@ fn a_file_pins_and_the_account_page_tells_the_licence() {
     h.run_steps(8);
     assert_eq!(h.state().ui.pinned, ["/decks/kept.pptx"]);
     h.state_mut().ui.recent.clear();
-    // Recent / Pinned are text tabs: the shown one is underlined.
-    h.get_by_role_and_label(Role::Tab, "Pinned").click();
+    // Recent / Pinned are a segmented choice.
+    h.get_by_role_and_label(Role::RadioGroup, "Recent and pinned files").get_by_label("Pinned").click();
     h.run_steps(8);
     assert!(h.query_all_by_label_contains("kept.pptx").next().is_some(), "the pinned file is listed");
     h.state_mut().set_account(crate::AccountInfo { signed_in: true, email: "owner@example.com".into(), owner: true, ..Default::default() });

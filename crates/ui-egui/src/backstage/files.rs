@@ -4,10 +4,10 @@ use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use slideswaraq_model::text::TextBody;
 use slideswaraq_model::{Presentation, SlideId, defaults};
-use waraq::behavior::{Selection, SelectionChange, keyed};
+use waraq::behavior::{Selection, keyed};
 use waraq::ui::buttons::{Button, ControlPlace, Link};
 use waraq::ui::contract::{
-    ActivateOn, Bind, BodyCx, CollectionEvent, LeastWidth, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing,
+    ActivateOn, Bind, BodyCx, CollectionEvent, Entry, LeastWidth, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing,
     clicked,
 };
 use waraq::ui::display::{Divider, Picture, PictureSize, Shade, Text};
@@ -18,7 +18,7 @@ use waraq::ui::runtime::env::with_env;
 use waraq::ui::sections::{HeaderStrength, Section};
 use waraq::ui::style::TypeRole;
 use waraq::ui::text::TextField;
-use waraq::ui::tabs::{Tab, TabKind, TabStrip};
+use waraq::ui::choice::Segmented;
 use waraq::ui::tile_grid::{CaptionPlace, CaptionType, GridZoom, Tile, TileGrid};
 
 use super::recent;
@@ -198,22 +198,10 @@ fn search(ui: &mut Ui, bs: &mut Backstage) {
 
 /// The Recent and Pinned tabs, the search box and the rows of the chosen list.
 fn recent_section(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, out: &mut Outcome) {
-    // Text tabs, as Office's Recent / Pinned: the shown one is underlined (ghost buttons showed no choice).
-    let tabs = [false, true];
-    let strip = TabStrip::new(tl!("Recent and pinned files")).id_salt("recent_tabs").kind(TabKind::Text).shown(bs.pinned_tab).show_items(
-        ui,
-        &keyed(&tabs, |pinned: &bool| *pinned),
-        &mut |pinned, _| Tab::new(if *pinned { tl!("Pinned") } else { tl!("Recent") }).id_salt(("recent_tab", *pinned)),
-    );
-    let picked = strip.picked.or_else(|| {
-        strip.response.events.into_iter().find_map(|event| match event {
-            CollectionEvent::Selection { change: SelectionChange::Set(keys), .. } => keys.last().copied(),
-            _ => None,
-        })
-    });
-    if let Some(pinned) = picked {
-        bs.pinned_tab = pinned;
-    }
+    // A segmented choice: the shown list is marked. Ghost buttons showed no choice, and text tabs underline through
+    // the dots under Arabic letters (« الأخيرة »).
+    let lists = [Entry::new(false, tl!("Recent")), Entry::new(true, tl!("Pinned"))];
+    Segmented::new(tl!("Recent and pinned files"), Bind::bound(&mut bs.pinned_tab), &lists).show(ui);
     search(ui, bs);
     let (paths, empty) = if bs.pinned_tab {
         (app.ui.pinned.clone(), tl!("Pin a presentation to keep it here."))
