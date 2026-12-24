@@ -141,6 +141,12 @@ strip = true
 [patch.crates-io]
 # BEGIN port-kit framework overrides
 krilla = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.34-menus", version = "=0.8.2" }
+# waraq-libs builds its PDF reader on its own copies of these (its workspace patch does not reach us).
+hayro = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.34-menus", version = "=0.7.1" }
+hayro-interpret = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.34-menus", version = "=0.7.0" }
+hayro-syntax = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.34-menus", version = "=0.7.2" }
+hayro-jbig2 = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.34-menus", version = "=0.3.0" }
+hayro-cmap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.34-menus", version = "=0.1.0" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
