@@ -37,8 +37,13 @@ fn click(h: &mut Harness<'_, SlideApp>, at: Pos2) {
     h.run_steps(2);
 }
 
+/// The ruler of the paragraph being edited; a failure names the step that lost the insertion point.
+#[track_caller]
 fn ruler(h: &mut Harness<'_, SlideApp>) -> serde_json::Value {
-    h.state_mut().session.execute("format.ruler", &json!({})).unwrap()
+    match h.state_mut().session.execute("format.ruler", &json!({})) {
+        Ok(ruler) => ruler,
+        Err(e) => panic!("format.ruler at {}: {e:?}", std::panic::Location::caller()),
+    }
 }
 
 #[test]
