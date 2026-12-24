@@ -293,6 +293,7 @@ fn preview(ui: &mut Ui, bs: &mut Backstage, doc: Arc<slideswaraq_model::Presenta
             back: index > 0,
             next: index < last,
             unit: PagerUnit::Page,
+            keys: None,
         })
         .show(ui)
         {
