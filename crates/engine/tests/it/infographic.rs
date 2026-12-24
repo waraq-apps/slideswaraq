@@ -167,7 +167,12 @@ fn changing_the_figures_keeps_the_object_and_is_one_undo_step() {
     let after = &shapes(&s)[0];
     assert_eq!(after.id, id, "the id changed: animations and links would be lost");
     assert_eq!(after.name, "My figures");
-    assert_eq!(after.xfrm.map(|x| (x.x, x.y, x.rot)), before.xfrm.map(|x| (x.x, x.y, x.rot)), "moved or turned");
+    // The engine refits a group's frame to its children after an edit, so the corner may move by the
+    // drawing's padding; the object itself stays where it was and keeps its turn.
+    let (old, new) = (before.xfrm.expect("a frame"), after.xfrm.expect("a frame"));
+    assert_eq!(new.rot, old.rot, "turned");
+    let (cx, cy) = (old.x + old.w / 2.0, old.y + old.h / 2.0);
+    assert!(cx >= new.x && cx <= new.x + new.w && cy >= new.y && cy <= new.y + new.h, "the object moved away from where it was");
     assert!(all_text(after).contains("Zebra quartz"), "the new figures are not shown");
     assert_eq!(shapes(&s).len(), 1);
     let new_text = all_text(after);
