@@ -110,6 +110,10 @@ pub(super) fn rows(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, paths: V
         let (name, folder) = split_path(&path);
         // A file name and its folder read left to right as one unit, also inside an Arabic row.
         let (shown_name, shown_folder) = (crate::i18n::isolate_ltr(&name), crate::i18n::isolate_ltr(&folder));
+        // In a left-to-right interface the painter takes the line's direction from its first letter, so an Arabic
+        // name showed «pptx.» first; a left-to-right mark keeps it «تقرير الربع.pptx», as Explorer shows it.
+        let (shown_name, shown_folder) =
+            if rtl { (shown_name, shown_folder) } else { (format!("\u{200E}{shown_name}"), format!("\u{200E}{shown_folder}")) };
         let exists = app.recent_exists(&path);
         let changed = if exists { modified(bs, &path) } else { None };
         let pinned = app.ui.pinned.contains(&path);
