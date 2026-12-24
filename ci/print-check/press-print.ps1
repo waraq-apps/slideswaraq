@@ -10,7 +10,9 @@
 #                  (as an Arabic user has it); Ctrl+P, Print        -> printed-3-ctrlp-arabic.pdf;
 #                  back to the slide, Ctrl+P again, Print           -> printed-4-ctrlp-arabic-again.pdf;
 #   -Part cancel:  a heavy presentation; Print, then the page's «Cancel printing» while the job runs,
-#                  with a picture of the button and of what the program says after.
+#                  with a picture of the button and of what the program says after. It passes only when
+#                  the program says the print was cancelled and nothing reached the file printer; a job
+#                  already in the queue offers no Cancel, so missing the button fails too.
 #   -Part range:   File > Print; «Slides» 2-3 and «Copies» 2 typed as a person types them, Print
 #                                                                   -> range-2-3-copies-2.pdf (4 pages).
 # Ctrl+P counts as opening Print only when the program's own log shows the P key AND the Back entry
@@ -381,11 +383,18 @@ try {
         Click (Find-Print-Button 20)
         # The Cancel button exists only while the job runs: look for it at once, without the
         # pointer jiggle's pause where possible.
+        # A direct search by name (no pointer jiggle, no whole-tree walk): the button lives only
+        # until the job's pages start reaching the queue.
+        $names = @('إلغاء الطباعة', 'Cancel printing') | ForEach-Object { New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $_) }
+        $either = New-Object System.Windows.Automation.OrCondition($names)
+        $root = $AE::FromHandle($script:hwnd)
         $found = $null
         $deadline = (Get-Date).AddSeconds(90)
         while (-not $found -and (Get-Date) -lt $deadline) {
-            $found = @(Find-All @('إلغاء الطباعة', 'Cancel printing'))[0]
+            $found = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $either)
+            if ($found -and $found.Current.BoundingRectangle.IsEmpty) { $found = $null }
             if (-not $found -and (Test-Path $PrintFile) -and (Get-Item $PrintFile).Length -gt 0) { break }
+            if (-not $found) { Start-Sleep -Milliseconds 50 }
         }
         if ($found) {
             Save-Picture 'exe-cancel-shown'
@@ -398,10 +407,15 @@ try {
             $said = @(All-Named | ForEach-Object { Plain $_.Current.Name } | Where-Object { $_ -match 'أُلغيت|ألغيت|cancelled|قائمة انتظار|print queue' })
             Write-Output "cancel: the program says: $($said -join ' | ')"
             Start-Sleep -Seconds 20
-            if ((Test-Path $PrintFile) -and (Get-Item $PrintFile).Length -gt 0) { Write-Output "cancel: the file printer still wrote $((Get-Item $PrintFile).Length) bytes" } else { Write-Output 'cancel: nothing reached the file printer' }
+            $wrote = if (Test-Path $PrintFile) { (Get-Item $PrintFile).Length } else { 0 }
+            if ($wrote -gt 0) { Write-Output "cancel: the file printer still wrote $wrote bytes" } else { Write-Output 'cancel: nothing reached the file printer' }
+            $cancelledSaid = @($said | Where-Object { $_ -match 'لم يرسل شيء|Nothing was sent' }).Count -gt 0
+            if (-not $cancelledSaid) { throw 'cancel: the program did not say the print was cancelled with nothing sent' }
+            if ($wrote -gt 0) { throw "cancel: the program said cancelled, but the file printer wrote $wrote bytes" }
+            Write-Output 'cancel: proven - the program said the print was cancelled, and nothing reached the printer'
         } else {
             Save-Picture 'exe-cancel-missed'
-            Write-Output 'cancel: the job finished before the Cancel printing button could be seen'
+            throw 'cancel: the Cancel printing button was not seen before the job reached the queue'
         }
     }
 } catch {

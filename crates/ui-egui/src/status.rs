@@ -73,14 +73,23 @@ pub fn status_bar(app: &mut SlideApp, ui: &mut Ui) {
         .show(ui, |ui, _| {
             // The counter's own width is its least width: in a narrow window «Slide 1 of 1» broke onto two lines and was cut.
             Text::new(counter.clone()).sample(counter.clone()).shade(Shade::Muted).show(ui);
-            let link = with_env(
-                ui,
-                |scope| {
-                    scope.values.set(LinkLook::Plain);
-                },
-                |ui| Link::new(language.clone()).shade(Shade::Muted).tooltip(words.language.clone()).show(ui),
-            );
-            open_language |= link.clicked();
+            // The language is shown whole or not at all: at 760 px the bar cut it to «الإنجلـ». Its width is measured
+            // in the body font, with room for the link's padding.
+            let whole = ui
+                .painter()
+                .layout_no_wrap(language.clone(), egui::TextStyle::Body.resolve(ui.style()), egui::Color32::PLACEHOLDER)
+                .size()
+                .x;
+            if whole + 2.0 * ui.spacing().item_spacing.x + 8.0 <= ui.available_width() {
+                let link = with_env(
+                    ui,
+                    |scope| {
+                        scope.values.set(LinkLook::Plain);
+                    },
+                    |ui| Link::new(language.clone()).shade(Shade::Muted).tooltip(words.language.clone()).show(ui),
+                );
+                open_language |= link.clicked();
+            }
             if let Some(message) = &message {
                 StatusMessage::new(message.clone()).tone(Tone::Accent).show(ui);
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));

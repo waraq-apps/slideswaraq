@@ -5,6 +5,7 @@
 use std::sync::Arc;
 
 use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 use slideswaraq_engine::Session;
 
@@ -88,6 +89,14 @@ fn arabic_screens() {
     shot("15-backstage-en", Some(("app.backstage", json!({}))));
 }
 
+/// Runs frames for a while, so pictures drawn by workers (template thumbnails, the print preview) are in.
+fn settle(h: &mut Harness<'static, SlideApp>) {
+    for _ in 0..30 {
+        h.run_steps(2);
+        std::thread::sleep(std::time::Duration::from_millis(80));
+    }
+}
+
 /// Every language, light and dark, at 100% and 150%: the pictures the design gate checks.
 #[test]
 fn gate_screens() {
@@ -127,6 +136,11 @@ fn gate_screens() {
                 }
                 h.run_steps(5);
             }
+            // The New page's template pictures and the print preview are drawn by workers: wait for them, so the
+            // gate sees the pictures and not their empty frames (0.20.16 gate).
+            if matches!(*name, "new" | "print") {
+                settle(&mut h);
+            }
             h.render().unwrap().save(dir.join(format!("{combo}-{name}.png"))).unwrap();
             // The lower part of the Settings list, scrolled to its end.
             if *name == "settings" {
@@ -146,6 +160,11 @@ fn gate_screens() {
         let mut h = window_sized(language, Some(dark), scale, egui::vec2(1440.0, 900.0), false);
         h.run_steps(5);
         h.render().unwrap().save(dir.join(format!("{combo}-start.png"))).unwrap();
+        // The same screen with «Pinned» chosen: the chosen list must show as chosen.
+        let (lists, pinned) = if language == "ar" { ("الملفات الأخيرة والمثبتة", "المثبتة") } else { ("Recent and pinned files", "Pinned") };
+        h.get_by_role_and_label(egui::accesskit::Role::RadioGroup, lists).get_by_label(pinned).click();
+        h.run_steps(5);
+        h.render().unwrap().save(dir.join(format!("{combo}-start-pinned.png"))).unwrap();
         // The Comments pane open on two comments, one resolved.
         let mut h = window_in(language, Some(dark), scale);
         let comment = if language == "ar" { ["راجع الأرقام في هذه الشريحة", "تمت معالجته"] } else { ["Check the figures on this slide", "Resolved one"] };
@@ -160,6 +179,14 @@ fn gate_screens() {
         let mut h = window_sized(language, Some(dark), scale, egui::vec2(820.0, 700.0), true);
         h.run_steps(5);
         h.render().unwrap().save(dir.join(format!("{combo}-narrow.png"))).unwrap();
+        // 760 px, as the exe check's window: the status bar's language whole or absent, and File › Print with its
+        // preview under the settings.
+        let mut h = window_sized(language, Some(dark), scale, egui::vec2(760.0, 700.0), true);
+        h.run_steps(5);
+        h.render().unwrap().save(dir.join(format!("{combo}-narrow-760.png"))).unwrap();
+        h.state_mut().run("app.backstage", json!({"page": "print"})).unwrap();
+        settle(&mut h);
+        h.render().unwrap().save(dir.join(format!("{combo}-print-760.png"))).unwrap();
         // Every ribbon tab, the selected shape's contextual tabs included: every icon of the set at the ribbon's sizes.
         let probe = window_in(language, Some(dark), scale);
         let tabs = crate::ribbon::tab_ids(probe.state());

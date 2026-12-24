@@ -363,7 +363,12 @@ pub(crate) fn page(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
                 Stack::new().theme(side::page(dark)).fill_width().gap(Gap::PageSection).show(ui, |ui, cx| {
                     // Drawn here, in the page's colours; the view's own heading would take the menu's.
                     let _ = Text::new(tl!(bs.page.label())).role(TypeRole::Title).show(ui);
-                    if let Some(message) = app.fresh_status() {
+                    // The Print page says a print job's outcome under its controls: not twice.
+                    #[cfg(not(target_arch = "wasm32"))]
+                    let said_below = bs.page == Page::Print && app.fresh_status().is_some_and(|m| app.printing.line().as_deref() == Some(m));
+                    #[cfg(target_arch = "wasm32")]
+                    let said_below = false;
+                    if let Some(message) = app.fresh_status().filter(|_| !said_below) {
                         let _ = Text::new(message.to_owned()).tone(waraq::theme::variant::Tone::Accent).show(ui);
                         ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
                     }

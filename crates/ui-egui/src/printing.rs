@@ -20,6 +20,9 @@ pub struct Printing {
     cancel: CancelSlot,
     /// Cancel was pressed and stopped the running job before it reached the spooler.
     cancelled: bool,
+    /// The running job's pages have started reaching the system's print queue (the submit worker's
+    /// first page report, or a cancel the token refused): it can no longer be cancelled here.
+    queued: QueuedFlag,
     /// The last PDF handed to the spooler, as sent (tests compare it with what the printer made).
     #[cfg(test)]
     pub last_sent: Option<Vec<u8>>,
@@ -43,8 +46,10 @@ impl Printing {
     /// The system's printers and spooler.
     pub fn system() -> Self {
         let cancel = CancelSlot::default();
-        let mut printing = Self::with_backend(discover(), submit(cancel.clone()));
+        let queued = QueuedFlag::default();
+        let mut printing = Self::with_backend(discover(), submit(cancel.clone(), queued.clone()));
         printing.cancel = cancel;
+        printing.queued = queued;
         printing
     }
 
@@ -58,9 +63,30 @@ impl Printing {
             accepted: 0,
             cancel: CancelSlot::default(),
             cancelled: false,
+            queued: QueuedFlag::default(),
             #[cfg(test)]
             last_sent: None,
         }
+    }
+
+    /// Whether the running job is already in the system's print queue, so Cancel can't stop it here.
+    pub fn queued(&self) -> bool {
+        self.state.busy() && self.queued.load(std::sync::atomic::Ordering::Acquire)
+    }
+
+    /// Whether the page should offer Cancel printing: a job is running and has not reached the queue.
+    pub fn can_cancel(&self) -> bool {
+        self.state.busy() && !self.queued()
+    }
+
+    /// The line the page shows under the controls now: while a job's pages are going into the queue it
+    /// says so, never "Sending to the printer…" for a job that can no longer be stopped here.
+    pub fn line(&self) -> Option<String> {
+        let message = self.state.message.as_ref()?;
+        if matches!(message, Feedback::Submitting) && self.queued() {
+            return Some(crate::i18n::t(QUEUED_LINE).to_string());
+        }
+        Some(feedback(message)).filter(|line| !line.is_empty())
     }
 
     /// The printer discovery the panel and Refresh start.
@@ -72,11 +98,8 @@ impl Printing {
     /// them, the feedback of the last discovery or job. Starts discovery on the first pass.
     pub fn show(&mut self, ui: &mut egui::Ui) {
         ui.push_id("slideswaraq_print_settings", |ui| self.state.run(ui, &self.discover));
-        if let Some(message) = &self.state.message {
-            let line = feedback(message);
-            if !line.is_empty() {
-                ui.label(line);
-            }
+        if let Some(line) = self.line() {
+            ui.label(line);
         }
     }
 
@@ -114,6 +137,7 @@ impl Printing {
         {
             self.last_sent = Some(pdf.clone());
         }
+        self.queued.store(false, std::sync::atomic::Ordering::Release);
         let receiver = (self.submit)(pdf, self.state.settings.clone());
         self.state.begin(receiver).map_err(|_| "A print job is already being sent. Wait for it to finish.".to_owned())?;
         self.seen = self.state.message.clone();
@@ -132,7 +156,10 @@ impl Printing {
                 self.cancelled = true;
                 Ok(())
             }
-            _ => Err("The job had already reached the print queue. Cancel it from the printer's queue in the system settings.".into()),
+            _ => {
+                self.queued.store(true, std::sync::atomic::Ordering::Release);
+                Err("The job had already reached the print queue. Cancel it from the printer's queue in the system settings.".into())
+            }
         }
     }
 
@@ -233,21 +260,30 @@ pub fn job(settings: &Settings) -> waraq::print::Job {
 /// Where the submit worker leaves the running job's cancel token for [`Printing::cancel`].
 pub type CancelSlot = std::sync::Arc<std::sync::Mutex<Option<waraq::print::Cancel>>>;
 
+/// Set by the submit worker when the job's first page reaches the system's print queue.
+pub type QueuedFlag = std::sync::Arc<std::sync::atomic::AtomicBool>;
+
+/// What the page says while a job's pages are going into the print queue.
+pub const QUEUED_LINE: &str = "The job is in the printer's queue. Its pages are being sent. To stop it, cancel it from the printer's queue in the system settings.";
+
 /// Job submission: `waraq_print::submit_cancellable` on a named worker thread, its cancel token in
 /// `slot`; the receiver gets the spooler's receipt once it accepted the job, or its reason for
 /// refusing it (a cancelled job is refused before anything is sent).
-pub fn submit(slot: CancelSlot) -> Submit {
+pub fn submit(slot: CancelSlot, queued: QueuedFlag) -> Submit {
     Box::new(move |bytes, settings: Settings| {
         let (sender, receiver) = std::sync::mpsc::channel();
         // The worker words its outcome in the language the page is drawn in now.
         let lang = crate::i18n::current();
         let cancel = waraq::print::Cancel::new();
         *slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(cancel.clone());
+        let queued = queued.clone();
         let worker = std::thread::Builder::new().name("print-submit".into()).spawn(move || {
             let job = job(&settings);
             // Windows takes a job for a printer that is off or paused and holds it in the queue: say so.
             let note = job.printer.as_deref().and_then(|name| status_note(lang, waraq::print::printer_status(name)));
-            let result = waraq::print::submit_cancellable(&bytes, &job, &mut |_, _| {}, &cancel);
+            // The library reports pages only once they go to the spooler (after its last cancel point).
+            let mut reached = |_: usize, _: usize| queued.store(true, std::sync::atomic::Ordering::Release);
+            let result = waraq::print::submit_cancellable(&bytes, &job, &mut reached, &cancel);
             let _ = sender.send(match result {
                 Ok(receipt) => Ok(note.map_or(receipt, |note| format!("{NOTE}{note}"))),
                 Err(error) => Err(failure(lang, &error)),
@@ -291,6 +327,28 @@ fn failure(lang: crate::i18n::Lang, error: &waraq::print::Error) -> String {
         Error::PrinterNotFound(name) => fmt(tr(lang, "The printer {name} is not available. Press Refresh to update the list."), &[("name", name.as_str())]),
         Error::Refused(reason) => fmt(tr(lang, "The printer did not accept the job: {error}"), &[("error", reason.trim())]),
         other => fmt(tr(lang, "The print spooler reported: {error}"), &[("error", other.to_string().trim())]),
+    }
+}
+
+#[cfg(test)]
+mod queue_tests {
+    use super::{QUEUED_LINE, fake};
+    use std::sync::atomic::Ordering;
+
+    /// Once the job's pages reach the system queue the page offers no Cancel and stops saying
+    /// "Sending to the printer…" (0.20.16 gate: the job was in the queue and the line stayed).
+    #[test]
+    fn a_job_in_the_queue_offers_no_cancel_and_says_where_it_is() {
+        let (mut printing, _jobs) = fake::spooler(&["Office printer"], |n| Ok(format!("job {n}")));
+        let ctx = egui::Context::default();
+        printing.refresh();
+        printing.state.poll(&ctx);
+        printing.send(b"%PDF-1.7".to_vec()).expect("sent");
+        assert!(printing.can_cancel(), "before the queue the job can be cancelled");
+        assert_eq!(printing.line().as_deref(), Some("Sending to the printer…"));
+        printing.queued.store(true, Ordering::Release);
+        assert!(!printing.can_cancel(), "a queued job offers no Cancel");
+        assert_eq!(printing.line().as_deref(), Some(QUEUED_LINE));
     }
 }
 

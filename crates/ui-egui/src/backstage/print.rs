@@ -82,6 +82,9 @@ pub(crate) const LAYOUTS: [(&str, &str); 8] = [
     ("h9", "Handouts (9 slides per page)"),
 ];
 
+/// Below this width the Print page puts its preview under the settings instead of beside them.
+pub(crate) const NARROW_PRINT_PAGE: f32 = 720.0;
+
 /// Print settings and a preview of the filtered pages, in their print order.
 pub(super) fn print(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &mut Backstage) {
     let Some((doc, current)) = app.session.active().map(|state| (state.doc.clone(), state.selection.slide)) else {
@@ -89,7 +92,11 @@ pub(super) fn print(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &
         return;
     };
     const COLUMNS: [ColumnWidth; 2] = [ColumnWidth::Content, ColumnWidth::fill(1.0)];
-    Grid::new(&COLUMNS).cells(CellAlign::Top).sizing(Sizing::FillWidth).show(ui, |ui, _| {
+    // In a narrow page the preview goes under the settings at the page's full width: beside them, at 760 px, it
+    // was a stamp and its «Page 1 of 64» broke onto three lines.
+    const STACKED: [ColumnWidth; 1] = [ColumnWidth::fill(1.0)];
+    let columns: &'static [ColumnWidth] = if ui.available_width() < NARROW_PRINT_PAGE { &STACKED } else { &COLUMNS };
+    Grid::new(columns).cells(CellAlign::Top).sizing(Sizing::FillWidth).show(ui, |ui, _| {
         let mut slides = print_slides(&doc, bs, current);
         let mut range_changed = false;
         Stack::new().wrap_width(WrapWidth::Column).show(ui, |ui, _| {
@@ -112,7 +119,7 @@ pub(super) fn print(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &
                     let _ = app.print_pdf(print_params(bs, slides));
                 }
                 #[cfg(not(target_arch = "wasm32"))]
-                if app.printing.state.busy()
+                if app.printing.can_cancel()
                     && task_row(ui, Icon::Close, "Cancel printing", "Cancel printing", "Stops this job before it reaches the printer.", true)
                     && let Err(reason) = app.printing.cancel()
                     && !reason.is_empty()

@@ -73,7 +73,9 @@ s4._element.set("show", "0")
 
 if heavy:
     noise = out + ".noise.png"
-    Image.frombytes("RGB", (2400, 1350), os.urandom(2400 * 1350 * 3)).save(noise)
+    # Large enough that the library's preparation (before anything reaches the queue) takes seconds,
+    # so the exe's Cancel printing can be pressed while it still stops the job.
+    Image.frombytes("RGB", (4800, 2700), os.urandom(4800 * 2700 * 3)).save(noise)
     for n in range(60):
         s = prs.slides.add_slide(blank)
         s.shapes.add_picture(noise, 0, 0, prs.slide_width, prs.slide_height)

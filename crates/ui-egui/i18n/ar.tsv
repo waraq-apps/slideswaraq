@@ -782,6 +782,7 @@ Icon	X	علامة ×
 	Stops this job before it reaches the printer.	يوقف هذه المهمة قبل أن تصل إلى الطابعة.
 	Printing was cancelled. Nothing was sent to the printer.	أُلغيت الطباعة. لم يُرسل شيء إلى الطابعة.
 	The job had already reached the print queue. Cancel it from the printer's queue in the system settings.	وصلت المهمة إلى قائمة انتظار الطابعة. ألغِها من قائمة الطابعة في إعدادات النظام.
+	The job is in the printer's queue. Its pages are being sent. To stop it, cancel it from the printer's queue in the system settings.	المهمة في قائمة انتظار الطابعة، وتُرسل صفحاتها الآن. لإيقافها ألغِها من قائمة الطابعة في إعدادات النظام.
 	The printer is offline. The job waits in its queue until the printer is back.	الطابعة غير متصلة. تنتظر المهمة في قائمة الطابعة حتى تعود.
 	The printer is paused. The job waits in its queue until it is resumed.	الطابعة متوقفة مؤقتاً. تنتظر المهمة في قائمة الطابعة حتى تُستأنف.
 	The printer reports a fault. The job waits in its queue until it is cleared.	الطابعة تُبلغ عن عطل. تنتظر المهمة في قائمة الطابعة حتى يُعالَج.
