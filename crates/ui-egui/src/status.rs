@@ -71,7 +71,8 @@ pub fn status_bar(app: &mut SlideApp, ui: &mut Ui) {
             controls(app, ui, &env, &words, document);
         })
         .show(ui, |ui, _| {
-            Text::new(counter.clone()).shade(Shade::Muted).show(ui);
+            // The counter's own width is its least width: in a narrow window «Slide 1 of 1» broke onto two lines and was cut.
+            Text::new(counter.clone()).sample(counter.clone()).shade(Shade::Muted).show(ui);
             let link = with_env(
                 ui,
                 |scope| {

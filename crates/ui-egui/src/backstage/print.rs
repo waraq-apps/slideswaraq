@@ -92,7 +92,9 @@ pub(super) fn print(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &
     Grid::new(&COLUMNS).cells(CellAlign::Top).sizing(Sizing::FillWidth).show(ui, |ui, _| {
         let mut slides = print_slides(&doc, bs, current);
         let mut range_changed = false;
-        Stack::new().wrap_width(WrapWidth::Column).show(ui, |ui, _| {
+        // Room, not Column: the printer row (name and Refresh) and Arabic labels such as «النسخ:» were cut or
+        // broken onto their own line at the dock column's width.
+        Stack::new().wrap_width(WrapWidth::Room).show(ui, |ui, _| {
             let good_range = slides.as_ref().is_ok_and(|slides| !slides.is_empty());
             #[cfg(not(target_arch = "wasm32"))]
             let native = !app.host.files().browser_saves();
