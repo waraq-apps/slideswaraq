@@ -129,7 +129,6 @@ pub(super) fn infographic_data(s: &mut Session, p: &Value) -> Result<Value> {
     let [id] = ids[..] else { return Err(bad(CMD, "select one infographic")) };
     s.edit(|doc, sel| {
         let before = group_by_id(doc, sel, id).ok_or_else(|| bad(CMD, "no such shape"))?;
-        let old_corner = before.xfrm.map(|x| (x.x, x.y));
         let mut group = slideswaraq_pptx::shape_to_waraq(before);
         let Some((info, opts)) = current(&group) else {
             return Err(bad(CMD, "this group is not an infographic made here (its data is missing or damaged)"));
@@ -138,11 +137,6 @@ pub(super) fn infographic_data(s: &mut Session, p: &Value) -> Result<Value> {
         rebuild(&mut group, &info, &opts, SCRATCH_ID).map_err(|e| bad(CMD, e.to_string()))?;
         let mut shape = slideswaraq_pptx::shape_from_waraq(group);
         shape.id = id;
-        // New figures change the drawing's bounds; the object itself stays where the person put it.
-        if let (Some((x, y)), Some(frame)) = (old_corner, shape.xfrm.as_mut()) {
-            frame.x = x;
-            frame.y = y;
-        }
         renumber(doc, &mut shape, true, CMD)?;
         let list = crate::shapes_mut(doc, sel).ok_or_else(|| bad(CMD, "no slide"))?;
         let slot = slideswaraq_model::find_shape_mut(list, id).ok_or_else(|| bad(CMD, "no such shape"))?;
