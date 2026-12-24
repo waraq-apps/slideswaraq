@@ -10,6 +10,10 @@ on:
         description: Publish a GitHub release
         type: boolean
         default: false
+      only_tests:
+        description: Run the core tests alone (no build, no screens)
+        type: boolean
+        default: false
       exe_print_run:
         description: Only print from the shipped exe of this run's package (no build)
         type: string
@@ -80,7 +84,7 @@ jobs:
   # Pictures of the Arabic interface (software Vulkan), reviewed before the release is uploaded.
   screens:
     name: Arabic screens
-    if: inputs.exe_print_run == ''
+    if: inputs.exe_print_run == '' && !inputs.only_tests
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -185,7 +189,7 @@ jobs:
 
   build:
     name: Windows x64 portable
-    if: inputs.exe_print_run == ''
+    if: inputs.exe_print_run == '' && !inputs.only_tests
     runs-on: windows-latest
     timeout-minutes: 150
     outputs:

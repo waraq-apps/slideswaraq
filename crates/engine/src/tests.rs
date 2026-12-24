@@ -891,6 +891,38 @@ fn pasting_on_another_slide_keeps_names_so_morph_still_pairs_them() {
     }
 }
 
+/// Arabic pasted onto the slide with no text box being edited, as plain text and as HTML from a web
+/// page, is right to left and tagged Arabic, as typed Arabic is; the English paragraph of the same
+/// paste stays left to right and untagged. (HTML lost both before 0.20.16, and «عروض ورق: مرحباً»
+/// then showed in PowerPoint's order for an untagged run, split at the colon.)
+#[test]
+fn arabic_pasted_onto_the_slide_is_right_to_left_and_tagged_arabic() {
+    let arabic = "عروض ورق: مرحباً بالعالم (2026)، مع Waraq.";
+    let english = "Hello, world: ok (2026).";
+    let text = format!("{arabic}\n{english}");
+    let html = format!("<p>{arabic}</p><p>{english}</p>");
+    for (how, p) in [("plain", json!({"text": text})), ("html", json!({"text": text, "html": html}))] {
+        let mut s = session();
+        s.execute("edit.paste", &p).unwrap();
+        let body = s
+            .doc()
+            .unwrap()
+            .current_slide()
+            .unwrap()
+            .shapes
+            .iter()
+            .find_map(|sh| sh.text.clone().filter(|t| t.text().contains("عروض")))
+            .unwrap_or_else(|| panic!("{how}: no pasted text box"));
+        assert_eq!(body.paragraphs.len(), 2, "{how}: {body:?}");
+        let (ar, en) = (&body.paragraphs[0], &body.paragraphs[1]);
+        assert_eq!(ar.text(), arabic, "{how}");
+        assert_eq!(ar.props.rtl, Some(true), "{how}: the Arabic paragraph is right to left: {ar:?}");
+        assert!(ar.runs.iter().all(|r| r.props.lang.as_deref() == Some("ar-SA")), "{how}: Arabic runs are tagged ar-SA: {ar:?}");
+        assert_ne!(en.props.rtl, Some(true), "{how}: the English paragraph stays left to right: {en:?}");
+        assert!(en.runs.iter().all(|r| r.props.lang.as_deref() != Some("ar-SA")), "{how}: English runs are not tagged Arabic: {en:?}");
+    }
+}
+
 #[test]
 fn bold_copy_is_html_and_pages_html_pastes_bold() {
     let mut s = session();
