@@ -11,9 +11,13 @@ use waraq_infographics::{ALL, Kind};
 
 const TAG: &str = "waraq.infographic.v1";
 
+/// A new deck whose first slide holds nothing, so the only shapes are the ones a test makes.
 fn new_session() -> Session {
     let mut s = Session::new();
     s.execute("file.new", &json!({})).expect("new deck");
+    let d = s.doc_mut().expect("doc");
+    let p = std::sync::Arc::make_mut(&mut d.doc);
+    std::sync::Arc::make_mut(&mut p.slides[0]).shapes.clear();
     s
 }
 
