@@ -11,6 +11,8 @@
 #                  back to the slide, Ctrl+P again, Print           -> printed-4-ctrlp-arabic-again.pdf;
 #   -Part cancel:  a heavy presentation; Print, then the page's «Cancel printing» while the job runs,
 #                  with a picture of the button and of what the program says after.
+#   -Part range:   File > Print; «Slides» 2-3 and «Copies» 2 typed as a person types them, Print
+#                                                                   -> range-2-3-copies-2.pdf (4 pages).
 # Ctrl+P counts as opening Print only when the program's own log shows the P key AND the Back entry
 # is there (the accessibility tree can lag a frame behind the screen).
 # Saves a picture of every step for the design gate.
@@ -21,7 +23,7 @@ param(
     [Parameter(Mandatory)] [string] $Exe,
     [Parameter(Mandatory)] [string] $Deck,
     [Parameter(Mandatory)] [string] $Pictures,
-    [Parameter(Mandatory)] [ValidateSet('english', 'arabic', 'cancel')] [string] $Part,
+    [Parameter(Mandatory)] [ValidateSet('english', 'arabic', 'cancel', 'range')] [string] $Part,
     [string] $Printer = $env:WARAQ_CI_PRINTER,
     [string] $PrintFile = $env:WARAQ_CI_PRINT_FILE
 )
@@ -222,6 +224,27 @@ function Try-CtrlP([string] $Tag) {
     $null
 }
 
+# A text or number field by its name (the field, not its label): click it, select all, type the
+# characters as virtual keys (digits and '-' are the same on every layout we start), then Tab.
+function Type-In-Field([string[]] $Names, [string] $Text) {
+    $field = Wait-Until {
+        $all = @(Find-All $Names | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Edit -or $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Spinner })
+        if ($all.Count) { $all[0] } else { $null }
+    } 20 ("the field " + ($Names -join ' / '))
+    Click $field
+    [WaraqNative]::keybd_event(0x11, 0x1D, 0, [UIntPtr]::Zero); [WaraqNative]::keybd_event(0x41, 0x1E, 0, [UIntPtr]::Zero)
+    [WaraqNative]::keybd_event(0x41, 0x1E, 2, [UIntPtr]::Zero); [WaraqNative]::keybd_event(0x11, 0x1D, 2, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 200
+    foreach ($ch in $Text.ToCharArray()) {
+        $vk = if ($ch -eq '-') { 0xBD } else { [byte][char]$ch }
+        [WaraqNative]::keybd_event([byte]$vk, 0, 0, [UIntPtr]::Zero); [WaraqNative]::keybd_event([byte]$vk, 0, 2, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 120
+    }
+    [WaraqNative]::keybd_event(0x09, 0x0F, 0, [UIntPtr]::Zero); [WaraqNative]::keybd_event(0x09, 0x0F, 2, [UIntPtr]::Zero)
+    Start-Sleep -Seconds 1
+    Write-Output ("typed '{0}' into {1}" -f $Text, ($Names -join ' / '))
+}
+
 function Print-Now([string] $Keep, [string] $Picture) {
     Start-Sleep -Seconds 2
     Save-Picture "$Picture-page" | Out-Host
@@ -337,6 +360,17 @@ try {
             Print-Now $round[0] $round[1]
         }
         Write-Output 'press-print arabic: Ctrl+P on the Arabic keyboard opened Print twice, two prints in one session'
+    } elseif ($Part -eq 'range') {
+        Click (Find-One @('ملف', 'File'))
+        $entry = Find-One @('طباعة', 'Print')
+        $script:navPrint = $entry.Current.BoundingRectangle
+        Click $entry
+        Start-Sleep -Seconds 2
+        Type-In-Field @('الشرائح', 'Slides') '2-3'
+        Type-In-Field @('النسخ', 'Copies') '2'
+        Save-Seen
+        Print-Now 'range-2-3-copies-2.pdf' 'exe-range'
+        Write-Output 'press-print range: slides 2-3, two copies, printed'
     } else {
         Click (Find-One @('ملف', 'File'))
         $entry = Find-One @('طباعة', 'Print')

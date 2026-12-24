@@ -423,6 +423,12 @@ jobs:
         run: |
           Remove-Item $env:WARAQ_CI_PRINT_FILE -Force -ErrorAction SilentlyContinue
           ./ci/print-check/press-print.ps1 -Part cancel -Exe $env:SLIDES_EXE -Deck "$env:RUNNER_TEMP\\print-heavy.pptx" -Pictures "$env:RUNNER_TEMP\\exe-print"
+      - name: Slides 2-3 in two copies from the exe
+        if: always()
+        shell: powershell
+        run: |
+          Remove-Item $env:WARAQ_CI_PRINT_FILE -Force -ErrorAction SilentlyContinue
+          ./ci/print-check/press-print.ps1 -Part range -Exe $env:SLIDES_EXE -Deck "$env:RUNNER_TEMP\\print-deck.pptx" -Pictures "$env:RUNNER_TEMP\\exe-print"
       - name: Look at what came out
         if: always()
         shell: pwsh
@@ -430,7 +436,12 @@ jobs:
           $cli = Join-Path (Split-Path $env:SLIDES_EXE) 'SlidesWaraq-cli.exe'
           & $cli render "$env:RUNNER_TEMP\print-deck.pptx" --all "$env:RUNNER_TEMP\exe-print\exported" --scale 1
           if ($LASTEXITCODE -ne 0) { throw 'the CLI did not export the slides' }
+          $failed = $false
           python ci/print-check/look-printed.py "$env:RUNNER_TEMP\exe-print" 4 4 --slides "$env:RUNNER_TEMP\exe-print\exported" --hidden 5
+          if ($LASTEXITCODE -ne 0) { $failed = $true }
+          python ci/print-check/look-printed.py "$env:RUNNER_TEMP\exe-print" 4 1 --glob "range-*.pdf" --order 2,3,2,3 --slides "$env:RUNNER_TEMP\exe-print\exported"
+          if ($LASTEXITCODE -ne 0) { $failed = $true }
+          if ($failed) { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

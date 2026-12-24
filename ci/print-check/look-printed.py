@@ -7,7 +7,11 @@
 # of each slide. Page k is compared with the k-th slide that is not hidden (--hidden N, 1-based, may
 # repeat); a side-by-side picture of every pair is kept.
 #
+# --glob PATTERN: the prints to read (default printed-*.pdf). --order 2,3,2,3: the slide of each page, in
+# place of the slides that are not hidden (a range printed in copies).
+#
 # Usage: python look-printed.py <folder with printed-*.pdf> <pages> <prints> [--slides DIR] [--hidden N ...]
+#        [--glob PATTERN] [--order N,N,...]
 import pathlib
 import sys
 
@@ -22,13 +26,17 @@ expected_prints = int(sys.argv[3])
 rest = sys.argv[4:]
 slides_dir = pathlib.Path(rest[rest.index("--slides") + 1]) if "--slides" in rest else None
 hidden = {int(rest[i + 1]) for i, a in enumerate(rest) if a == "--hidden"}
-prints = sorted(folder.glob("printed-*.pdf"))
+pattern = rest[rest.index("--glob") + 1] if "--glob" in rest else "printed-*.pdf"
+order = [int(n) for n in rest[rest.index("--order") + 1].split(",")] if "--order" in rest else None
+prints = sorted(folder.glob(pattern))
 problems = []
 if len(prints) != expected_prints:
     problems.append(f"{len(prints)} prints, expected {expected_prints}")
 
 
 def slide_for_page(k):
+    if order:
+        return order[k - 1] if k <= len(order) else None
     n = 0
     for i in range(1, 1000):
         if i in hidden:
