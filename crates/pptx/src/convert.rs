@@ -1856,7 +1856,7 @@ fn shape_kind_from(k: waraq_pptx::ShapeKind) -> slideswaraq_model::ShapeKind {
     }
 }
 
-fn shape_to(s: &slideswaraq_model::Shape) -> waraq_pptx::Shape {
+pub(crate) fn shape_to(s: &slideswaraq_model::Shape) -> waraq_pptx::Shape {
     waraq_pptx::Shape {
         id: shape_id_to(s.id),
         name: s.name.clone(),
@@ -1889,7 +1889,7 @@ fn shape_to(s: &slideswaraq_model::Shape) -> waraq_pptx::Shape {
     }
 }
 
-fn shape_from(s: waraq_pptx::Shape) -> slideswaraq_model::Shape {
+pub(crate) fn shape_from(s: waraq_pptx::Shape) -> slideswaraq_model::Shape {
     slideswaraq_model::Shape {
         id: shape_id_from(s.id),
         name: s.name,

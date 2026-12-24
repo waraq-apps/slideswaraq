@@ -64,6 +64,17 @@ impl waraq_pptx::Defaults for DeckDefaults {
     }
 }
 
+/// A shape of this app as a `waraq-pptx` shape, for code from waraq-libs that works on those (the
+/// infographics bridge).
+pub fn shape_to_waraq(s: &slideswaraq_model::Shape) -> waraq_pptx::Shape {
+    convert::shape_to(s)
+}
+
+/// A `waraq-pptx` shape as a shape of this app.
+pub fn shape_from_waraq(s: waraq_pptx::Shape) -> slideswaraq_model::Shape {
+    convert::shape_from(s)
+}
+
 /// Does this look like an OOXML package (zip with `[Content_Types].xml`)?
 ///
 /// The part is looked up in the archive's central directory, not in the leading bytes: writers may

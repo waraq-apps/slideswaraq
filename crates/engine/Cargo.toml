@@ -12,6 +12,10 @@ workspace = true
 waraq-mime = { workspace = true }
 # Tells EMF from WMF when a picture is inserted (#2392).
 waraq-metafile = { workspace = true }
+# Insert > Infographic: the designs, and the group they become.
+waraq-infographics = { workspace = true }
+waraq-infographics-pptx = { workspace = true }
+waraq-pptx = { workspace = true }
 slideswaraq-geom = { workspace = true }
 slideswaraq-color = { workspace = true }
 slideswaraq-model = { workspace = true }
