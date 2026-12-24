@@ -439,6 +439,7 @@ fn paste_external_body(s: &mut Session, body: &TextBody) -> Result<Value> {
     let raw = made.get("id").and_then(Value::as_u64).ok_or_else(|| bad("edit.paste", "no text box"))?;
     let id = u32::try_from(raw).map_err(|_| bad("edit.paste", "no text box"))?;
     let body = body.clone();
+    let inherited = super::text::inherited_aligns(s, ShapeId(id));
     s.edit(|doc, sel| {
         let list = crate::shapes_mut(doc, sel).ok_or_else(|| bad("edit.paste", "no slide"))?;
         let sh = slideswaraq_model::find_shape_mut(list, ShapeId(id)).ok_or_else(|| bad("edit.paste", "no text box"))?;
@@ -447,6 +448,12 @@ fn paste_external_body(s: &mut Session, body: &TextBody) -> Result<Value> {
             *t = body.clone();
             t.body.wrap = wrap;
             t.body.autofit = autofit;
+            // Waraq: the direction rules typing and pasting into a text box follow: a paragraph that
+            // starts with Arabic becomes right to left and its runs are tagged ar-SA (HTML from a web
+            // page or another program carries neither).
+            for para in &mut t.paragraphs {
+                super::text::promote_rtl_if_needed(para, &inherited);
+            }
         }
         sel.shapes = vec![ShapeId(id)];
         sel.text = None;

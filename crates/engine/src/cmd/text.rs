@@ -26,7 +26,7 @@ use autocorrect::autocorrect_options;
 pub use autocorrect::{AUTOCORRECT, AutoList, correct_word};
 pub(crate) use caret::{apply_leading_tabs, delete_dir};
 use caret::{delete, delete_surrounding, get, insert, move_caret, select, select_all, select_para, select_word, set};
-pub(crate) use editing::{insert_field, insert_text, paste_body};
+pub(crate) use editing::{inherited_aligns, insert_field, insert_text, paste_body, promote_rtl_if_needed};
 pub use formatting::format_range;
 use formatting::{fonts_used, replace_font};
 pub(crate) use formatting::{format_body, format_para, format_run, format_run_levels, link_text};

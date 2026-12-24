@@ -113,7 +113,7 @@ pub(super) fn replace_selection(s: &mut Session, text: &str, props: Option<RunPr
 /// Per outline level (0..=8), whether shape `id` on the current slide already resolves an
 /// alignment for its paragraphs (its own list style, the layout's or the master's). All `false`
 /// when the shape can't be resolved (notes, a shape that is gone).
-pub(super) fn inherited_aligns(s: &Session, id: ShapeId) -> [bool; 9] {
+pub(crate) fn inherited_aligns(s: &Session, id: ShapeId) -> [bool; 9] {
     let mut out = [false; 9];
     let Ok(st) = s.doc() else { return out };
     let Some(sh) = st.shape(id) else { return out };
@@ -136,7 +136,7 @@ fn inherited_aligns_for_edit(s: &Session) -> [bool; 9] {
 /// A paragraph with no direction of its own whose first strong character is right-to-left
 /// (Arabic, Hebrew, Kurdish…) becomes right-to-left, and right-aligned when nothing (the
 /// paragraph or what it inherits, `inherited`) sets its alignment.
-pub(super) fn promote_rtl_if_needed(para: &mut slideswaraq_model::text::Paragraph, inherited: &[bool; 9]) {
+pub(crate) fn promote_rtl_if_needed(para: &mut slideswaraq_model::text::Paragraph, inherited: &[bool; 9]) {
     if para.props.rtl.is_none() && slideswaraq_model::bidi::first_strong_is_rtl(&para.text()) {
         para.props.rtl = Some(true);
         // Waraq: typed Arabic is tagged Arabic, so spaces and punctuation order the Arabic way (here and in PowerPoint).
