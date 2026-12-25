@@ -163,6 +163,8 @@ fn gate_screens() {
         // The same screen with «Pinned» chosen: the chosen list must show as chosen.
         let (lists, pinned) = if language == "ar" { ("الملفات الأخيرة والمثبتة", "المثبتة") } else { ("Recent and pinned files", "Pinned") };
         h.get_by_role_and_label(egui::accesskit::Role::RadioGroup, lists).get_by_label(pinned).click();
+        // The pointer leaves the choice, so the picture shows its word, not the arrow over it.
+        h.hover_at(egui::pos2(10.0, 890.0));
         h.run_steps(5);
         h.render().unwrap().save(dir.join(format!("{combo}-start-pinned.png"))).unwrap();
         // The Comments pane open on two comments, one resolved.
@@ -187,6 +189,17 @@ fn gate_screens() {
         h.state_mut().run("app.backstage", json!({"page": "print"})).unwrap();
         settle(&mut h);
         h.render().unwrap().save(dir.join(format!("{combo}-print-760.png"))).unwrap();
+        // The same page scrolled to its end: the preview under the settings, with its pager on one line.
+        h.hover_at(egui::pos2(300.0, 400.0));
+        h.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, -40_000.0),
+            modifiers: egui::Modifiers::NONE,
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+        });
+        settle(&mut h);
+        h.render().unwrap().save(dir.join(format!("{combo}-print-760-lower.png"))).unwrap();
         // Every ribbon tab, the selected shape's contextual tabs included: every icon of the set at the ribbon's sizes.
         let probe = window_in(language, Some(dark), scale);
         let tabs = crate::ribbon::tab_ids(probe.state());
