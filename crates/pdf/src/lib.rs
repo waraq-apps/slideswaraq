@@ -584,7 +584,8 @@ impl Exporter<'_> {
             });
             let (a, b) = (run.chars.0.min(chars.len()), run.chars.1.min(chars.len()));
             let text: String = chars.get(a..b.max(a)).unwrap_or_default().iter().collect();
-            if text.trim().is_empty() {
+            // A run of spaces between the scripts carries the only space a reader can copy there: kept.
+            if text.is_empty() {
                 continue;
             }
             let font = self.font(&run.face)?;
@@ -599,7 +600,10 @@ impl Exporter<'_> {
                 .map(|(gi, g)| {
                     let next = run.glyphs.get(gi + 1).map_or(g.1 + run.face.advance(g.0) * run.size / run.face.upem.max(1.0), |nx| nx.1);
                     let range = ranges.get(gi).cloned().unwrap_or(text.len()..text.len());
-                    KrillaGlyph::new(GlyphId::new(g.0), ((next - g.1) / run.size) as f32, 0.0, ((g.2 - y0) / run.size) as f32, 0.0, range, None)
+                    // The invisible layer keeps one baseline: a raised mark (tanwin, shadda) read as a line of its
+                    // own split the word in readers. Drawn text keeps the shaper's offset.
+                    let dy = if visible { ((g.2 - y0) / run.size) as f32 } else { 0.0 };
+                    KrillaGlyph::new(GlyphId::new(g.0), ((next - g.1) / run.size) as f32, 0.0, dy, 0.0, range, None)
                 })
                 .collect();
             s.push_transform(&tf(view * pt.transform * Affine::translate((x0, y0))));
@@ -759,9 +763,9 @@ fn reverse_arabic_clusters(text: &str, ranges: &[std::ops::Range<usize>]) -> Str
         }
         done.push(r.start);
         let Some(part) = text.get(r.clone()) else { continue };
-        // A letter with its marks (shadda, harakat) stays in order; ligatures such as lam-alef are reversed.
-        let marked = part.chars().any(|c| matches!(c, '\u{064B}'..='\u{065F}' | '\u{0670}'));
-        if !marked && part.chars().count() > 1 && part.chars().all(slideswaraq_model::text::is_arabic_script) {
+        // Readers reverse a cluster whole, marks included: lam-alef with tanwin ("لاً") read "ًال" when written in
+        // order. Every Arabic cluster is written reversed, so the reader's reversal gives the typed order back.
+        if part.chars().count() > 1 && part.chars().all(slideswaraq_model::text::is_arabic_script) {
             let rev: String = part.chars().rev().collect();
             out.replace_range(r.clone(), &rev);
         }

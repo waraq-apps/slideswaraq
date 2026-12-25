@@ -41,6 +41,9 @@ jobs:
     name: Core tests
     if: inputs.exe_print_run == ''
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read  # the earlier PDF export, for the pixel comparison
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -89,6 +92,13 @@ jobs:
           cargo test --no-fail-fast -p slideswaraq-model -p slideswaraq-text -p slideswaraq-pdf -p slideswaraq-format -p slideswaraq-pptx -p slideswaraq-mcp -p slideswaraq-engine -p slideswaraq-cli
       # Copy and search order of mixed Arabic lines in the exported PDF, read by two independent readers
       # (pdfium and poppler). Reported, not yet a gate.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: pdf-text
+          path: pdf-before
+          run-id: 51859581656
+          github-token: ${{ github.token }}
       - name: PDF text layer of mixed Arabic lines (two readers)
         if: always()
         shell: bash
@@ -96,11 +106,31 @@ jobs:
           mkdir -p pdf-text
           SLIDESWARAQ_TEXT_LINES_PDF="$GITHUB_WORKSPACE/pdf-text/text-lines.pdf" cargo test -p slideswaraq-pdf mixed_arabic_lines_export_for_the_reader_check
           sudo apt-get install -y -qq poppler-utils
+          sudo apt-get install -y -qq --no-install-recommends libreoffice-writer fonts-noto-core > /dev/null
           python3 -m pip install -q pypdfium2
           pdftotext -v 2>&1 | head -1
-          python3 scripts/pdf-text-layer.py pdf-text/text-lines.pdf | tee pdf-text/report.txt || true
-          python3 -c "import pypdfium2 as p, sys; sys.stdout.reconfigure(encoding='utf-8'); d=p.PdfDocument('pdf-text/text-lines.pdf'); print(d[0].get_textpage().get_text_range())" > pdf-text/pdfium.txt
-          pdftotext -enc UTF-8 pdf-text/text-lines.pdf pdf-text/poppler.txt
+          # The reference: the same lines written by a well-known writer.
+          python3 scripts/pdf-text-layer.py --html > pdf-text/text-lines.html
+          (cd pdf-text && soffice --headless --convert-to pdf:writer_web_pdf_Export --outdir ref text-lines.html > /dev/null 2>&1) || true
+          python3 scripts/pdf-text-layer.py pdf-text/text-lines.pdf pdf-text/ref/text-lines.pdf | tee pdf-text/report.txt || true
+          for f in text-lines ref/text-lines; do
+            python3 -c "import pypdfium2 as p, sys; sys.stdout.reconfigure(encoding='utf-8'); d=p.PdfDocument(sys.argv[1]); print(d[0].get_textpage().get_text_range())" "pdf-text/$f.pdf" > "pdf-text/$(echo $f | tr / -).pdfium.txt" || true
+            pdftotext -enc UTF-8 "pdf-text/$f.pdf" "pdf-text/$(echo $f | tr / -).poppler.txt" || true
+          done
+          # The page must look exactly the same: with and without the text layer (Arabic page 1, English page 2),
+          # and page 1 against the export before this change.
+          pdftoppm -r 96 pdf-text/text-lines.pdf pdf-text/px-layer
+          pdftoppm -r 96 pdf-text/text-lines.bare.pdf pdf-text/px-bare
+          same=1
+          for page in 1 2; do
+            if cmp -s pdf-text/px-layer-$page.ppm pdf-text/px-bare-$page.ppm; then echo "pixels page $page: identical with and without the text layer"; else echo "::error::pixels page $page differ"; same=0; fi
+          done
+          if [ -f pdf-before/text-lines.pdf ]; then
+            pdftoppm -r 96 -f 1 -l 1 pdf-before/text-lines.pdf pdf-text/px-before
+            if cmp -s pdf-text/px-before-1.ppm pdf-text/px-layer-1.ppm; then echo "pixels page 1: identical to the export before the change"; else echo "::error::page 1 differs from the export before the change"; same=0; fi
+          fi
+          rm -f pdf-text/*.ppm
+          [ "$same" = 1 ]
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -773,12 +773,25 @@ fn mixed_arabic_lines_export_for_the_reader_check() {
         }
     }
     body.paragraphs[8].props.align = Some(Align::Justify);
-    let mut p = deck(1);
+    let mut english = TextBody::from_text("Delivered 25 copies today (all of them)\nCall 0551234567 to book, 75% done");
+    for paragraph in &mut english.paragraphs {
+        for run in &mut paragraph.runs {
+            run.props.size = Some(16.0);
+        }
+    }
+    let mut p = deck(2);
     Arc::make_mut(&mut p.slides[0]).shapes =
         vec![Shape { id: ShapeId(9002), xfrm: Some(Xfrm::new(20.0, 20.0, 920.0, 500.0)), text: Some(body), ..Default::default() }];
+    Arc::make_mut(&mut p.slides[1]).shapes =
+        vec![Shape { id: ShapeId(9003), xfrm: Some(Xfrm::new(20.0, 20.0, 920.0, 500.0)), text: Some(english), ..Default::default() }];
     let bytes = export(&p, &PdfOptions { text_layer: true, ..opts(PageLayout::Slides) }).expect("export");
     assert!(bytes.starts_with(b"%PDF"));
     if let Some(path) = std::env::var_os("SLIDESWARAQ_TEXT_LINES_PDF") {
-        std::fs::write(path, &bytes).expect("write the text-lines PDF");
+        std::fs::write(&path, &bytes).expect("write the text-lines PDF");
+        // The same pages without the text layer: the layer must add no pixel (compared in CI).
+        let bare = export(&p, &PdfOptions { text_layer: false, ..opts(PageLayout::Slides) }).expect("export without text");
+        let mut bare_path = std::path::PathBuf::from(path);
+        bare_path.set_extension("bare.pdf");
+        std::fs::write(bare_path, bare).expect("write the bare PDF");
     }
 }

@@ -1,6 +1,6 @@
 """Reads the text layer of a PDF with two independent readers (pdfium, poppler's pdftotext) and checks, for each
 test line, that the copied text holds the line and that a phrase crossing the border of the two scripts is found.
-Usage: text-layer.py PDF [PDF ...]   (prints one table per PDF; exit 1 when a line fails in both readers)."""
+Usage: pdf-text-layer.py PDF [PDF ...] | --html (the lines as a page for a reference writer)   (prints one table per PDF; exit 1 when a line fails in both readers)."""
 import subprocess, sys, unicodedata
 
 # (name, the line as typed, a phrase that crosses the script border)
@@ -34,8 +34,17 @@ def poppler_text(path):
     return subprocess.run(["pdftotext", "-enc", "UTF-8", path, "-"], capture_output=True, check=True).stdout.decode("utf-8")
 
 
+def html():
+    """The test lines as a right-to-left page, for a reference PDF from another writer."""
+    rows = "\n".join(f'<p dir="rtl" style="text-align:{"justify" if n == "justified" else "right"}">{line}</p>' for n, line, _ in CASES)
+    return f'<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>body{{font-family:"Noto Sans Arabic";font-size:16pt}}</style></head><body>\n{rows}\n</body></html>'
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
+    if sys.argv[1:] == ["--html"]:
+        print(html())
+        return 0
     bad = 0
     for path in sys.argv[1:]:
         readers = {"pdfium": norm(pdfium_text(path)), "poppler": norm(poppler_text(path))}
