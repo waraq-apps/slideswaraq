@@ -742,3 +742,43 @@ fn huge_paper_and_long_notes_export_in_bounded_work() {
     let bytes = export(&p, &opts(PageLayout::Notes)).expect("export");
     assert!(bytes.starts_with(b"%PDF-"));
 }
+
+/// The eleven mixed Arabic lines of the family's text-layer check (number, English word, brackets, date, percent,
+/// phone, mostly English, tanwin, justified, table cell, list number), exported as a user types them. The PDF is
+/// written to `SLIDESWARAQ_TEXT_LINES_PDF` when set, so CI can read it with two independent readers; the copy and
+/// search order is judged there, not here.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn mixed_arabic_lines_export_for_the_reader_check() {
+    use slideswaraq_model::text::Align;
+    use slideswaraq_model::{Shape, ShapeId, Xfrm};
+
+    const LINES: [&str; 11] = [
+        "تم تسليم 25 نسخة اليوم",
+        "افتح برنامج WriteWaraq الآن",
+        "الاسم (عبدالله) في القائمة",
+        "التاريخ 25/12/2026 م",
+        "نسبة الإنجاز 75% من الخطة",
+        "اتصل على 0551234567 للحجز",
+        "The report is called تقرير in Arabic",
+        "شكراً جزيلاً لكم",
+        "نص مضبوط من الجهتين يمتد على السطر كله حتى تتمدد الحروف والكلمات بين الهامشين الأيمن والأيسر في هذه الفقرة",
+        "خلية 3 في الجدول",
+        "البند الأول في القائمة",
+    ];
+    let mut body = TextBody::from_text(&LINES.join("\n"));
+    for paragraph in &mut body.paragraphs {
+        for run in &mut paragraph.runs {
+            run.props.size = Some(16.0);
+        }
+    }
+    body.paragraphs[8].props.align = Some(Align::Justify);
+    let mut p = deck(1);
+    Arc::make_mut(&mut p.slides[0]).shapes =
+        vec![Shape { id: ShapeId(9002), xfrm: Some(Xfrm::new(20.0, 20.0, 920.0, 500.0)), text: Some(body), ..Default::default() }];
+    let bytes = export(&p, &PdfOptions { text_layer: true, ..opts(PageLayout::Slides) }).expect("export");
+    assert!(bytes.starts_with(b"%PDF"));
+    if let Some(path) = std::env::var_os("SLIDESWARAQ_TEXT_LINES_PDF") {
+        std::fs::write(path, &bytes).expect("write the text-lines PDF");
+    }
+}

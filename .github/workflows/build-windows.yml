@@ -87,6 +87,26 @@ jobs:
       - name: Tests
         run: |
           cargo test --no-fail-fast -p slideswaraq-model -p slideswaraq-text -p slideswaraq-pdf -p slideswaraq-format -p slideswaraq-pptx -p slideswaraq-mcp -p slideswaraq-engine -p slideswaraq-cli
+      # Copy and search order of mixed Arabic lines in the exported PDF, read by two independent readers
+      # (pdfium and poppler). Reported, not yet a gate.
+      - name: PDF text layer of mixed Arabic lines (two readers)
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p pdf-text
+          SLIDESWARAQ_TEXT_LINES_PDF="$GITHUB_WORKSPACE/pdf-text/text-lines.pdf" cargo test -p slideswaraq-pdf mixed_arabic_lines_export_for_the_reader_check
+          sudo apt-get install -y -qq poppler-utils
+          python3 -m pip install -q pypdfium2
+          pdftotext -v 2>&1 | head -1
+          python3 scripts/pdf-text-layer.py pdf-text/text-lines.pdf | tee pdf-text/report.txt || true
+          python3 -c "import pypdfium2 as p, sys; sys.stdout.reconfigure(encoding='utf-8'); d=p.PdfDocument('pdf-text/text-lines.pdf'); print(d[0].get_textpage().get_text_range())" > pdf-text/pdfium.txt
+          pdftotext -enc UTF-8 pdf-text/text-lines.pdf pdf-text/poppler.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdf-text
+          path: pdf-text
+          retention-days: 7
 
   # Pictures of the Arabic interface (software Vulkan), reviewed before the release is uploaded.
   screens:
