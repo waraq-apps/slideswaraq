@@ -14,6 +14,10 @@ on:
         description: Run the core tests alone (no build, no screens)
         type: boolean
         default: false
+      bless_golden:
+        description: Rewrite the native-format golden files first (a deliberate format change; the tests then pass by construction)
+        type: boolean
+        default: false
       exe_print_run:
         description: Only print from the shipped exe of this run's package (no build)
         type: string
@@ -54,9 +58,12 @@ jobs:
           cache-on-failure: true
       - name: System libraries
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libasound2-dev libgtk-3-dev libxkbcommon-dev libwayland-dev libfontconfig1-dev
-      # The native format carries the product name, so its byte-for-byte files are rewritten once
-      # here; the files are uploaded so they can be committed.
+      # The tests compare the native format with the stored golden files. Rewriting them before the
+      # tests made the comparison unable to fail, and the stored mimetype kept an old vendor name for
+      # months. They are rewritten only for a deliberate format change (bless_golden), and uploaded
+      # so they can be committed after review.
       - name: Rewrite the native-format golden files
+        if: inputs.bless_golden
         run: |
           SLIDESWARAQ_BLESS_GOLDEN=1 cargo test -p slideswaraq-format golden -- --test-threads=1
           SLIDESWARAQ_BLESS_GOLDEN=1 cargo test -p slideswaraq-format golden -- --test-threads=1
