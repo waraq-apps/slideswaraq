@@ -79,7 +79,10 @@ fn drag_indents_add_move_and_remove_tabs_on_the_ruler() {
     let (left, indent) = (r["marginLeft"].as_f64().unwrap(), r["indent"].as_f64().unwrap());
     assert!((left - 18.0).abs() <= 1.0 && (left + indent - first_line).abs() <= 1.0, "hanging preserves the absolute first line: {r}");
 
-    let strip_y = h.get_by_label(words.left_indent.as_str()).rect().center().y;
+    // Just inside the top of the left indent's press area: that edge lies halfway between the hanging marker and the
+    // left box, inside the strip. Its centre reaches below the strip since the stacked markers split their press areas
+    // (libs v1.0.36), and a press there landed on the slide and ended editing.
+    let strip_y = h.get_by_label(words.left_indent.as_str()).rect().min.y + 3.0;
     click(&mut h, Pos2::new(rx(144.0), strip_y));
     let r = ruler(&mut h);
     assert_eq!(r["tabs"].as_array().unwrap().len(), initial["tabs"].as_array().unwrap().len() + 1);
