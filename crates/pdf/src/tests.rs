@@ -8,8 +8,8 @@ use kurbo::Rect;
 
 use super::{
     MAX_RASTER_PIXELS, PAPERS, PageLayout, PdfError, PdfOptions, Presentation, export, fill_clear, glyph_text_ranges, handout_boxes,
-    carry_trailing_space, master_text_pieces, master_texts, notes_frames, notes_slide_box, opaque, paper_size, raster_scale,
-    reverse_arabic_clusters, straight,
+    master_text_pieces, master_texts, notes_frames, notes_slide_box, opaque, paper_size, raster_scale,
+    straight, trailing_space_after_word,
 };
 use slideswaraq_model::text::TextBody;
 
@@ -797,18 +797,19 @@ fn mixed_arabic_lines_export_for_the_reader_check() {
     }
 }
 
-/// The space after an Arabic word in left-to-right text sits left of the word in the glyphs (the word's first glyph
-/// in visual order); its text goes to the word's last letter, written so a reader's reversal reads "تقرير " back.
+/// The space after an Arabic word in left-to-right text is drawn left of the word (the run's first glyph); the text
+/// layer moves it to the word's right edge, where the following text goes on.
 #[test]
-fn trailing_space_of_an_arabic_word_travels_with_its_last_letter() {
+fn trailing_space_of_an_arabic_word_moves_to_its_right_edge() {
     let text = "تقرير ";
-    // Visual order: the space, then the letters right to left (each two bytes).
-    let mut ranges = vec![10..11, 8..10, 6..8, 4..6, 2..4, 0..2];
-    carry_trailing_space(text, &mut ranges);
-    assert_eq!(ranges, vec![11..11, 8..11, 6..8, 4..6, 2..4, 0..2]);
-    assert_eq!(reverse_arabic_clusters(text, &ranges), "تقري ر");
-    // A space that is not next to the word's last letter is left alone.
-    let mut apart = vec![0..1, 1..3];
-    carry_trailing_space(" ت", &mut apart);
-    assert_eq!(apart, vec![0..1, 1..3]);
+    // Visual order: the space at x 0, then the letters right to left (each two bytes), 10 wide each.
+    let glyphs = vec![(3, 0.0, 0.0), (5, 4.0, 0.0), (6, 14.0, 0.0), (5, 24.0, 0.0), (7, 34.0, 0.0), (8, 44.0, 0.0)];
+    let ranges = vec![10..11, 8..10, 6..8, 4..6, 2..4, 0..2];
+    let (g, r) = trailing_space_after_word(text, glyphs, ranges, |_| 10.0);
+    assert_eq!(g.first().map(|g| g.1), Some(4.0));
+    assert_eq!(g.last(), Some(&(3, 54.0, 0.0)));
+    assert_eq!(r, vec![8..10, 6..8, 4..6, 2..4, 0..2, 10..11]);
+    // A space that is not the word's own trailing space stays where it is drawn.
+    let (g, r) = trailing_space_after_word(" ت", vec![(3, 0.0, 0.0), (5, 4.0, 0.0)], vec![0..1, 1..3], |_| 10.0);
+    assert_eq!((g[0].1, r), (0.0, vec![0..1, 1..3]));
 }
