@@ -17,7 +17,7 @@ use waraq::ui::layout_components::{Grid, Row, Stack};
 use waraq::ui::list::{List, ListRow, ThumbAspect};
 use waraq::ui::patterns::form_dialogs::{PagerStep, PagerUnit, PanePager};
 use waraq::ui::pickers::Select;
-use waraq::ui::primitives::{ContentPainterCx, DocRun, DocText, PaintShape};
+use waraq::ui::primitives::{ContentPainterCx, DocRun, DocText, PaintShape, StrokeWidth};
 use waraq::ui::style::{Corners, DataColor, SurfaceKind, TypeRole};
 use waraq::ui::text::TextField;
 use egui::{Color32, Rect, Shape, Stroke, StrokeKind, pos2, vec2};
@@ -96,7 +96,8 @@ pub(super) fn print(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &
     // was a stamp and its «Page 1 of 64» broke onto three lines.
     const STACKED: [ColumnWidth; 1] = [ColumnWidth::fill(1.0)];
     let columns: &'static [ColumnWidth] = if ui.available_width() < NARROW_PRINT_PAGE { &STACKED } else { &COLUMNS };
-    Grid::new(columns).cells(CellAlign::Top).sizing(Sizing::FillWidth).show(ui, |ui, _| {
+    // A section gap between the settings and the preview: Refresh stood 5 px from the preview's edge.
+    Grid::new(columns).cells(CellAlign::Top).gap(Gap::Section).sizing(Sizing::FillWidth).show(ui, |ui, _| {
         let mut slides = print_slides(&doc, bs, current);
         let mut range_changed = false;
         Stack::new().wrap_width(WrapWidth::Column).show(ui, |ui, _| {
@@ -226,6 +227,10 @@ fn preview(ui: &mut Ui, bs: &mut Backstage, doc: Arc<slideswaraq_model::Presenta
             draw.fill(&PaintShape::Rect(page.translate(shadow_offset), egui::CornerRadius::ZERO), draw.role(|color| color.surface.shadow));
         });
         cx.data_shapes([Shape::rect_filled(page, 0.0, Color32::WHITE)]);
+        // A white page on the light theme's white page had no top or left edge: only the shadow showed.
+        cx.with_draw(|draw| {
+            draw.stroke(&PaintShape::Rect(page, egui::CornerRadius::ZERO), StrokeWidth::Thin, draw.role(|color| color.line.frame));
+        });
         let aspect = (doc.slide_size.height / doc.slide_size.width.max(1.0)) as f32;
         let draw_slide = |i: usize, rect: Rect| {
             if let Some(slide) = doc.slides.get(i) {
