@@ -16,6 +16,7 @@ use crate::{EngineError, Result, Session};
 
 mod album;
 mod chart;
+mod infographic;
 mod links;
 mod picture;
 mod text_fields;
@@ -27,6 +28,7 @@ pub use album::{
 use album::{photo_album, photo_album_edit};
 pub use chart::chart_type;
 use chart::{chart, chart_data, chart_options, chart_type_cmd};
+use infographic::{has_infographic, infographic, infographic_data};
 use links::{action_button, hyperlink, shape_action};
 pub use picture::content_type;
 pub(crate) use picture::media_bytes;
@@ -92,6 +94,24 @@ pub fn specs() -> Vec<CommandSpec> {
             "{type?: column|bar|line|pie|doughnut|area|scatter|stackedColumn|…, rect?, categories?: [..], series?: [{name, values}]}",
             has_slide,
             chart
+        ),
+        cmd!(
+            "insert.infographic",
+            "Infographic…",
+            ["Insert", "Illustrations"],
+            None,
+            "{kind: kpi_cards|h_bars|…, rtl?: bool, theme?: light|dark, width?, data?: the design's figures, rect?: [x,y,w,h] (only x and y are used)}",
+            has_slide,
+            infographic
+        ),
+        cmd!(
+            "infographic.data",
+            "Edit Infographic Data…",
+            ["Infographic", "Data"],
+            None,
+            "{id?, data?: new figures, kind?: another design, theme?: light|dark, rtl?: bool} — no keys lays it out again at the group's current width",
+            has_infographic,
+            infographic_data
         ),
         cmd!("insert.audio", "Audio from File…", ["Insert", "Media", "Audio"], None, "{path? | data: base64, name?, rect?}", has_slide, audio),
         cmd!("insert.video", "Video from File…", ["Insert", "Media", "Video"], None, "{path? | data: base64, name?, rect?}", has_slide, video),

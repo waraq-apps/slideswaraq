@@ -28,6 +28,9 @@ waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-m
 waraq-drawingml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus", version = "0.1.0" }
 # PresentationML PPTX/POTX/PPSX reader and writer (waraq-libs#778).
 waraq-pptx = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus", version = "0.1.0" }
+# The infographics: 41 designs as layout, and the bridge that makes one a native slide group.
+waraq-infographics = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus", version = "0.1.0" }
+waraq-infographics-pptx = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus", version = "0.1.0" }
 # The waraq facade: UI framework, platform, settings, window and the suite crates SlidesWaraq's UI uses.
 waraq = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus", version = "0.1.0" }
 # Shared MCP stdio framing and protocol constants (waraq-libs#778).
