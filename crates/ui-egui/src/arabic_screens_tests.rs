@@ -37,6 +37,9 @@ fn window_sized(language: &str, dark: Option<bool>, scale: f32, size: egui::Vec2
             .commands(crate::i18n::host_commands())
             .build();
     });
+    // The pictures show the Windows build the gate reviews: dialog footers, chords and chrome follow the shell's OS,
+    // and on this Linux runner they drew Cancel before OK, unlike the shipped program.
+    waraq::ui::testing::windows::set_os(&h.ctx, waraq::host::target::Os::Windows);
     h.run_steps(3);
     h.state_mut().run("app.language", json!({"language": language})).unwrap();
     if let Some(dark) = dark {
