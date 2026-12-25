@@ -8,7 +8,8 @@ use kurbo::Rect;
 
 use super::{
     MAX_RASTER_PIXELS, PAPERS, PageLayout, PdfError, PdfOptions, Presentation, export, fill_clear, glyph_text_ranges, handout_boxes,
-    master_text_pieces, master_texts, notes_frames, notes_slide_box, opaque, paper_size, raster_scale, straight,
+    carry_trailing_space, master_text_pieces, master_texts, notes_frames, notes_slide_box, opaque, paper_size, raster_scale,
+    reverse_arabic_clusters, straight,
 };
 use slideswaraq_model::text::TextBody;
 
@@ -794,4 +795,20 @@ fn mixed_arabic_lines_export_for_the_reader_check() {
         bare_path.set_extension("bare.pdf");
         std::fs::write(bare_path, bare).expect("write the bare PDF");
     }
+}
+
+/// The space after an Arabic word in left-to-right text sits left of the word in the glyphs (the word's first glyph
+/// in visual order); its text goes to the word's last letter, written so a reader's reversal reads "تقرير " back.
+#[test]
+fn trailing_space_of_an_arabic_word_travels_with_its_last_letter() {
+    let text = "تقرير ";
+    // Visual order: the space, then the letters right to left (each two bytes).
+    let mut ranges = vec![10..11, 8..10, 6..8, 4..6, 2..4, 0..2];
+    carry_trailing_space(text, &mut ranges);
+    assert_eq!(ranges, vec![11..11, 8..11, 6..8, 4..6, 2..4, 0..2]);
+    assert_eq!(reverse_arabic_clusters(text, &ranges), "تقري ر");
+    // A space that is not next to the word's last letter is left alone.
+    let mut apart = vec![0..1, 1..3];
+    carry_trailing_space(" ت", &mut apart);
+    assert_eq!(apart, vec![0..1, 1..3]);
 }

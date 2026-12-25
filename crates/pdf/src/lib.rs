@@ -584,13 +584,13 @@ impl Exporter<'_> {
             });
             let (a, b) = (run.chars.0.min(chars.len()), run.chars.1.min(chars.len()));
             let text: String = chars.get(a..b.max(a)).unwrap_or_default().iter().collect();
-            // A run of spaces between the scripts carries the only space a reader can copy there: kept.
-            if text.is_empty() {
+            if text.trim().is_empty() {
                 continue;
             }
             let font = self.font(&run.face)?;
             let n = run.glyphs.len();
-            let ranges = glyph_text_ranges(&text, run.chars, &run.cells, n);
+            let mut ranges = glyph_text_ranges(&text, run.chars, &run.cells, n);
+            carry_trailing_space(&text, &mut ranges);
             let text = reverse_arabic_clusters(&text, &ranges);
             let (x0, y0) = (run.glyphs[0].1, run.glyphs[0].2);
             let kg: Vec<KrillaGlyph> = run
@@ -600,10 +600,7 @@ impl Exporter<'_> {
                 .map(|(gi, g)| {
                     let next = run.glyphs.get(gi + 1).map_or(g.1 + run.face.advance(g.0) * run.size / run.face.upem.max(1.0), |nx| nx.1);
                     let range = ranges.get(gi).cloned().unwrap_or(text.len()..text.len());
-                    // The invisible layer keeps one baseline: a raised mark (tanwin, shadda) read as a line of its
-                    // own split the word in readers. Drawn text keeps the shaper's offset.
-                    let dy = if visible { ((g.2 - y0) / run.size) as f32 } else { 0.0 };
-                    KrillaGlyph::new(GlyphId::new(g.0), ((next - g.1) / run.size) as f32, 0.0, dy, 0.0, range, None)
+                    KrillaGlyph::new(GlyphId::new(g.0), ((next - g.1) / run.size) as f32, 0.0, ((g.2 - y0) / run.size) as f32, 0.0, range, None)
                 })
                 .collect();
             s.push_transform(&tf(view * pt.transform * Affine::translate((x0, y0))));
@@ -763,14 +760,35 @@ fn reverse_arabic_clusters(text: &str, ranges: &[std::ops::Range<usize>]) -> Str
         }
         done.push(r.start);
         let Some(part) = text.get(r.clone()) else { continue };
-        // Readers reverse a cluster whole, marks included: lam-alef with tanwin ("لاً") read "ًال" when written in
-        // order. Every Arabic cluster is written reversed, so the reader's reversal gives the typed order back.
-        if part.chars().count() > 1 && part.chars().all(slideswaraq_model::text::is_arabic_script) {
+        // A letter with its marks (shadda, harakat) stays in order; ligatures such as lam-alef are reversed.
+        // A letter carrying the space that follows it (see `carry_trailing_space`) is reversed with it.
+        let marked = part.chars().any(|c| matches!(c, '\u{064B}'..='\u{065F}' | '\u{0670}'));
+        let letters = part.trim_end_matches(' ');
+        if !marked && part.chars().count() > 1 && !letters.is_empty() && letters.chars().all(slideswaraq_model::text::is_arabic_script) {
             let rev: String = part.chars().rev().collect();
             out.replace_range(r.clone(), &rev);
         }
     }
     out
+}
+
+/// Waraq: in left-to-right text the space after an Arabic word travels with the word (as PowerPoint draws it), so
+/// its glyph sits on the word's left, away from the text it separates, and readers drop it ("تقريرin"). The text
+/// layer gives that space to the word's last letter, beside it in the glyphs; the space glyph itself carries none.
+fn carry_trailing_space(text: &str, ranges: &mut [std::ops::Range<usize>]) {
+    let (Some(space), Some(letter)) = (ranges.first().cloned(), ranges.get(1).cloned()) else { return };
+    let is_space = text.get(space.clone()).is_some_and(|t| !t.is_empty() && t.chars().all(|c| c == ' '));
+    let is_letter = text.get(letter.clone()).is_some_and(|t| t.chars().any(slideswaraq_model::text::is_arabic_script));
+    if !(is_space && is_letter && letter.end == space.start) {
+        return;
+    }
+    // Every glyph of the letter's cluster shares its range, as glyph_text_ranges gives them.
+    for r in ranges.iter_mut().skip(1).filter(|r| **r == letter) {
+        *r = letter.start..space.end;
+    }
+    if let Some(first) = ranges.first_mut() {
+        *first = space.end..space.end;
+    }
 }
 
 /// Byte range in `text` (the run's characters `chars`) of each of `n` glyphs, for the ToUnicode map.
