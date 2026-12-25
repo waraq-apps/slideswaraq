@@ -713,7 +713,7 @@ fn a_refused_print_says_why_and_the_next_one_still_prints() {
     h.state_mut().printing = printing;
     open_print(&mut h);
     press_print(&mut h);
-    assert!(h.query_all_by_label_contains("The printer is offline.").next().is_some(), "the spooler's reason is shown");
+    assert_eq!(h.query_all_by_label_contains("The printer is offline.").count(), 1, "the spooler's reason is shown, once");
     assert!(h.state().fresh_status().is_none_or(|status| !status.contains("Sent to the printer")), "no success line for a refused job");
     assert_eq!(h.state().printing.accepted, 0);
     press_print(&mut h);
@@ -734,7 +734,8 @@ fn a_cancelled_print_says_nothing_was_sent() {
     assert_eq!(h.state_mut().printing.cancel(), Err(String::new()), "nothing is running");
     open_print(&mut h);
     press_print(&mut h);
-    assert!(h.query_all_by_label_contains("Printing was cancelled. Nothing was sent to the printer.").next().is_some());
+    // Said once, under the printer controls: the 0.20.17 exe check also showed it in a notice.
+    assert_eq!(h.query_all_by_label_contains("Printing was cancelled. Nothing was sent to the printer.").count(), 1);
     assert!(h.state().fresh_status().is_none_or(|status| !status.contains("Sent to the printer")));
     assert_eq!(h.state().printing.accepted, 0);
 }

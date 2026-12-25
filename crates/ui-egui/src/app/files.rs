@@ -295,9 +295,17 @@ impl SlideApp {
     pub(crate) fn poll_printing(&mut self, ctx: &egui::Context) {
         match self.printing.poll(ctx) {
             Some(Ok(line)) => self.set_status(line),
+            // On the Print page the page's own line already says why (cancelled, refused): not again in a notice.
+            Some(Err(reason)) if self.print_page_says(&reason) => {}
             Some(Err(reason)) => self.notify(reason),
             None => {}
         }
+    }
+
+    /// Whether File › Print is open and its line under the printer controls says `line`.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn print_page_says(&self, line: &str) -> bool {
+        self.backstage.as_ref().is_some_and(|bs| bs.page == crate::backstage::Page::Print) && self.printing.line().as_deref() == Some(line)
     }
 
     /// Pick a document or outline without borrowing a platform picker closure.

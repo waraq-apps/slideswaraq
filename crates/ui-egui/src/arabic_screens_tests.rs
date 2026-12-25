@@ -199,6 +199,9 @@ fn gate_screens() {
             source: egui::MouseWheelSource::Wheel,
         });
         settle(&mut h);
+        // The pointer leaves the preview, so its tooltip does not cover the pager.
+        h.hover_at(egui::pos2(10.0, 60.0));
+        h.run_steps(5);
         h.render().unwrap().save(dir.join(format!("{combo}-print-760-lower.png"))).unwrap();
         // Every ribbon tab, the selected shape's contextual tabs included: every icon of the set at the ribbon's sizes.
         let probe = window_in(language, Some(dark), scale);
