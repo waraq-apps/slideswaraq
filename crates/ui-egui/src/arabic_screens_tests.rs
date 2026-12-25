@@ -90,6 +90,27 @@ fn arabic_screens() {
 }
 
 /// Runs frames for a while, so pictures drawn by workers (template thumbnails, the print preview) are in.
+/// The status bar's language link is whole or absent: no control of the bar's other end lies over it (at 760 px it was
+/// drawn under the Notes button and cut to «الإنجلـ»).
+fn status_language_whole(h: &Harness<'static, SlideApp>, combo: &str) {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::{NodeT, Queryable};
+    let window = h.ctx.content_rect();
+    let in_bar = |rect: egui::Rect| rect.center().y > window.bottom() - 34.0;
+    let links: Vec<egui::Rect> = h.query_all_by_role(Role::Link).map(|node| node.rect()).filter(|rect| in_bar(*rect)).collect();
+    assert!(links.len() <= 1, "{combo}: one language link in the status bar, found {}", links.len());
+    let Some(link) = links.first() else { return };
+    assert!(window.contains_rect(*link), "{combo}: the language link {link:?} lies inside the window {window:?}");
+    for role in [Role::Button, Role::ToggleButton, Role::CheckBox, Role::Slider, Role::SpinButton, Role::TextInput, Role::RadioButton] {
+        for node in h.query_all_by_role(role) {
+            let rect = node.rect();
+            if in_bar(rect) && rect.intersects(link.shrink(1.0)) {
+                panic!("{combo}: the language link {link:?} lies under {:?} ({role:?}) at {rect:?}", node.accesskit_node().label());
+            }
+        }
+    }
+}
+
 fn settle(h: &mut Harness<'static, SlideApp>) {
     for _ in 0..30 {
         h.run_steps(2);
@@ -181,11 +202,13 @@ fn gate_screens() {
         let mut h = window_sized(language, Some(dark), scale, egui::vec2(820.0, 700.0), true);
         h.run_steps(5);
         h.render().unwrap().save(dir.join(format!("{combo}-narrow.png"))).unwrap();
+        status_language_whole(&h, &combo);
         // 760 px, as the exe check's window: the status bar's language whole or absent, and File › Print with its
         // preview under the settings.
         let mut h = window_sized(language, Some(dark), scale, egui::vec2(760.0, 700.0), true);
         h.run_steps(5);
         h.render().unwrap().save(dir.join(format!("{combo}-narrow-760.png"))).unwrap();
+        status_language_whole(&h, &combo);
         h.state_mut().run("app.backstage", json!({"page": "print"})).unwrap();
         settle(&mut h);
         h.render().unwrap().save(dir.join(format!("{combo}-print-760.png"))).unwrap();

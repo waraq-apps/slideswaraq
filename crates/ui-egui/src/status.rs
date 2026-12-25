@@ -7,6 +7,7 @@ use waraq::ui::buttons::{IconButton, Link, LinkLook, ToggleButton};
 use waraq::ui::choice::Segmented;
 use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
 use waraq::ui::display::{Divider, Shade, Text};
+use waraq::ui::layout_components::Row;
 use waraq::ui::runtime::commands::CommandRef;
 use waraq::ui::runtime::env::{Env, with_env};
 use waraq::ui::runtime::windows::{WindowAction, WindowHost};
@@ -42,6 +43,9 @@ waraq::ui::words! {
     }
 }
 
+/// The rank by which the language leaves a status bar too short for it: before the slide counter, which has none.
+const LANGUAGE_FIT_RANK: u8 = 1;
+
 /// Shows slide position, language and transient status beside the view and zoom controls.
 pub fn status_bar(app: &mut SlideApp, ui: &mut Ui) {
     let env = Env::of(ui);
@@ -73,14 +77,11 @@ pub fn status_bar(app: &mut SlideApp, ui: &mut Ui) {
         .show(ui, |ui, _| {
             // The counter's own width is its least width: in a narrow window «Slide 1 of 1» broke onto two lines and was cut.
             Text::new(counter.clone()).sample(counter.clone()).shade(Shade::Muted).show(ui);
-            // The language is shown whole or not at all: at 760 px the bar cut it to «الإنجلـ». Its width is measured
-            // in the body font, with room for the link's padding.
-            let whole = ui
-                .painter()
-                .layout_no_wrap(language.clone(), egui::TextStyle::Body.resolve(ui.style()), egui::Color32::PLACEHOLDER)
-                .size()
-                .x;
-            if whole + 2.0 * ui.spacing().item_spacing.x + 8.0 <= ui.available_width() {
+            // The language is shown whole or not at all. The bar's body scrolls, so its offered width is not the room
+            // left beside the view and zoom controls: measured against it, the name was cut to «الإنجلـ» at 760 px. A
+            // ranked row leaves the bar's fit whole, by the bar's own measure, once the trailing group's ranked members
+            // have left.
+            Row::new().fit_rank(LANGUAGE_FIT_RANK).show(ui, |ui, _| {
                 let link = with_env(
                     ui,
                     |scope| {
@@ -89,7 +90,7 @@ pub fn status_bar(app: &mut SlideApp, ui: &mut Ui) {
                     |ui| Link::new(language.clone()).shade(Shade::Muted).tooltip(words.language.clone()).show(ui),
                 );
                 open_language |= link.clicked();
-            }
+            });
             if let Some(message) = &message {
                 StatusMessage::new(message.clone()).tone(Tone::Accent).show(ui);
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));

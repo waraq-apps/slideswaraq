@@ -23,7 +23,7 @@ pub(crate) fn palette_entries(session: &crate::Session) -> Vec<HelpEntry> {
     session
         .commands()
         .into_iter()
-        .filter(|row| row.enabled && !needs_arguments(row.params) && !UI_COMMANDS.iter().any(|ui| ui.label == row.label))
+        .filter(|row| row.enabled && crate::app::catalog::shown_in_interface(row.id) && !needs_arguments(row.params) && !UI_COMMANDS.iter().any(|ui| ui.label == row.label))
         .map(|row| entry(row.id, row.label).with_path(row.menu.iter().map(|segment| crate::i18n::t(segment))))
         .chain(UI_COMMANDS.iter().filter(|row| !needs_arguments(row.params) && !PALETTE_HIDDEN.contains(&row.id)).map(|row| entry(row.id, row.label)))
         .collect()
@@ -55,6 +55,23 @@ mod tests {
             if needs_arguments(row.params) || !row.enabled || UI_COMMANDS.iter().any(|ui| ui.label == row.label) {
                 assert!(!listed, "{}", row.id);
             }
+        }
+    }
+
+    /// The infographics commands have no ribbon button yet: neither the palette nor the shortcuts list offers them,
+    /// even with an infographic selected.
+    #[test]
+    fn infographics_commands_stay_out_of_the_palette_and_the_catalogue() {
+        let mut session = slideswaraq_engine::Session::with_new();
+        session.execute("insert.infographic", &serde_json::json!({"kind": "kpi_cards"})).expect("insert an infographic");
+        assert!(session.commands().iter().any(|row| row.id == "infographic.data" && row.enabled), "the selection is the new infographic");
+        let entries = palette_entries(&session);
+        for id in crate::app::catalog::NOT_YET_SHOWN {
+            assert!(!entries.iter().any(|entry| entry.command().id == *id), "{id} in the palette");
+        }
+        let catalog = crate::app::catalog::build(&session, 0).expect("catalogue");
+        for id in crate::app::catalog::NOT_YET_SHOWN {
+            assert!(!catalog.defs().iter().any(|def| def.command.id == *id), "{id} in the catalogue");
         }
     }
 

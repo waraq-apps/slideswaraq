@@ -169,6 +169,16 @@ fn merge(defs: &mut BTreeMap<String, CommandDef>, def: CommandDef) {
     }
 }
 
+/// Engine commands the interface does not offer yet: no ribbon button opens them, so they stay out of the Keyboard
+/// Shortcuts list and the command palette until it does (a key assigned to one only gave an English error, and the
+/// palette's Edit Infographic Data… opened nothing). Scripts still reach them through the engine.
+pub(crate) const NOT_YET_SHOWN: &[&str] = &["insert.infographic", "infographic.data"];
+
+/// Whether the interface offers the engine command `id`.
+pub(crate) fn shown_in_interface(id: &str) -> bool {
+    !NOT_YET_SHOWN.contains(&id)
+}
+
 /// Builds the app command catalogue and its defaults.
 pub(crate) fn build(session: &Session, generation: u64) -> Result<AppCatalog, String> {
     let mut defs = BTreeMap::new();
@@ -188,7 +198,7 @@ pub(crate) fn build(session: &Session, generation: u64) -> Result<AppCatalog, St
         merge(&mut defs, def);
     }
     let mut replacements = Vec::new();
-    for row in session.commands() {
+    for row in session.commands().into_iter().filter(|row| shown_in_interface(row.id)) {
         let id = framework_id_of(row.id);
         let mut def = CommandDef::new(CommandRef::new(row.id), row.label, Scope::app()).with_path(row.menu.iter().map(|s| s.to_string()).collect());
         if let Some(key) = row.shortcut {

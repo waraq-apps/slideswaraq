@@ -5,10 +5,12 @@
 	 (not checked)
 	 (notes)
 	 — Edited
+	"Not Allowed" Symbol
 	% of all commits
 	(Custom)
 	(Unlicensed)
 	(cycles)
+	(default)
 	(missing)
 	(modified)
 	(no spelling suggestions)
@@ -18,6 +20,7 @@
 	+ New Slide
 	+ Row
 	+ Series
+	1 Column
 	1 Slide
 	1 file
 	1 picture
@@ -27,12 +30,14 @@
 	100% Stacked Bar
 	100% Stacked Column
 	16 bit
+	2 Columns
 	2 days ago
 	2 pictures
 	2 pictures with title
 	2 slides per page
 	24 bit
 	24 bits/pixel
+	3 Columns
 	3 slides per page
 	3-D
 	3-D Format
@@ -52,6 +57,7 @@
 	A command can have at most {n} shortcuts
 	A fixed copy that keeps its layout on any device
 	A photo album holds at most 48 pictures or text boxes
+	A print job is already being sent. Wait for it to finish.
 	A public talk the audience can check on the way home
 	A report meant to be read aloud in half an hour
 	A set with this name exists
@@ -71,6 +77,20 @@
 	Accent 4
 	Accent 5
 	Accent 6
+	Accent Process
+	Accent color 1 Dark
+	Accent color 1 Light
+	Accent color 2 Dark
+	Accent color 2 Light
+	Accent color 3 Dark
+	Accent color 3 Light
+	Accent color 4 Dark
+	Accent color 4 Light
+	Accent color 5 Dark
+	Accent color 5 Light
+	Accent color 6 Dark
+	Accent color 6 Light
+	Accent {n}
 	Accented Edges
 	Accept
 	Accept All ({n})
@@ -83,6 +103,18 @@
 	Accurate
 	Across
 	Action
+	Action Button: Custom
+	Action Button: Document
+	Action Button: Get Information
+	Action Button: Go Back
+	Action Button: Go Back or Previous
+	Action Button: Go Forward or Next
+	Action Button: Go Home
+	Action Button: Go to Beginning
+	Action Button: Go to End
+	Action Button: Help
+	Action Button: Sound
+	Action Button: Video
 	Action Button: {kind}
 	Action Buttons
 	Action Settings
@@ -112,6 +144,7 @@
 	Add a comment
 	Add a hold shortcut to {label}
 	Add a picture or a text box first
+	Add a reply
 	Add a shortcut to {label}
 	Add a tag
 	Add a title
@@ -135,6 +168,7 @@
 	After:
 	Airplane
 	Album theme
+	Alert
 	Align
 	Align Bottom
 	Align Cell Text
@@ -213,12 +247,44 @@
 	Approximated
 	Arabic (Saudi Arabia)
 	Arc
+	Arch Down
+	Arch Down Pour
+	Arch Up
+	Arch Up Pour
 	Arcs
 	Area
 	Arrange
 	Arrow
 	Arrow at end
 	Arrow at start
+	Arrow down
+	Arrow left
+	Arrow right
+	Arrow up
+	Arrow: Bent
+	Arrow: Bent-Up
+	Arrow: Chevron
+	Arrow: Circular
+	Arrow: Circular Counter-clockwise
+	Arrow: Circular Two-headed
+	Arrow: Curved Down
+	Arrow: Curved Left
+	Arrow: Curved Right
+	Arrow: Curved Up
+	Arrow: Down
+	Arrow: Left
+	Arrow: Left-Right
+	Arrow: Left-Right-Up
+	Arrow: Left-Up
+	Arrow: Notched Right
+	Arrow: Pentagon
+	Arrow: Quad
+	Arrow: Right
+	Arrow: Striped Right
+	Arrow: Swoosh
+	Arrow: U-Turn
+	Arrow: Up
+	Arrow: Up-Down
 	Arrows
 	Arrows at both ends
 	Art deco
@@ -236,6 +302,7 @@
 	Assign to Selected
 	Assign {chord} to {label}
 	At
+	Attachment
 	Audio
 	Audio from File…
 	Author
@@ -256,6 +323,7 @@
 	Available
 	Available formats:
 	Average
+	Award
 	Back
 	Back (Esc)
 	Back 0.25 seconds
@@ -270,14 +338,26 @@
 	Banded Columns
 	Banded Rows
 	Bar
+	Bar chart
 	Based on:
 	Baseline
 	Baseline Shift
 	Basic
+	Basic Bending Process
+	Basic Block List
+	Basic Chevron Process
 	Basic Cycle
 	Basic Latin
 	Basic List
+	Basic Matrix
+	Basic Pie
 	Basic Process
+	Basic Pyramid
+	Basic Radial
+	Basic Shapes
+	Basic Target
+	Basic Timeline
+	Basic Venn
 	Batch
 	Batch…
 	Bean
@@ -287,7 +367,9 @@
 	Begin size
 	Beginning
 	Belarusian (Belarus)
+	Bell
 	Bend:
+	Berry
 	Bevel
 	Bicubic
 	Binary assets added
@@ -297,14 +379,21 @@
 	Black & White
 	Black Intensity
 	Black Pen
+	Black and White: 25%
+	Black and White: 50%
+	Black and White: 75%
 	Black and white
 	Black on
 	Blacks
+	Blank
 	Blank Presentation
 	Blend Mode
 	Blending Mode
 	Blinds
 	Block
+	Block Arc
+	Block Arrows
+	Block Cycle
 	Blocks
 	Blue
 	Blue Pen
@@ -316,6 +405,8 @@
 	Body:
 	Bold
 	Bold Flash
+	Bolt
+	Bookmark
 	Border
 	Border Thickness
 	Borders
@@ -337,6 +428,7 @@
 	Break Link
 	Brick
 	Brick Scene
+	Briefcase
 	Briefing
 	Bright room
 	Brightness
@@ -357,6 +449,7 @@
 	Brush Strokes
 	Brushes
 	Bubble
+	Building
 	Built-in sets cannot be changed
 	Bulge
 	Bullet
@@ -365,16 +458,41 @@
 	Bullets and Numbering
 	Bullets and Numbering…
 	Burlap
+	Button
+	Button Pour
 	By
 	By Paragraph
 	CMYK Color
 	CMYK:
 	Calculate
+	Calendar
+	Callout: Bent Line
+	Callout: Bent Line with Accent Bar
+	Callout: Bent Line with Border and Accent Bar
+	Callout: Bent Line with No Border
+	Callout: Double Bent Line
+	Callout: Double Bent Line with Accent Bar
+	Callout: Double Bent Line with No Border
+	Callout: Down Arrow
+	Callout: Left Arrow
+	Callout: Left-Right Arrow
+	Callout: Line
+	Callout: Line with Accent Bar
+	Callout: Line with Border and Accent Bar
+	Callout: Line with No Border
+	Callout: Quad Arrow
+	Callout: Right Arrow
+	Callout: Up Arrow
+	Callout: Up-Down Arrow
+	Callouts
 	Cameo
 	Camera
 	Camera capture is not available yet
+	Can Down
+	Can Up
 	Cancel
 	Cancel Import
+	Cancel printing
 	Canvas
 	Cap type
 	Capitalize Each Word
@@ -386,6 +504,8 @@
 	Captions under pictures
 	Cartoon
 	Cascade
+	Cascade Down
+	Cascade Up
 	Case Sensitive
 	Categories
 	Categories:
@@ -427,12 +547,17 @@
 	Chart Data
 	Chart Design
 	Chart Elements
+	Chart Marker: Cross Lines
+	Chart Marker: Plus Lines
+	Chart Marker: Star Lines
 	Chart cell
 	Chart types
 	Charts
 	Chart…
+	Check
 	Check Accessibility
 	Check Spelling…
+	Check circle
 	Check for Issues
 	Check for Updates
 	Check for Updates…
@@ -441,6 +566,7 @@
 	Checkerboard
 	Checking for an update…
 	Checking for updates…
+	Chevron
 	Chilly
 	Chime
 	Chinese (Simplified, China)
@@ -450,13 +576,17 @@
 	Choose a command…
 	Choose a font
 	Choose a heading font.
+	Choose a printer from the list before printing.
 	Choose a slide to show it, or press G to return.
 	Choose where to save
 	Choose…
 	Choosing a presentation to reuse needs the desktop app
 	Choosing a sound file needs the desktop app
+	Chord
 	Circle
+	Circle Pour
 	City
+	Clapperboard
 	Clarity
 	Classic
 	Clear
@@ -495,12 +625,14 @@
 	Close Panel
 	Close Path
 	Close\nMaster View
+	Cloud
 	Clustered Bar
 	Clustered Column
 	Cmd
 	Coarse Dots
 	Collapse
 	Collapse All
+	Collapse all pages
 	Collapse the Ribbon
 	Collate
 	Color
@@ -528,6 +660,7 @@
 	Colors:
 	Color…
 	Colour
+	Column chart
 	Column width
 	Columns
 	Columns:
@@ -543,6 +676,7 @@
 	Comment
 	Comments
 	Commits
+	Communication
 	Community
 	Community Links
 	Company
@@ -552,6 +686,7 @@
 	Compared with {name}
 	Compare…
 	Comparison
+	Compass
 	Compatibility
 	Complementary Color
 	Compose Text
@@ -565,11 +700,17 @@
 	Confirm
 	Conflicts
 	Connect Shapes
+	Connector: Curved
+	Connector: Elbow
+	Connector: Elbow (one bend)
 	Contains
 	Content
+	Content with Caption
 	Context:
 	Continue
 	Continue in Background
+	Continuous Block Process
+	Continuous Cycle
 	Contract
 	Contrast
 	Contrast {pct}
@@ -593,16 +734,21 @@
 	Copy
 	Copy Report
 	Copy path
+	Copy text
 	Copyright
 	Copyrighted
 	Coral Reef
 	Corner
 	Corner Point
+	Corner Tabs: Quarter Circles
+	Corner Tabs: Squares
+	Corner Tabs: Triangles
 	Corners
 	Correct TWo INitial CApitals
 	Correct accidental use of cAPS LOCK key
 	Correction
 	Corrections
+	Couldn't get the list of printers. Press Refresh to try again.
 	Couldn't open {name}: {e}
 	Couldn't save AutoRecover information: {error}
 	Counterclockwise
@@ -621,6 +767,7 @@
 	Create PDF Document
 	Create a PDF Document
 	Crescent Moon
+	Crisp
 	Crop
 	Crop 10% each side
 	Crop 20% each side
@@ -641,6 +788,8 @@
 	Curtains
 	Curvature
 	Curve
+	Curve Down
+	Curve Up
 	Curved Segment
 	Curved Square
 	Curves
@@ -664,12 +813,17 @@
 	Cut
 	Cutout
 	Cyan
+	Cycle
+	Cycle Matrix
+	Cylinder
 	Czech (Czechia)
 	Damaged file
 	Danish (Denmark)
 	Dark
+	Dark Blue
 	Dark Gray
 	Dark Mode
+	Dark Red
 	Dark Strokes
 	Dark Theme
 	Dark appearance
@@ -680,6 +834,7 @@
 	Dark vertical
 	Dark\nMode
 	Darken
+	Darker {percent}%
 	Darkness
 	Dash
 	Dash Dot
@@ -700,12 +855,14 @@
 	Date format
 	Dates
 	De-Interlace
+	Decagon
 	Decaying Wave
 	Decimal
 	Decimal Tab
 	Decorative Text
 	Decorative Text Styles
 	Decorative Text style {n}
+	Decorative Text styles
 	Decrease Font Size
 	Decrease List Level
 	Decrease {label}
@@ -713,6 +870,11 @@
 	Default tab stops (in):
 	Default: {chord}
 	Defaults
+	Deflate
+	Deflate Bottom
+	Deflate Inflate
+	Deflate Inflate Deflate
+	Deflate Top
 	Delay
 	Delay:
 	Delete
@@ -759,6 +921,7 @@
 	Diagonal
 	Diagonal Down Border
 	Diagonal Down Right
+	Diagonal Stripe
 	Diagonal Up Border
 	Diagonal Up Right
 	Diagonal brick
@@ -767,6 +930,7 @@
 	Diagram Design
 	Diagram Styles
 	Diagram items
+	Diagram layouts
 	Diagram text
 	Diameter
 	Diameter:
@@ -805,6 +969,7 @@
 	Distribute Vertically
 	Distributed
 	Divide
+	Division Sign
 	Divot
 	Dk edge
 	Do not Autofit
@@ -819,9 +984,11 @@
 	Document
 	Document Title
 	Documents
+	Dodecagon
 	Don't Save
 	Don't show on title slide
 	Done
+	Donut
 	Doors
 	Dot
 	Dots
@@ -829,8 +996,12 @@
 	Dotted diamond
 	Dotted grid
 	Double
+	Double Brace
+	Double Bracket
 	Double Left
 	Double Right
+	Double Wave
+	Double Wave 1
 	Double-click
 	Doughnut
 	Down
@@ -875,6 +1046,7 @@
 	Edit Data
 	Edit Diagram Text
 	Edit Header & Footer
+	Edit Infographic Data…
 	Edit Master
 	Edit Original
 	Edit Photo Album…
@@ -886,6 +1058,7 @@
 	Edit\nData
 	Edit\nShape
 	Editing
+	Editorial
 	Edit…
 	Effect
 	Effect Options
@@ -929,7 +1102,9 @@
 	Entire Font
 	Entrance
 	Envelope DL
+	Equals
 	Equation
+	Equation Shapes
 	Erase
 	Eraser
 	Eraser Tool
@@ -946,6 +1121,9 @@
 	Exit Edit Points
 	Expand
 	Expand All
+	Expand all pages
+	Explosion: 14 Points
+	Explosion: 8 Points
 	Export
 	Export As
 	Export As…
@@ -965,6 +1143,10 @@
 	Eyedropper Tool
 	Eyedropper: click the slide (Esc cancels)
 	Fade
+	Fade Down
+	Fade Left
+	Fade Right
+	Fade Up
 	Fade in (s):
 	Fade out (s):
 	Faded Film
@@ -993,6 +1175,7 @@
 	Filled Radar
 	Film Grain
 	Filter
+	Filter comments
 	Filter:
 	Find
 	Find Next
@@ -1000,6 +1183,7 @@
 	Find what:
 	Find whole words only
 	Find:
+	Finding printers…
 	Find…
 	Fine Dots
 	Finish
@@ -1017,6 +1201,7 @@
 	Fit to\nWindow
 	Fixed
 	Fixed Keys
+	Flag
 	Flash
 	Flatten
 	Flip
@@ -1025,13 +1210,46 @@
 	Float In
 	Float Out
 	Flood
+	Flowchart
+	Flowchart: Alternate Process
+	Flowchart: Card
+	Flowchart: Collate
+	Flowchart: Connector
+	Flowchart: Data
+	Flowchart: Decision
+	Flowchart: Delay
+	Flowchart: Direct Access Storage
+	Flowchart: Display
+	Flowchart: Document
+	Flowchart: Extract
+	Flowchart: Internal Storage
+	Flowchart: Magnetic Disk
+	Flowchart: Manual Input
+	Flowchart: Manual Operation
+	Flowchart: Merge
+	Flowchart: Multidocument
+	Flowchart: Off-page Connector
+	Flowchart: Offline Storage
+	Flowchart: Or
+	Flowchart: Predefined Process
+	Flowchart: Preparation
+	Flowchart: Process
+	Flowchart: Punched Tape
+	Flowchart: Sequential Access Storage
+	Flowchart: Sort
+	Flowchart: Stored Data
+	Flowchart: Summing Junction
+	Flowchart: Terminator
 	Fly In
 	Fly Out
 	Fly Through
 	Focus
+	Folded Corner
 	Folder
 	Follow Path
+	Follow Path transforms
 	Follow the layout
+	Followed Hyperlink
 	Font
 	Font Color
 	Font Size
@@ -1047,6 +1265,7 @@
 	Footers
 	For rectangles and rounded rectangles
 	Foreground
+	Forest
 	Format
 	Format Background
 	Format Background…
@@ -1068,11 +1287,14 @@
 	Free
 	Free Transform
 	Freeform
+	Freeform: Scribble
+	Freeform: Shape
 	Freezing
 	French
 	French (Canada)
 	French (France)
 	Frequency
+	Friendly
 	From
 	From Bottom
 	From Bottom-Left
@@ -1101,9 +1323,13 @@
 	Gamut Warning
 	Gaussian Blur
 	Gaussian Blur…
+	Gear
+	Gear: 6 Teeth
+	Gear: 9 Teeth
 	General
 	General…
 	Generate
+	Geometric
 	Geometry
 	German
 	German (Germany)
@@ -1112,6 +1338,7 @@
 	Glass
 	Glitter
 	Global
+	Globe
 	Glow
 	Glow Brightness
 	Glow Edges
@@ -1149,6 +1376,7 @@
 	Greek (Greece)
 	Green
 	Grid
+	Grid Matrix
 	Grid Options
 	Grid Options…
 	Grid Size:
@@ -1167,6 +1395,8 @@
 	Guides
 	HD (330 ppi): good quality for high-definition displays
 	Half
+	Half Circle Organization Chart
+	Half Frame
 	Halftone Pattern
 	Hand
 	Hand Tool
@@ -1205,6 +1435,7 @@
 	Height ({abbr}):
 	Height:
 	Help
+	Heptagon
 	Hexagon
 	Hexagons From Top
 	Hidden
@@ -1240,23 +1471,30 @@
 	Honeycomb
 	Horizontal
 	Horizontal (in):
+	Horizontal Bullet List
 	Horizontal Figure 8
+	Horizontal Hierarchy
+	Horizontal Picture List
 	Horizontal brick
 	Horizontal scale
 	Horizontally
+	Hourglass
 	How would you describe this object and its context to someone who is blind or has low vision?
 	Hue
 	Hue Shift
 	Hue/Saturation…
+	Humanist
 	Hyperlink to:
 	Hyphenation
 	Icon
 	Icons
+	Idea
 	Ignore
 	Ignore All
 	Illustrations
 	Image
 	Image Size
+	Image box
 	Images
 	Import
 	Import as New Set
@@ -1276,7 +1514,11 @@
 	Indentation
 	Index
 	Inflate
+	Inflate Bottom
+	Inflate Top
 	Info
+	Infographic
+	Infographic…
 	Information
 	Ink to Math
 	Ink to Math (coming soon)
@@ -1339,6 +1581,9 @@
 	Intersection
 	Invert
 	Invert Mask
+	Inverted Chevron
+	Inverted Pyramid
+	Inverted Triangle
 	Isolate
 	Isometric bottom down
 	Isometric bottom up
@@ -1348,6 +1593,7 @@
 	Isometric right up
 	Isometric top down
 	Isometric top up
+	Isosceles Triangle
 	Italian
 	Italian (Italy)
 	Italic
@@ -1375,6 +1621,7 @@
 	Keep:
 	Keeps the layout, fonts and pictures
 	Kerning
+	Key
 	Key: {key}
 	Keyboard
 	Keyboard Shortcuts
@@ -1387,6 +1634,7 @@
 	Kind
 	Korean
 	Korean (Korea)
+	L-Shape
 	Lab
 	Label
 	Labels
@@ -1422,6 +1670,8 @@
 	Leave the slide background out: only what is on the slide is drawn
 	Left
 	Left Border
+	Left Brace
+	Left Bracket
 	Left Diagonal
 	Left Tab
 	Left to Right
@@ -1448,10 +1698,12 @@
 	Libraries
 	Library
 	Licence
+	Lift
 	Light
 	Light Blue
 	Light Direction
 	Light Gray
+	Light Green
 	Light Intensity
 	Light Theme
 	Light Type
@@ -1463,9 +1715,11 @@
 	Light/Dark appearance
 	Lighten
 	Lighter Color
+	Lighter {percent}%
 	Lighting
 	Lighting Effects
 	Lightness
+	Lightning Bolt
 	Line
 	Line Color
 	Line Drawing
@@ -1475,10 +1729,12 @@
 	Line spacing
 	Line spacing must be a number
 	Line with Markers
+	Line: Rising
 	Linear
 	Linear Burn
 	Linear Gradient
 	Linear Light
+	Linear Venn
 	Lines
 	Lines +/−
 	Lines added
@@ -1500,6 +1756,7 @@
 	Long Dash Dot
 	Long Lines
 	Long Strokes
+	Long edge
 	Loop Until Next Sound
 	Loop continuously until 'Esc'
 	Loop de Loop
@@ -1515,6 +1772,7 @@
 	Magenta
 	Magic Wand Tool
 	Magnification
+	Mail
 	Manage Presentation
 	Manage account or sign out
 	Map
@@ -1523,6 +1781,7 @@
 	Mark all text in the presentation as:
 	Mark as decorative
 	Mark selected text as:
+	Marks
 	Mask
 	Masks
 	Master Layout
@@ -1532,6 +1791,7 @@
 	Match {n} of {total} on slide {slide} (notes).
 	Match {n} of {total} on slide {slide}.
 	Matched without change
+	Matrix
 	Matte
 	Maximize
 	Maximize content (else ensure fit)
@@ -1550,6 +1810,8 @@
 	Medium Dots
 	Medium Gray
 	Medium Lines
+	Megaphone
+	Mention
 	Merge
 	Merge Cells
 	Merge Layers
@@ -1558,6 +1820,7 @@
 	Merge\nShapes
 	Merged PRs
 	Mesh
+	Message
 	Message:
 	Metadata
 	Metal
@@ -1571,6 +1834,8 @@
 	Millimeters
 	Minimize
 	Minimum
+	Minus
+	Minus Sign
 	Mirror
 	Mirror type
 	Missing
@@ -1589,9 +1854,11 @@
 	Mono
 	Monochrome
 	Month names and AM/PM are listed for English. Other languages list the numeric date and 24-hour time.
+	Moon
 	More
 	More Brightness
 	More Chart Types
+	More Colors…
 	More Colors… #
 	More Columns…
 	More Contrast
@@ -1617,12 +1884,16 @@
 	Move Section Up
 	Move Slide
 	Move Up
+	Multidirectional Cycle
 	Multiple
+	Multiplication Sign
 	Multiply
+	Music
 	Mute
 	NTSC Colors
 	Name
 	Name (A–Z)
+	Name and Title Organization Chart
 	Name:
 	Narrow
 	Narrow horizontal
@@ -1630,6 +1901,8 @@
 	Navigation
 	Navigator
 	Neon Glow
+	Nested Target
+	Neutral
 	Neutron
 	Never
 	New
@@ -1684,6 +1957,8 @@
 	No Transform
 	No accessibility issues found. People with disabilities should not have difficulty reading this document.
 	No account is signed in on this device.
+	No comments match.
+	No comments yet.
 	No comments.
 	No contributor data was built into this copy.
 	No differences left.
@@ -1700,8 +1975,13 @@
 	No model credits were built into this copy.
 	No modifier
 	No notes.
+	No pages
 	No pictures yet
 	No presentation is open.
+	No printer is chosen and the system has no default printer. Choose a printer from the list.
+	No printer is installed. Add a printer in the system settings, or use Save as PDF.
+	No printers found…
+	No printers match.
 	No recent files
 	No recent presentations match “{query}”.
 	No results
@@ -1717,6 +1997,7 @@
 	None
 	Normal
 	Norwegian Bokmål (Norway)
+	Not Equal
 	Not a copy of this presentation: slides are matched by position.
 	Not assigned
 	Not available
@@ -1753,10 +2034,12 @@
 	Oblique bottom right
 	Oblique top left
 	Oblique top right
+	Ocean
 	Octagon
 	Odd Fields
 	Odd pages only
 	Off
+	Office Compatible
 	Offline
 	Offset
 	Offset X
@@ -1773,6 +2056,7 @@
 	On Click of {name}
 	On Click of… (none)
 	On Mouse Click
+	One-sided
 	Only Web Colors
 	Opacity
 	Opacity:
@@ -1803,6 +2087,7 @@
 	Order Objects
 	Ordinals
 	Ordinals (1st) with superscript
+	Organization Chart
 	Orientation
 	Orientation:
 	Origami
@@ -1841,7 +2126,9 @@
 	Page Layout
 	Page Number
 	Page Setup…
+	Page {label}
 	Page {page} of {pages}
+	Page {p} of {n}
 	Pages
 	Painting
 	Pan
@@ -1858,6 +2145,7 @@
 	Paragraph…
 	Parallelogram
 	Pareto
+	Partial Circle
 	Particles Out
 	Pass pictures to insert.photoAlbum
 	Password
@@ -1890,7 +2178,9 @@
 	Pencil
 	Pencil Grayscale
 	Pencil Tool
+	Pens
 	Pentagon
+	People
 	Percent
 	Percent:
 	Percentage
@@ -1912,6 +2202,7 @@
 	Perspective relaxed
 	Perspective relaxed moderately
 	Perspective right
+	Phone
 	Photo
 	Photo Album
 	Photo Album options
@@ -1923,17 +2214,22 @@
 	Pick a graphic; type one item per line.
 	Picture
 	Picture (PNG)
+	Picture Accent Process
 	Picture Border
+	Picture Caption List
 	Picture Format
 	Picture Styles
 	Picture from File…
 	Picture layout
 	Picture or texture fill
 	Picture source
+	Picture with Caption
 	Pictures
 	Pictures are already at or below that resolution
 	Pictures in album
 	Pie
+	Pie chart
+	Pin
 	Pin Light
 	Pin a presentation to keep it here.
 	Pin {name}
@@ -1944,7 +2240,10 @@
 	Pixelate
 	Pixels
 	Placeholders
+	Places
+	Plain
 	Plan\nBuild\nLaunch
+	Plaque
 	Plastic
 	Play
 	Play Across Slides
@@ -1962,6 +2261,7 @@
 	Playback
 	Plug-ins
 	Plus
+	Plus Sign
 	Point
 	Point Type
 	Pointillize
@@ -1995,6 +2295,7 @@
 	Preferences…
 	Prefix
 	Present
+	Presentation
 	Presentation (*.pptx)
 	Presentation (.pptx)
 	Presentation Title
@@ -2012,6 +2313,7 @@
 	Preset
 	Preset Manager
 	Preset gradients
+	Preset name
 	Preset:
 	Presets
 	Presets:
@@ -2023,6 +2325,7 @@
 	Preview Animations
 	Preview failed: {error}
 	Preview unavailable
+	Preview: page {p} of {n}
 	Previewing animations
 	Previous
 	Previous Change
@@ -2034,14 +2337,27 @@
 	Print All Slides
 	Print Current Slide
 	Print Hidden Slides
+	Print Preset
+	Print Settings
+	Print Settings…
+	Print failed: {error}
+	Print in grayscale
+	Print job submitted.
 	Print layout
 	Print layout:
+	Print preview image
 	Print range
+	Print settings
 	Print them for your audience
 	Printer
+	Printer Setup
+	Printer default
 	Printer:
 	Printing
+	Printing stopped before the printer accepted the job.
+	Printing was cancelled. Nothing was sent to the printer.
 	Print…
+	Process
 	Product Information
 	Profile
 	Program:
@@ -2050,6 +2366,7 @@
 	Proof Setup
 	Proofing
 	Properties
+	Properties…
 	Protect
 	Public Domain
 	Pulse
@@ -2059,9 +2376,11 @@
 	Put a picture in the selected node's picture placeholder
 	Pyramid
 	Quality
+	Quarter Wedge
 	Quarterly
 	Quick Access Toolbar
 	Quick Actions
+	Quick Style {n}
 	Quick Styles
 	Quick\nStyles
 	RGB
@@ -2089,6 +2408,7 @@
 	Recent
 	Recent Colors
 	Recent Files
+	Recent and pinned files
 	Recolor
 	Record
 	Record a key
@@ -2098,6 +2418,15 @@
 	Recover Unsaved Work
 	Rectangle
 	Rectangle Tool
+	Rectangle: Diagonal Corners Rounded
+	Rectangle: Diagonal Corners Snipped
+	Rectangle: Rounded Corners
+	Rectangle: Single Corner Rounded
+	Rectangle: Single Corner Snipped
+	Rectangle: Top Corners One Rounded and One Snipped
+	Rectangle: Top Corners Rounded
+	Rectangle: Top Corners Snipped
+	Rectangles
 	Rectangular
 	Red
 	Red Pen
@@ -2109,10 +2438,12 @@
 	Refresh
 	Regroup
 	Regular
+	Regular Pentagon
 	Rehearse
 	Rehearse\nTimings
 	Reject
 	Reject All ({n})
+	Relationship
 	Relative
 	Relative Colorimetric
 	Relaxed
@@ -2147,6 +2478,7 @@
 	Rename Slide
 	Rename Style
 	Rename…
+	Rendering preview
 	Reopen
 	Reorder Animation
 	Reorder Objects
@@ -2195,6 +2527,7 @@
 	Resolution:
 	Resolve
 	Resolve Thread
+	Resolved
 	Restore
 	Restore every default shortcut in this set?
 	Restore the default for {label}
@@ -2218,15 +2551,24 @@
 	Revisions
 	Rewind after Playing
 	Ribbon Tab
+	Ribbon: Curved and Tilted Down
+	Ribbon: Curved and Tilted Up
+	Ribbon: Left-Right Fold
+	Ribbon: Tilted Down
+	Ribbon: Tilted Up
 	Riblet
 	Right
 	Right Border
+	Right Brace
+	Right Bracket
 	Right Diagonal
 	Right Tab
 	Right Triangle
 	Right-click any ribbon button to add it.
 	Right-to-Left Text Direction
 	Right:
+	Ring Inside
+	Ring Outside
 	Ripple
 	Rise Up
 	Rotate
@@ -2266,6 +2608,7 @@
 	Save
 	Save As
 	Save As…
+	Save Preset
 	Save Preset…
 	Save Selection
 	Save Selection…
@@ -2304,24 +2647,32 @@
 	Scripts
 	Scroll ribbon left
 	Scroll ribbon right
+	Scroll: Horizontal
+	Scroll: Vertical
 	Search
 	Search by key
 	Search commands (⇧⌘P)
 	Search commands…
+	Search comments
 	Search entries
 	Search for a file
 	Search for a word
 	Search for themes and templates
 	Search icons
+	Search printers
 	Search the menus
 	Search:
 	Seconds per slide:
 	Seconds per slide: enter {min} to {max}
 	Section
+	Section Header
 	Section Zoom
+	Sections
 	Security
 	See every shortcut and change the keys.
 	Segment Type
+	Segmented Cycle
+	Segmented Pyramid
 	Segments
 	Select
 	Select All
@@ -2334,6 +2685,7 @@
 	Select a command to see and change its shortcuts
 	Select a command…
 	Select a picture to rotate it or change brightness and contrast
+	Select a printer
 	Select a shape to format it.
 	Select a word on the slide, or type one above.
 	Select an object on the slide and add an animation from the Animations tab.
@@ -2350,9 +2702,13 @@
 	Send feedback
 	Send to Back
 	Send\nBackward
+	Sending to the printer…
+	Sends these pages to the chosen printer.
 	Sensitivity
+	Sent to the printer.
 	Sent to {printer}
 	Sentence case.
+	Sepia
 	Serbian (Cyrillic, Serbia)
 	Serbian (Latin, Serbia)
 	Services
@@ -2369,10 +2725,12 @@
 	Set as Default
 	Set as Default Shape
 	Set name:
+	Set status
 	Set:
 	Settings
 	Settings:
 	Settings…
+	Setup…
 	Several slides on each page of a PDF
 	Shading
 	Shadow
@@ -2393,6 +2751,7 @@
 	Shift
 	Short Lines
 	Short Strokes
+	Short edge
 	Shortcut
 	Shortcuts
 	Show
@@ -2406,6 +2765,7 @@
 	Show Rulers
 	Show Slide
 	Show Tool Tips
+	Show all
 	Show in Folder
 	Show rulers
 	Show smart guides
@@ -2438,6 +2798,8 @@
 	Sketch
 	Skew
 	Skipped
+	Slant Down
+	Slant Up
 	Slate
 	Slice
 	Slice Options
@@ -2454,11 +2816,13 @@
 	Slide Zoom
 	Slide background fill
 	Slide inserted after {slide}
+	Slide layouts
 	Slide number
 	Slide show
 	Slide text
 	Slide timings recorded.
 	Slide title
+	Slide {label}
 	Slide {number}
 	Slide {n}
 	Slide {n} of {N}
@@ -2509,6 +2873,7 @@
 	SmartArt Styles
 	SmartArt items
 	SmartArt text
+	Smiley Face
 	Smooth Corners
 	Smooth Point
 	Smoothly
@@ -2532,6 +2897,7 @@
 	Solid line
 	Sort
 	Sort by
+	Sort by: {sort}
 	Sound
 	Sound:
 	Source
@@ -2556,6 +2922,9 @@
 	Specify the company
 	Specify the subject
 	Speckle
+	Speech Bubble: Oval
+	Speech Bubble: Rectangle
+	Speech Bubble: Rectangle with Corners Rounded
 	Speed
 	Spelling
 	Spelling is checked for languages marked (dictionary).
@@ -2578,6 +2947,7 @@
 	Stacked Bar
 	Stacked Column
 	Stacked Line
+	Stacked Venn
 	Stained Glass
 	Stairs Down
 	Stamp
@@ -2586,6 +2956,17 @@
 	Standard Colors
 	Standard Ligatures
 	Star
+	Star: 10 Points
+	Star: 12 Points
+	Star: 16 Points
+	Star: 24 Points
+	Star: 32 Points
+	Star: 4 Points
+	Star: 5 Points
+	Star: 6 Points
+	Star: 7 Points
+	Star: 8 Points
+	Stars and Banners
 	Start
 	Start After Previous
 	Start Automatically
@@ -2599,11 +2980,14 @@
 	Status
 	Status Bar
 	Stealth end
+	Step Up Process
+	Still finding printers. Try again in a moment.
 	Still opening {name}
 	Stippled
 	Stock
 	Stop
 	Stopped opening {name}
+	Stops this job before it reaches the printer.
 	Straight Point
 	Straight Segment
 	Strength
@@ -2623,6 +3007,7 @@
 	Stylize
 	Subdivisions
 	Subject
+	Submitting print job…
 	Subscript
 	Subset
 	Subtitle
@@ -2634,6 +3019,7 @@
 	Summarize…
 	Summary
 	Summary Zoom
+	Sun
 	Sunburst
 	Sunrise
 	Sunset
@@ -2657,6 +3043,7 @@
 	Table
 	Table Design
 	Table Eraser
+	Table List
 	Table Style Options
 	Table Styles
 	Table style
@@ -2679,6 +3066,7 @@
 	Text
 	Text Box
 	Text Box Margins
+	Text Cycle
 	Text Direction
 	Text Effects
 	Text Fill
@@ -2692,8 +3080,14 @@
 	Text box:
 	Text boxes have no picture options
 	Text color
+	Text color 2 Dark
+	Text color 2 Light
 	Text is longer than 400 characters
 	Text ruler
+	Text/Background - Dark 1
+	Text/Background - Dark 2
+	Text/Background - Light 1
+	Text/Background - Light 2
 	Text:
 	Text\nBox
 	Text\nPane
@@ -2701,6 +3095,7 @@
 	That file is empty
 	That picture is larger than 32 MB
 	The Eyedropper takes colours from a slide
+	The PDF downloads, ready to print from your browser.
 	The audience window has closed.
 	The audience window is not responding.
 	The current slide as a compressed picture
@@ -2708,6 +3103,8 @@
 	The file is larger than a keyboard shortcut set can be.
 	The file is not a Photoshop keyboard shortcut set: {message}
 	The file is too large
+	The job had already reached the print queue. Cancel it from the printer's queue in the system settings.
+	The job is in the printer's queue. Its pages are being sent. To stop it, cancel it from the printer's queue in the system settings.
 	The licence has ended: this presentation was already saved one last time.
 	The name in the save dialog was “{answered}”.
 	The name is empty, too long or has control characters
@@ -2715,6 +3112,19 @@
 	The picture list is invalid
 	The presentation has no sections. Add one with Home › Section.
 	The presentation keeps its own file
+	The print job was cancelled before anything was sent to the printer.
+	The print spooler reported: {error}
+	The print spooler reported: {reason}
+	The printer did not accept the job: {error}
+	The printer is offline.
+	The printer is offline. The job waits in its queue until the printer is back.
+	The printer is paused.
+	The printer is paused. The job waits in its queue until it is resumed.
+	The printer refused the print job: {reason}
+	The printer reports a fault.
+	The printer reports a fault. The job waits in its queue until it is cleared.
+	The printer {name} is not available. Press Refresh to update the list.
+	The printer {name} is not available. Reopen Print to refresh the list.
 	The scope {scope} is unknown
 	The set was not found
 	The shortcuts changed. Try the replacement again.
@@ -2730,6 +3140,7 @@
 	There are no unsaved changes.
 	There are no unsaved presentations to recover
 	There are too many sets
+	There is no default printer; choose a printer.
 	Thesaurus
 	Thick Thin
 	Thickness
@@ -2746,11 +3157,13 @@
 	This saved text is not a shortcut and is not used.
 	This slide has no animations
 	This slide has no title placeholder.
+	Thought Bubble: Cloud
 	Three a page leaves lines for notes
 	Three pt
 	Threshold
 	Through Black
 	Thumbnails
+	Thumbs up
 	Tick at least one slide to insert
 	Tight
 	Tile
@@ -2760,11 +3173,17 @@
 	Time
 	Timecode
 	Timeline
+	Timer
 	Timing
 	Timing bar {n}
 	Tint
 	Tint Color
 	Title
+	Title Only
+	Title Slide
+	Title and Content
+	Title and Vertical Text
+	Titled Matrix
 	To
 	To slide:
 	Today
@@ -2798,8 +3217,11 @@
 	Transparent
 	Transparent background
 	Trapezoid
+	Trapezoid List
+	Trapezoid: Uneven Sides
 	Trap…
 	Treemap
+	Trend
 	Triangle
 	Trigger
 	Trim
@@ -2809,7 +3231,9 @@
 	Turns
 	Twirl
 	Twist
+	Two Content
 	Two pt
+	Two-sided
 	Type
 	Type Text
 	Type Tool
@@ -2834,6 +3258,7 @@
 	Union
 	Units
 	Unknown
+	Unknown author
 	Unlimited
 	Unlock
 	Unpin {name}
@@ -2854,6 +3279,7 @@
 	User
 	User Information
 	Username
+	Users
 	Value
 	Value:
 	Variables
@@ -2863,8 +3289,13 @@
 	Vertical
 	Vertical (in):
 	Vertical Alignment
+	Vertical Box List
+	Vertical Bullet List
 	Vertical Figure 8
 	Vertical In
+	Vertical Picture List
+	Vertical Process
+	Vertical Title and Text
 	Vertical Type Tool
 	Vertical alignment
 	Vertically
@@ -2893,9 +3324,14 @@
 	Warning
 	Warnings
 	Warp
+	Warp transforms
+	Washout
 	Waterfall
 	Watermark
 	Wave
+	Wave 1
+	Wave 2
+	Wave 4
 	Wave…
 	Wavy
 	Web
@@ -2945,6 +3381,7 @@
 	Workspaces
 	Wrap Text in Shape
 	Wrap text in shape
+	Writes these same pages to a PDF file.
 	X
 	X Rotation
 	Y
@@ -2964,6 +3401,7 @@
 	Zoom Out
 	Zoom Tool
 	Zoom and Rotate
+	Zoom destinations
 	Zoom in
 	Zoom kind
 	Zoom level
@@ -2971,6 +3409,7 @@
 	Zoom out
 	Zoom to
 	Zoom…
+	[Custom]
 	[No Sound]
 	[Stop Previous Sound]
 	a dictionaries folder
@@ -2999,6 +3438,7 @@
 	reserved by the system
 	s
 	sRGB IEC61966-2.1
+	set in Print Settings…
 	size (pt)
 	tOGGLE cASE
 	taken by a later entry
@@ -3038,6 +3478,8 @@
 	{label} ({scope}, both work)
 	{label} color
 	{label} keeps its shortcuts (matched by a panel menu name)
+	{label} standard colours
+	{label} theme colours
 	{label} value
 	{label}: press keys
 	{label}: {chord}
@@ -3057,11 +3499,13 @@
 	{n} files
 	{n} h ago
 	{n} min ago
+	{n} of {count}
 	{n} pt glow
 	{panel} Panel
 	{path} — this file can't be found
 	{radius} pt glow
 	{radius} pt soft edges
+	{slot}, {variant}
 	{title} ({n})
 	{title} — Edited
 	{title}: {set}
@@ -3099,6 +3543,18 @@
 @plural	{n} item|{n} items
 @plural	{n} presentation|{n} presentations
 @plural	{n} step|{n} steps
+Action button	back
+Action button	beginning
+Action button	custom
+Action button	document
+Action button	end
+Action button	forward
+Action button	help
+Action button	home
+Action button	information
+Action button	movie
+Action button	return
+Action button	sound
 Animation	4 Point Star
 Animation	5 Point Star
 Animation	6 Point Star
@@ -3216,6 +3672,8 @@ Chart sample	Series 3
 Chart sample	Thu
 Chart sample	Tue
 Chart sample	Wed
+Icon	X
+Pen	Highlighter
 Theme	CoralReef
 Theme	Ember
 Theme	Harbor

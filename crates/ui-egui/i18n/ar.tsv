@@ -811,3 +811,23 @@ Icon	X	علامة ×
 	Infographic	إنفوجرافيك
 	Infographic…	إنفوجرافيك…
 	Edit Infographic Data…	تحرير بيانات الإنفوجرافيك…
+# 0.20.18: the comments pane's and the print pager's words from waraq-libs (the gate saw them in English).
+	Add a reply	إضافة رد
+	Resolved	تم الحل
+	Slide {label}	الشريحة {label}
+	Page {label}	الصفحة {label}
+	Page {p} of {n}	الصفحة {p} من {n}
+	Preview: page {p} of {n}	المعاينة: الصفحة {p} من {n}
+	No pages	لا توجد صفحات
+	Rendering preview	جارٍ إعداد المعاينة
+	No comments yet.	لا توجد تعليقات بعد.
+	No comments match.	لا توجد تعليقات مطابقة.
+	Search comments	البحث في التعليقات
+	Filter comments	تصفية التعليقات
+	Sort by: {sort}	الفرز حسب: {sort}
+	Unknown author	كاتب غير معروف
+	Copy text	نسخ النص
+	Show all	إظهار الكل
+	Collapse all pages	طي كل الصفحات
+	Expand all pages	توسيع كل الصفحات
+	Set status	تعيين الحالة
