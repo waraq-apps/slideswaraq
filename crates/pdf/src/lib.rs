@@ -590,14 +590,19 @@ impl Exporter<'_> {
             let font = self.font(&run.face)?;
             let n = run.glyphs.len();
             let ranges = glyph_text_ranges(&text, run.chars, &run.cells, n);
+            let advance = |g: &(u32, f64, f64)| run.face.advance(g.0) * run.size / run.face.upem.max(1.0);
+            let (glyphs, ranges) = if visible {
+                (run.glyphs.clone(), ranges)
+            } else {
+                trailing_space_after_word(&text, run.glyphs.clone(), ranges, advance)
+            };
             let text = reverse_arabic_clusters(&text, &ranges);
-            let (x0, y0) = (run.glyphs[0].1, run.glyphs[0].2);
-            let kg: Vec<KrillaGlyph> = run
-                .glyphs
+            let (x0, y0) = (glyphs[0].1, glyphs[0].2);
+            let kg: Vec<KrillaGlyph> = glyphs
                 .iter()
                 .enumerate()
                 .map(|(gi, g)| {
-                    let next = run.glyphs.get(gi + 1).map_or(g.1 + run.face.advance(g.0) * run.size / run.face.upem.max(1.0), |nx| nx.1);
+                    let next = glyphs.get(gi + 1).map_or(g.1 + run.face.advance(g.0) * run.size / run.face.upem.max(1.0), |nx| nx.1);
                     let range = ranges.get(gi).cloned().unwrap_or(text.len()..text.len());
                     KrillaGlyph::new(GlyphId::new(g.0), ((next - g.1) / run.size) as f32, 0.0, ((g.2 - y0) / run.size) as f32, 0.0, range, None)
                 })
@@ -767,6 +772,31 @@ fn reverse_arabic_clusters(text: &str, ranges: &[std::ops::Range<usize>]) -> Str
         }
     }
     out
+}
+
+/// Waraq: in left-to-right text the space after an Arabic word travels with the word (as PowerPoint draws it), so
+/// its glyph sits on the word's left, away from the text it separates, and readers, which order text by position,
+/// dropped it ("تقريرin"). In the invisible text layer that space glyph moves to the word's right edge, where the
+/// text it separates goes on; the drawn page is not touched.
+fn trailing_space_after_word(
+    text: &str,
+    mut glyphs: Vec<(u32, f64, f64)>,
+    mut ranges: Vec<std::ops::Range<usize>>,
+    advance: impl Fn(&(u32, f64, f64)) -> f64,
+) -> (Vec<(u32, f64, f64)>, Vec<std::ops::Range<usize>>) {
+    let (Some(space), Some(letter)) = (ranges.first().cloned(), ranges.get(1).cloned()) else { return (glyphs, ranges) };
+    let is_space = text.get(space.clone()).is_some_and(|t| !t.is_empty() && t.chars().all(|c| c == ' '));
+    let is_letter = text.get(letter.clone()).is_some_and(|t| t.chars().any(slideswaraq_model::text::is_arabic_script));
+    if !(is_space && is_letter && letter.end == space.start && glyphs.len() == ranges.len()) {
+        return (glyphs, ranges);
+    }
+    let end = glyphs.last().map_or(0.0, |g| g.1 + advance(g));
+    let mut moved = glyphs.remove(0);
+    moved.1 = end;
+    glyphs.push(moved);
+    let range = ranges.remove(0);
+    ranges.push(range);
+    (glyphs, ranges)
 }
 
 /// Byte range in `text` (the run's characters `chars`) of each of `n` glyphs, for the ToUnicode map.

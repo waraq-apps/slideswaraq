@@ -8,7 +8,8 @@ use kurbo::Rect;
 
 use super::{
     MAX_RASTER_PIXELS, PAPERS, PageLayout, PdfError, PdfOptions, Presentation, export, fill_clear, glyph_text_ranges, handout_boxes,
-    master_text_pieces, master_texts, notes_frames, notes_slide_box, opaque, paper_size, raster_scale, straight,
+    master_text_pieces, master_texts, notes_frames, notes_slide_box, opaque, paper_size, raster_scale,
+    straight, trailing_space_after_word,
 };
 use slideswaraq_model::text::TextBody;
 
@@ -741,4 +742,74 @@ fn huge_paper_and_long_notes_export_in_bounded_work() {
     Arc::make_mut(&mut p.slides[0]).notes = TextBody::from_text(&"ab ".repeat(20_000));
     let bytes = export(&p, &opts(PageLayout::Notes)).expect("export");
     assert!(bytes.starts_with(b"%PDF-"));
+}
+
+/// The eleven mixed Arabic lines of the family's text-layer check (number, English word, brackets, date, percent,
+/// phone, mostly English, tanwin, justified, table cell, list number), exported as a user types them. The PDF is
+/// written to `SLIDESWARAQ_TEXT_LINES_PDF` when set, so CI can read it with two independent readers; the copy and
+/// search order is judged there, not here.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn mixed_arabic_lines_export_for_the_reader_check() {
+    use slideswaraq_model::text::Align;
+    use slideswaraq_model::{Shape, ShapeId, Xfrm};
+
+    const LINES: [&str; 11] = [
+        "تم تسليم 25 نسخة اليوم",
+        "افتح برنامج WriteWaraq الآن",
+        "الاسم (عبدالله) في القائمة",
+        "التاريخ 25/12/2026 م",
+        "نسبة الإنجاز 75% من الخطة",
+        "اتصل على 0551234567 للحجز",
+        "The report is called تقرير in Arabic",
+        "شكراً جزيلاً لكم",
+        "نص مضبوط من الجهتين يمتد على السطر كله حتى تتمدد الحروف والكلمات بين الهامشين الأيمن والأيسر في هذه الفقرة",
+        "خلية 3 في الجدول",
+        "البند الأول في القائمة",
+    ];
+    let mut body = TextBody::from_text(&LINES.join("\n"));
+    for paragraph in &mut body.paragraphs {
+        for run in &mut paragraph.runs {
+            run.props.size = Some(16.0);
+        }
+    }
+    body.paragraphs[8].props.align = Some(Align::Justify);
+    let mut english = TextBody::from_text("Delivered 25 copies today (all of them)\nCall 0551234567 to book, 75% done");
+    for paragraph in &mut english.paragraphs {
+        for run in &mut paragraph.runs {
+            run.props.size = Some(16.0);
+        }
+    }
+    let mut p = deck(2);
+    Arc::make_mut(&mut p.slides[0]).shapes =
+        vec![Shape { id: ShapeId(9002), xfrm: Some(Xfrm::new(20.0, 20.0, 920.0, 500.0)), text: Some(body), ..Default::default() }];
+    Arc::make_mut(&mut p.slides[1]).shapes =
+        vec![Shape { id: ShapeId(9003), xfrm: Some(Xfrm::new(20.0, 20.0, 920.0, 500.0)), text: Some(english), ..Default::default() }];
+    let bytes = export(&p, &PdfOptions { text_layer: true, ..opts(PageLayout::Slides) }).expect("export");
+    assert!(bytes.starts_with(b"%PDF"));
+    if let Some(path) = std::env::var_os("SLIDESWARAQ_TEXT_LINES_PDF") {
+        std::fs::write(&path, &bytes).expect("write the text-lines PDF");
+        // The same pages without the text layer: the layer must add no pixel (compared in CI).
+        let bare = export(&p, &PdfOptions { text_layer: false, ..opts(PageLayout::Slides) }).expect("export without text");
+        let mut bare_path = std::path::PathBuf::from(path);
+        bare_path.set_extension("bare.pdf");
+        std::fs::write(bare_path, bare).expect("write the bare PDF");
+    }
+}
+
+/// The space after an Arabic word in left-to-right text is drawn left of the word (the run's first glyph); the text
+/// layer moves it to the word's right edge, where the following text goes on.
+#[test]
+fn trailing_space_of_an_arabic_word_moves_to_its_right_edge() {
+    let text = "تقرير ";
+    // Visual order: the space at x 0, then the letters right to left (each two bytes), 10 wide each.
+    let glyphs = vec![(3, 0.0, 0.0), (5, 4.0, 0.0), (6, 14.0, 0.0), (5, 24.0, 0.0), (7, 34.0, 0.0), (8, 44.0, 0.0)];
+    let ranges = vec![10..11, 8..10, 6..8, 4..6, 2..4, 0..2];
+    let (g, r) = trailing_space_after_word(text, glyphs, ranges, |_| 10.0);
+    assert_eq!(g.first().map(|g| g.1), Some(4.0));
+    assert_eq!(g.last(), Some(&(3, 54.0, 0.0)));
+    assert_eq!(r, vec![8..10, 6..8, 4..6, 2..4, 0..2, 10..11]);
+    // A space that is not the word's own trailing space stays where it is drawn.
+    let (g, r) = trailing_space_after_word(" ت", vec![(3, 0.0, 0.0), (5, 4.0, 0.0)], vec![0..1, 1..3], |_| 10.0);
+    assert_eq!((g[0].1, r), (0.0, vec![0..1, 1..3]));
 }
