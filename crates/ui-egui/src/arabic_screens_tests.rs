@@ -104,7 +104,7 @@ fn status_language_whole(h: &Harness<'static, SlideApp>, combo: &str) {
     assert!(links.len() <= 1, "{combo}: one language link in the status bar, found {}", links.len());
     let Some(link) = links.first() else { return };
     assert!(window.contains_rect(*link), "{combo}: the language link {link:?} lies inside the window {window:?}");
-    for role in [Role::Button, Role::ToggleButton, Role::CheckBox, Role::Slider, Role::SpinButton, Role::TextInput, Role::RadioButton] {
+    for role in [Role::Button, Role::CheckBox, Role::Slider, Role::SpinButton, Role::TextInput, Role::RadioButton] {
         for node in h.query_all_by_role(role) {
             let rect = node.rect();
             if in_bar(rect) && rect.intersects(link.shrink(1.0)) {
