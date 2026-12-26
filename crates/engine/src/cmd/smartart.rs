@@ -153,6 +153,12 @@ pub fn preview(kind: &str, style: &str, colors: &str, nodes: Option<&[DiagramNod
             "hierarchy" => sample(&[0, 1, 2, 2, 1]),
             "matrix" => sample(&[0, 0, 0, 0, 0]),
             "list" if kind != "blockList" && kind != "tableList" => sample(&[0, 1, 0, 1, 0, 1]),
+            // Accent Process draws its sub-points below the titles: without them the preview hugged the top.
+            _ if kind == "accentProcess" => sample(&[0, 1, 0, 1, 0, 1]),
+            // Text Cycle is its text alone: short lines stand for it, or the preview showed only the arrows.
+            _ if kind == "textCycle" => {
+                (0..4).map(|_| DiagramNode { text: "\u{2014}\u{2014}\u{2014}".into(), ..Default::default() }).collect()
+            }
             _ => sample(&[0, 0, 0, 0]),
         },
     };
@@ -298,6 +304,20 @@ pub fn specs() -> Vec<CommandSpec> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The gallery previews of Accent Process and Text Cycle show their whole shape: Accent Process reaches down the
+    /// picture with its sub-point boxes, and Text Cycle has text to show between its arrows.
+    #[test]
+    fn accent_process_and_text_cycle_previews_are_not_empty() {
+        let children = |kind: &str| match preview(kind, "", "", None).kind {
+            ShapeKind::Group { children, .. } => children,
+            _ => Vec::new(),
+        };
+        let bottom = children("accentProcess").iter().filter_map(|c| c.xfrm.as_ref().map(|x| x.y + x.h)).fold(0.0, f64::max);
+        assert!(bottom > 150.0, "Accent Process preview ends at {bottom} of 200");
+        let text = children("textCycle").iter().filter_map(|c| c.text.as_ref().map(|t| t.text())).collect::<String>();
+        assert!(text.trim().chars().count() >= 4, "Text Cycle preview has no text: {text:?}");
+    }
 
     fn lv(n: &[DiagramNode]) -> Vec<u8> {
         n.iter().map(|x| x.level).collect()
