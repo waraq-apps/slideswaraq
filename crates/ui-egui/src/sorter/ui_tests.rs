@@ -308,6 +308,37 @@ fn a_new_current_slide_at_the_same_place_is_revealed() {
     assert_eq!(h.state_mut().slide_reveal.take(), current(&h), "the slide the undo puts back is revealed");
 }
 
+/// Tab in an Outline body line types the tab that sets its level, and the line keeps the keyboard (waraq-libs v1.0.37
+/// moves the focus on from a field that does not ask to keep Tab).
+#[test]
+fn tab_in_an_outline_body_line_types_its_level_and_keeps_the_keyboard() {
+    let mut s = Session::with_new();
+    s.execute("slide.new", &json!({"layout": "titleAndContent", "title": "Plan", "body": "one"})).unwrap();
+    let mut h = crate::test_harness::harness_framed(s, Services::default(), Harness::builder().with_size(egui::vec2(1400.0, 900.0)), |app, ui| {
+        app.logic(ui.ctx());
+        crate::panels::show_editor(app, ui);
+    });
+    h.state_mut().ui.view = crate::ViewMode::Outline;
+    h.run_steps(3);
+    let words = waraq::ui::runtime::env::Env::of_root(&h.ctx).words::<super::SorterWords>();
+    h.query_all_by_role_and_label(Role::MultilineTextInput, words.slide_text.as_str())
+        .find(|node| node.value().is_some_and(|value| value == "one"))
+        .expect("the body line shows in the Outline")
+        .click();
+    h.run_steps(2);
+    h.key_press(egui::Key::End);
+    h.event(egui::Event::Text("x".into()));
+    h.run_steps(2);
+    h.key_press(egui::Key::Tab);
+    h.run_steps(2);
+    h.event(egui::Event::Text("y".into()));
+    h.run_steps(2);
+    let body = h
+        .query_all_by_role_and_label(Role::MultilineTextInput, words.slide_text.as_str())
+        .find_map(|node| node.value().filter(|value| value.starts_with("one")));
+    assert_eq!(body.as_deref(), Some("onex\ty"), "Tab types a tab in the body line and typing goes on there");
+}
+
 /// Every Outline slide has a title field, also a slide whose layout has no title placeholder, and a long body
 /// paragraph wraps over several lines of the pane instead of being cut on one.
 #[test]

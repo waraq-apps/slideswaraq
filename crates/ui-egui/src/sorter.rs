@@ -407,7 +407,9 @@ fn outline_field(app: &mut SlideApp, ui: &mut Ui, line: OutlineLine, text: &str,
         .placeholder(label)
         .look(FieldLook::Inline)
         .sizing(Sizing::FillWidth);
-    let out = if title { field.role(TypeRole::BodyLarge) } else { field.wraps() }.show(ui);
+    // A body line's level is its leading tabs, so Tab types one there, as the outline's demote. waraq-libs v1.0.37 keeps
+    // Tab in a field only when it asks; the title stays a single line that Tab leaves.
+    let out = if title { field.role(TypeRole::BodyLarge) } else { field.wraps().tab_inserts(true) }.show(ui);
     if out.response.gained_focus() {
         let _ = app.run("slide.go", json!({"index": line.slide}));
     }
