@@ -22,6 +22,10 @@ on:
         description: Only print from the shipped exe of this run's package (no build)
         type: string
         default: ''
+      ui_tests:
+        description: Also run these interface tests in the core tests job (a cargo test name filter), without the screens job
+        type: string
+        default: ''
 
 concurrency:
   group: build-windows-${{ github.ref }}
@@ -87,6 +91,11 @@ jobs:
       - name: Tests
         run: |
           cargo test --no-fail-fast -p slideswaraq-model -p slideswaraq-text -p slideswaraq-pdf -p slideswaraq-format -p slideswaraq-pptx -p slideswaraq-mcp -p slideswaraq-engine -p slideswaraq-cli
+      - name: Named interface tests
+        if: inputs.ui_tests != ''
+        env:
+          UI_TESTS: ${{ inputs.ui_tests }}
+        run: cargo test -p slideswaraq-ui-egui --lib --no-fail-fast -- --test-threads=1 "$UI_TESTS"
 
   # Pictures of the Arabic interface (software Vulkan), reviewed before the release is uploaded.
   screens:
