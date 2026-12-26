@@ -513,33 +513,6 @@ fn typing_goes_on_after_tab_in_a_text_box() {
     assert_eq!(level(&harness), 1);
 }
 
-/// Tab and Shift+Tab on the slide move the selection from shape to shape, and the keyboard stays on the slide for the
-/// next one (waraq-libs v1.0.37 moves the focus on wherever Tab is not kept).
-#[test]
-fn tab_moves_the_selection_from_shape_to_shape() {
-    let mut harness = crate::test_harness::harness(Session::with_new(), Services::default());
-    harness.run_steps(2);
-    let ids: Vec<u32> = harness.state().session.active().unwrap().doc.slides[0].shapes.iter().map(|shape| shape.id.0).collect();
-    assert!(ids.len() >= 2, "the title slide has a title and a subtitle");
-    harness.state_mut().session.execute("selection.select", &json!({"ids": [ids[0]]})).unwrap();
-    harness.run_steps(2);
-    let selected =
-        |h: &egui_kittest::Harness<SlideApp>| h.state().session.active().unwrap().selection.shapes.iter().map(|id| id.0).collect::<Vec<_>>();
-    let tab = |h: &mut egui_kittest::Harness<SlideApp>, modifiers: egui::Modifiers| {
-        for pressed in [true, false] {
-            h.event(egui::Event::Key { key: egui::Key::Tab, physical_key: None, pressed, repeat: false, modifiers });
-        }
-        h.run_steps(2);
-    };
-    tab(&mut harness, egui::Modifiers::NONE);
-    assert_eq!(selected(&harness), vec![ids[1]], "Tab selects the next shape");
-    tab(&mut harness, egui::Modifiers::SHIFT);
-    assert_eq!(selected(&harness), vec![ids[0]], "Shift+Tab selects the shape before");
-    tab(&mut harness, egui::Modifiers::NONE);
-    tab(&mut harness, egui::Modifiers::NONE);
-    assert_eq!(selected(&harness), vec![ids[2 % ids.len()]], "a second Tab still reaches the slide");
-}
-
 /// Tab in the speaker notes types a tab and the notes keep the keyboard, so typing goes on there.
 #[test]
 fn tab_in_the_notes_types_a_tab_and_keeps_the_keyboard() {

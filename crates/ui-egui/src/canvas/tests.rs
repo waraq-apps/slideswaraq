@@ -307,6 +307,40 @@ fn double_click_in_a_table_cell_shows_the_caret_there() {
     assert!(top.x > 100.0 && top.x < 120.0 && top.y >= 100.0 && top.y < 140.0, "caret {top:?} at the start of cell (0, 0)");
 }
 
+/// Tab and Shift+Tab on the slide move the selection from shape to shape after a click on one, and the keyboard
+/// stays on the slide for the next press (waraq-libs v1.0.37 moves the focus on wherever Tab is not kept).
+#[test]
+fn tab_moves_the_selection_from_shape_to_shape() {
+    let mut s = Session::with_new();
+    s.execute("slide.new", &json!({"layout": "blank"})).unwrap();
+    let ids: Vec<u32> = (0..3)
+        .map(|i| {
+            let r = s.execute("shape.insert", &json!({"preset": "rect", "rect": [60.0 + 200.0 * i as f64, 100, 150, 100]})).unwrap();
+            r["id"].as_u64().unwrap() as u32
+        })
+        .collect();
+    s.execute("edit.deselect", &json!({})).unwrap();
+    let mut h = crate::test_harness::harness_with(s, Services::default(), Harness::builder().with_size(vec2(1200.0, 800.0)), |_| {});
+    h.run_steps(2);
+    let p = screen(h.state(), 135.0, 150.0);
+    click(&mut h, p);
+    h.run_steps(2);
+    let selected = |h: &Harness<'_, SlideApp>| h.state().session.active().unwrap().selection.shapes.iter().map(|id| id.0).collect::<Vec<_>>();
+    assert_eq!(selected(&h), vec![ids[0]], "the click selects the first shape");
+    let tab = |h: &mut Harness<'_, SlideApp>, modifiers: Modifiers| {
+        for pressed in [true, false] {
+            h.event(Event::Key { key: egui::Key::Tab, physical_key: None, pressed, repeat: false, modifiers });
+        }
+        h.run_steps(2);
+    };
+    tab(&mut h, Modifiers::NONE);
+    assert_eq!(selected(&h), vec![ids[1]], "Tab selects the next shape");
+    tab(&mut h, Modifiers::NONE);
+    assert_eq!(selected(&h), vec![ids[2]], "a second Tab still reaches the slide");
+    tab(&mut h, Modifiers::SHIFT);
+    assert_eq!(selected(&h), vec![ids[1]], "Shift+Tab selects the shape before");
+}
+
 /// Tab in an edited table cell moves to the next cell and Shift+Tab back; the keyboard stays with the canvas.
 #[test]
 fn tab_moves_between_table_cells_and_keeps_the_keyboard() {
