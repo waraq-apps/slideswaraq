@@ -71,13 +71,6 @@ jobs:
         run: |
           SLIDESWARAQ_BLESS_GOLDEN=1 cargo test -p slideswaraq-format golden -- --test-threads=1
           SLIDESWARAQ_BLESS_GOLDEN=1 cargo test -p slideswaraq-format golden -- --test-threads=1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: golden-and-lock
-          path: |
-            crates/format/tests/golden
-            Cargo.lock
-          retention-days: 3
       - name: No other vendor's product names in visible text (N5)
         shell: bash
         run: |
@@ -91,6 +84,15 @@ jobs:
       - name: Tests
         run: |
           cargo test --no-fail-fast -p slideswaraq-model -p slideswaraq-text -p slideswaraq-pdf -p slideswaraq-format -p slideswaraq-pptx -p slideswaraq-mcp -p slideswaraq-engine -p slideswaraq-cli
+      # After the tests, so Cargo.lock is the one they resolved (a new libs tag shows here, ready to commit).
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: golden-and-lock
+          path: |
+            crates/format/tests/golden
+            Cargo.lock
+          retention-days: 3
       - name: Read the translations revision
         if: inputs.ui_tests != ''
         id: i18n
