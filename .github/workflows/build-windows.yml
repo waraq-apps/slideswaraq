@@ -91,11 +91,32 @@ jobs:
       - name: Tests
         run: |
           cargo test --no-fail-fast -p slideswaraq-model -p slideswaraq-text -p slideswaraq-pdf -p slideswaraq-format -p slideswaraq-pptx -p slideswaraq-mcp -p slideswaraq-engine -p slideswaraq-cli
+      - name: Read the translations revision
+        if: inputs.ui_tests != ''
+        id: i18n
+        run: echo "ref=$(tr -d '\r\n' < waraq-i18n.rev)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: inputs.ui_tests != ''
+        with:
+          repository: waraq-apps/waraq-i18n
+          ref: ${{ steps.i18n.outputs.ref }}
+          path: waraq-i18n
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: inputs.ui_tests != ''
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.EXTRA_FONTS_REF }}
+          path: waraq-fonts
+          persist-credentials: false
       - name: Named interface tests
         if: inputs.ui_tests != ''
         env:
           UI_TESTS: ${{ inputs.ui_tests }}
-        run: cargo test -p slideswaraq-ui-egui --lib --no-fail-fast -- --test-threads=1 "$UI_TESTS"
+        run: |
+          export WARAQ_I18N_DIR="$GITHUB_WORKSPACE/waraq-i18n"
+          export WARAQ_FONTS_DIR="$GITHUB_WORKSPACE/waraq-fonts"
+          cargo test -p slideswaraq-ui-egui --lib --no-fail-fast -- --test-threads=1 "$UI_TESTS"
 
   # Pictures of the Arabic interface (software Vulkan), reviewed before the release is uploaded.
   screens:
