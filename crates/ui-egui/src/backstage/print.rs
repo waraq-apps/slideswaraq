@@ -220,9 +220,11 @@ fn preview(ui: &mut Ui, bs: &mut Backstage, doc: Arc<slideswaraq_model::Presenta
             return;
         }
         let shadow_offset = vec2(2.0, 3.0);
-        let room = (area.size() - shadow_offset).max(vec2(0.0, 0.0));
+        // One point of room on every side: a page touching the top of the area lost its top edge to the clip.
+        let edge = vec2(1.0, 1.0);
+        let room = (area.size() - shadow_offset - edge * 2.0).max(vec2(0.0, 0.0));
         let scale = (room.x / pw.max(1.0)).min(room.y / ph.max(1.0));
-        let page = Rect::from_center_size(area.min + room / 2.0, vec2(pw * scale, ph * scale));
+        let page = Rect::from_center_size(area.min + edge + room / 2.0, vec2(pw * scale, ph * scale));
         cx.with_draw(|draw| {
             draw.fill(&PaintShape::Rect(page.translate(shadow_offset), egui::CornerRadius::ZERO), draw.role(|color| color.surface.shadow));
         });
