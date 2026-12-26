@@ -3,7 +3,7 @@ use crate::{SlideApp, icons::Icon};
 use waraq::keymap::CommandRef;
 use waraq::menu::ribbon::{Gallery, GalleryFace, GalleryItem, GalleryMore, RibbonGroup, RibbonRow};
 use waraq::ui::buttons::{Arrangement, Button, ToggleButton};
-use waraq::ui::contract::{Bind, BodyCx, Entry, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::contract::{Bind, BodyCx, Entry, Gap, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
 use waraq::ui::form::Field;
 use waraq::ui::layout_components::Stack;
 use waraq::ui::list::{ThumbAspect, ThumbSize};
@@ -206,7 +206,9 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .unwrap_or("")
             .to_string();
         // Start, Duration and Delay stand in three rows, as the old ribbon stacked them.
-        Stack::new().show(ui, |ui, _| timing(app, ui, cur.as_ref(), &starts, &start));
+        // Packed a tight gap apart, as the Font group's rows: at the ordinary gap the three rows filled the group's
+        // room, so the libs' centring had nothing to share and the Start field's border lay on the ribbon's edge.
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| timing(app, ui, cur.as_ref(), &starts, &start));
     });
 }
 

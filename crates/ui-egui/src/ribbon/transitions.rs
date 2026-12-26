@@ -6,7 +6,7 @@ use crate::{SlideApp, icons::Icon};
 use waraq::menu::ribbon::{Gallery, GalleryFace, GalleryItem, GalleryMore, RibbonGroup, RibbonRow};
 use waraq::ui::buttons::{Arrangement, Button, ToggleButton};
 use waraq::ui::choice::Checkbox;
-use waraq::ui::contract::{Bind, BodyCx, Entry, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::contract::{Bind, BodyCx, Entry, Gap, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
 use waraq::ui::form::Field;
 use waraq::ui::layout_components::{Row, Stack};
 use waraq::ui::list::{ThumbAspect, ThumbSize};
@@ -114,12 +114,13 @@ pub(crate) fn transitions(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
     // After in the other.
     row.group(RibbonGroup::new("timing", tl!("Timing"), Icon::Duration.id().into()), |ui| {
         Row::new().show(ui, |ui, _| {
-            Stack::new().show(ui, |ui, _| {
+            // A tight gap apart, as in the Animations tab's Timing group, so the three rows stay clear of the edge.
+            Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
                 sound(app, ui, cur.as_ref());
                 duration(app, ui, cur.as_ref());
                 Button::command("transition.applyAll").label(tl!("Apply To All")).icon(Icon::ApplyToAll.id()).show(ui);
             });
-            Stack::new().show(ui, |ui, _| advance(app, ui, cur.as_ref()));
+            Stack::new().gap(Gap::Tight).show(ui, |ui, _| advance(app, ui, cur.as_ref()));
         });
     });
 }
