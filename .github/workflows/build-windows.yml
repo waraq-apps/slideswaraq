@@ -468,6 +468,10 @@ jobs:
         run: |
           Remove-Item $env:WARAQ_CI_PRINT_FILE -Force -ErrorAction SilentlyContinue
           ./ci/print-check/press-print.ps1 -Part range -Exe $env:SLIDES_EXE -Deck "$env:RUNNER_TEMP\\print-deck.pptx" -Pictures "$env:RUNNER_TEMP\\exe-print"
+      - name: Quit time in the exe (one and two windows)
+        if: always()
+        shell: powershell
+        run: ./ci/print-check/press-print.ps1 -Part quit -Exe $env:SLIDES_EXE -Deck "$env:RUNNER_TEMP\\print-deck.pptx" -Pictures "$env:RUNNER_TEMP\\exe-print"
       - name: Look at what came out
         if: always()
         shell: pwsh

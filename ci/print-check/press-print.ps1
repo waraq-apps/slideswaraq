@@ -15,6 +15,9 @@
 #                  already in the queue offers no Cancel, so missing the button fails too.
 #   -Part range:   File > Print; «Slides» 2-3 and «Copies» 2 typed as a person types them, Print
 #                                                                   -> range-2-3-copies-2.pdf (4 pages).
+#   -Part quit:    the window's close (WM_CLOSE) with one window, then with two (the exe started a second
+#                  time), timing quit to the end of every SlidesWaraq process. It reports; it fails only when
+#                  the program has not ended 60 s after the close.
 # Ctrl+P counts as opening Print only when the program's own log shows the P key AND the Back entry
 # is there (the accessibility tree can lag a frame behind the screen).
 # Saves a picture of every step for the design gate.
@@ -25,7 +28,7 @@ param(
     [Parameter(Mandatory)] [string] $Exe,
     [Parameter(Mandatory)] [string] $Deck,
     [Parameter(Mandatory)] [string] $Pictures,
-    [Parameter(Mandatory)] [ValidateSet('english', 'arabic', 'cancel', 'range')] [string] $Part,
+    [Parameter(Mandatory)] [ValidateSet('english', 'arabic', 'cancel', 'range', 'quit')] [string] $Part,
     [string] $Printer = $env:WARAQ_CI_PRINTER,
     [string] $PrintFile = $env:WARAQ_CI_PRINT_FILE
 )
@@ -362,6 +365,44 @@ try {
             Print-Now $round[0] $round[1]
         }
         Write-Output 'press-print arabic: Ctrl+P on the Arabic keyboard opened Print twice, two prints in one session'
+    } elseif ($Part -eq 'quit') {
+        # The program's visible top-level windows across every process of this exe.
+        function Exe-Procs { @(Get-Process | Where-Object { $_.Path -eq (Resolve-Path $Exe).Path }) }
+        function Exe-Windows {
+            $out = @()
+            foreach ($p in Exe-Procs) {
+                $cond = New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $p.Id)
+                $out += @([System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $cond)) |
+                    Where-Object { $_.Current.ClassName -ne 'Winit Thread Event Target' -and $_.Current.Name -and -not $_.Current.BoundingRectangle.IsEmpty } |
+                    ForEach-Object { [IntPtr] $_.Current.NativeWindowHandle }
+            }
+            $out
+        }
+        function Time-Quit([string] $Tag) {
+            $wins = @(Exe-Windows); $procs = @(Exe-Procs)
+            Save-Picture "exe-quit-$Tag-before"
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            foreach ($h in $wins) { [WaraqNative]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null }   # WM_CLOSE
+            while ($sw.Elapsed.TotalSeconds -lt 60 -and @(Exe-Procs).Count -gt 0) { Start-Sleep -Milliseconds 50 }
+            $left = @(Exe-Procs)
+            if ($left.Count -gt 0) {
+                Save-Picture "exe-quit-$Tag-not-ended"
+                $left | ForEach-Object { $_.Kill() }
+                throw "quit ($Tag): $($wins.Count) window(s) in $($procs.Count) process(es), the program had not ended 60 s after the close"
+            }
+            Write-Output ("quit ({0}): {1} window(s) in {2} process(es), quit to end {3:N2} s" -f $Tag, $wins.Count, $procs.Count, $sw.Elapsed.TotalSeconds)
+        }
+        Time-Quit 'one-window'
+        # Two windows: the exe started twice, the second with a copy of the presentation.
+        $second = Join-Path (Split-Path $Deck) 'quit-second.pptx'
+        Copy-Item $Deck $second -Force
+        $proc = Start-Process -FilePath $Exe -ArgumentList "`"$Deck`"" -PassThru
+        Wait-Until { if (@(Exe-Windows).Count -ge 1) { $true } } 90 'the first window' | Out-Null
+        Start-Sleep -Seconds 6
+        Start-Process -FilePath $Exe -ArgumentList "`"$second`"" | Out-Null
+        Wait-Until { if (@(Exe-Windows).Count -ge 2) { $true } } 90 'the second window' | Out-Null
+        Start-Sleep -Seconds 6
+        Time-Quit 'two-windows'
     } elseif ($Part -eq 'range') {
         Click (Find-One @('ملف', 'File'))
         $entry = Find-One @('طباعة', 'Print')
@@ -423,7 +464,7 @@ try {
     Save-Seen
     throw
 } finally {
-    if (-not $proc.HasExited) { $proc.Kill() }
+    $proc.Refresh(); if (-not $proc.HasExited) { $proc.Kill() }
     Start-Sleep -Seconds 1
     $log = Log-File
     if ($log) {
