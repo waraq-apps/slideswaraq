@@ -120,7 +120,9 @@ pub(crate) fn smartart_gallery(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<
         .select(SelectMode::Single)
         .activate(ActivateOn::Click)
         .slow_click_rename(false)
-        .max_rows(20)
+        // Every row: the menu around the grid scrolls (v1.0.38), and a grid capped at fewer rows drew a second,
+        // dark scroll bar of its own between the menu's arrows. One row per layout is more than the grid needs.
+        .max_rows(u16::try_from(layouts.len()).unwrap_or(u16::MAX).max(1))
         .show_items(ui, &source, &mut |kind, item| {
             let label = layouts.iter().find(|(name, _)| name == kind).map_or(*kind, |(_, label)| *label);
             // Layout pictures are opaque drawings on the tile: no transparency grid behind them.
@@ -193,7 +195,8 @@ pub fn shapes_gallery(ui: &mut Ui, cx: &mut BodyCx<'_>) -> Option<&'static str> 
         .select(SelectMode::Single)
         .activate(ActivateOn::Click)
         .slow_click_rename(false)
-        .max_rows(16)
+        // Every row, so only the menu around the grid scrolls (no second scroll bar inside it).
+        .max_rows(u16::try_from(tiles.len()).unwrap_or(u16::MAX).max(1))
         .show_items(ui, &source, &mut |name, _| match tiles.iter().find(|(key, _, _)| key == name) {
             Some((_, label, icon)) => Tile::new(crate::i18n::tc("Shape", label).to_string()).icon(icon.clone()),
             None => Tile::new(*name),
